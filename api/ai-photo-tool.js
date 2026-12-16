@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -70,7 +71,7 @@ export default async function handler(req, res) {
           },
         },
       });
-      return res.json({ success: true, mode: "gemini_vision", adjustments: JSON.parse((resp.text || "{}").trim()) });
+      return res.json({ success: true, mode: "gemini_vision", adjustments: safeJsonParse(resp.text, {}) });
     }
 
     const allowedAr = ["1:1", "3:4", "4:3", "9:16", "16:9"].includes(String(aspectRatio))

@@ -1,5 +1,6 @@
 // api/youtube-transcript.js
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 export function extractYouTubeVideoId(rawUrl = "") {
   const match = String(rawUrl || "").match(
@@ -357,22 +358,46 @@ async function fetchInnerTubePlayerCaptions(videoId) {
   return { title: bestTitle, durationSeconds: bestDuration, tracks: [] };
 }
 
+async function checkYouTubeOEmbedStatus(videoId) {
+  const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const oembedRes = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`,
+      { signal: controller.signal }
+    );
+    const status = oembedRes.status;
+    // ONLY 401 or 404 confirms genuinely private/deleted video; 403/429/timeout must fall back to Gemini
+    const isPrivateOrDeleted = status === 401 || status === 404;
+    let title = "";
+    if (oembedRes.ok) {
+      const oembedJson = await oembedRes.json().catch(() => null);
+      if (oembedJson?.title) title = String(oembedJson.title);
+    }
+    return { ok: oembedRes.ok, status, isPrivateOrDeleted, title };
+  } catch {
+    return { ok: false, status: 0, isPrivateOrDeleted: false, title: "" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchTier1Captions(videoId, cleanUrl) {
   let title = "";
   let durationSeconds = 0;
   let tracks = [];
+  let oembedInfo = { ok: false, status: 0, isPrivateOrDeleted: false, title: "" };
 
   try {
     // 1) Prioritize youtubei/v1/player + oEmbed metadata
     const [playerMeta, oembedRes] = await Promise.all([
       fetchInnerTubePlayerCaptions(videoId),
-      fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`).catch(() => null),
+      checkYouTubeOEmbedStatus(videoId),
     ]);
 
-    if (oembedRes && oembedRes.ok) {
-      const oembedJson = await oembedRes.json().catch(() => null);
-      if (oembedJson?.title) title = String(oembedJson.title);
-    }
+    oembedInfo = oembedRes;
+    if (oembedInfo.title) title = oembedInfo.title;
     if (playerMeta.title) title = playerMeta.title;
     if (playerMeta.durationSeconds) durationSeconds = playerMeta.durationSeconds;
     if (Array.isArray(playerMeta.tracks) && playerMeta.tracks.length > 0) {
@@ -380,7 +405,7 @@ async function fetchTier1Captions(videoId, cleanUrl) {
     }
 
     // 2) Fallback to watch page HTML ytInitialPlayerResponse if InnerTube yielded no tracks
-    if (tracks.length === 0) {
+    if (tracks.length === 0 && !oembedInfo.isPrivateOrDeleted) {
       const pageRes = await fetch(`${cleanUrl}&hl=id`, {
         headers: {
           "User-Agent":
@@ -414,7 +439,9 @@ async function fetchTier1Captions(videoId, cleanUrl) {
   } catch {
     return {
       ok: false,
-      fallbackToGeminiUri: true,
+      fallbackToGeminiUri: !oembedInfo.isPrivateOrDeleted,
+      isPrivateOrDeleted: oembedInfo.isPrivateOrDeleted,
+      oembedStatus: oembedInfo.status,
       videoId,
       cleanUrl,
       title: title || `YouTube (${videoId})`,
@@ -426,7 +453,9 @@ async function fetchTier1Captions(videoId, cleanUrl) {
   if (!Array.isArray(tracks) || tracks.length === 0) {
     return {
       ok: false,
-      fallbackToGeminiUri: true,
+      fallbackToGeminiUri: !oembedInfo.isPrivateOrDeleted,
+      isPrivateOrDeleted: oembedInfo.isPrivateOrDeleted,
+      oembedStatus: oembedInfo.status,
       videoId,
       cleanUrl,
       title: title || `YouTube (${videoId})`,
@@ -500,8 +529,8 @@ async function fetchTier1Captions(videoId, cleanUrl) {
 
 async function fetchTier2GeminiFileUri(videoId, cleanUrl, fallbackTitle = "") {
   const apiKey =
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    (typeof process.env.GEMINI_API_KEY === "string" && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME)$/i.test(process.env.GEMINI_API_KEY.trim()) && process.env.GEMINI_API_KEY.trim()) ||
+    (typeof process.env.GEMINI_API_KEY === "string" && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(process.env.GEMINI_API_KEY.trim()) && process.env.GEMINI_API_KEY.trim()) ||
+    (typeof process.env.GEMINI_API === "string" && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(process.env.GEMINI_API.trim()) && process.env.GEMINI_API.trim()) ||
     "";
 
   if (!apiKey) {
@@ -527,39 +556,61 @@ ATURAN WAJIB AKURASI TRANSKRIP:
    - durationSeconds: total durasi video dalam detik
    - segments: array [{ startTime, endTime, text }]`;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: [
-      { fileData: { fileUri: cleanUrl } },
-      { text: prompt },
-    ],
-    config: {
-      temperature: 0.0,
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: { type: Type.STRING },
-          durationSeconds: { type: Type.NUMBER },
-          segments: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                startTime: { type: Type.NUMBER },
-                endTime: { type: Type.NUMBER },
-                text: { type: Type.STRING },
-              },
-              required: ["startTime", "endTime", "text"],
-            },
+  const schemaConfig = {
+    type: Type.OBJECT,
+    properties: {
+      title: { type: Type.STRING },
+      durationSeconds: { type: Type.NUMBER },
+      segments: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            startTime: { type: Type.NUMBER },
+            endTime: { type: Type.NUMBER },
+            text: { type: Type.STRING },
           },
+          required: ["startTime", "endTime", "text"],
         },
-        required: ["title", "durationSeconds", "segments"],
       },
     },
-  });
+    required: ["title", "durationSeconds", "segments"],
+  };
 
-  const parsed = JSON.parse((response.text || "{}").trim());
+  const modelsToTry = ["gemini-2.5-flash", "gemini-4-hydrogen", "gemini-3.1-flash-lite"];
+  let response = null;
+  let lastTier2Err = null;
+  for (const modelName of modelsToTry) {
+    const cfg = {
+      responseMimeType: "application/json",
+      responseSchema: schemaConfig,
+    };
+    if (!/^gemini-[34]/.test(modelName)) {
+      cfg.temperature = 0.0;
+    }
+    try {
+      response = await ai.models.generateContent({
+        model: modelName,
+        contents: [
+          { fileData: { fileUri: cleanUrl, mimeType: "video/mp4" } },
+          { text: prompt },
+        ],
+        config: cfg,
+      });
+      break;
+    } catch (e) {
+      lastTier2Err = e;
+      const msg = String(e?.message || e || "");
+      const st = Number(e?.status || e?.code || 0);
+      const isAuth = st === 401 || st === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(msg);
+      if (isAuth) throw e;
+      const isRateOrNotFound = st === 429 || st === 503 || st === 404 || /429|RESOURCE_EXHAUSTED|UNAVAILABLE|NOT_FOUND|quota/i.test(msg);
+      if (!isRateOrNotFound) throw e;
+    }
+  }
+  if (!response) throw lastTier2Err;
+
+  const parsed = safeJsonParse(response.text, {});
   const rawSegs = (Array.isArray(parsed?.segments) ? parsed.segments : [])
     .map((s) => {
       const start = Math.max(0, Number(s?.startTime ?? s?.start) || 0);
@@ -626,6 +677,14 @@ export default async function handler(req, res) {
       });
     }
 
+    if (tier1.isPrivateOrDeleted) {
+      return res.status(tier1.oembedStatus || 404).json({
+        ok: false,
+        code: "VIDEO_PRIVATE_OR_DELETED",
+        error: "Video bersifat pribadi atau dihapus.",
+      });
+    }
+
     if (!wantGeminiFallback) {
       return res.status(200).json(tier1);
     }
@@ -633,11 +692,14 @@ export default async function handler(req, res) {
     // Tier 2: Gemini 2.5 Flash multimodal fileUri fallback
     const tier2 = await fetchTier2GeminiFileUri(videoId, cleanUrl, tier1.title);
     if (!tier2.ok || tier2.segments.length === 0) {
-      return res.status(400).json({
+      return res.status(200).json({
         ok: false,
+        fallbackToGeminiUri: true,
         videoId,
         cleanUrl,
-        error: "Video YouTube tidak memiliki ucapan yang dapat disalin atau video tidak dapat diakses.",
+        title: tier2.title || tier1.title || `YouTube (${videoId})`,
+        durationSeconds: tier2.durationSeconds || tier1.durationSeconds || 0,
+        segments: [],
       });
     }
 
@@ -645,7 +707,7 @@ export default async function handler(req, res) {
   } catch (err) {
     const rawMsg = String(err?.message || err || "");
     const status = Number(err?.statusCode || err?.status || err?.code) || 500;
-    if (err?.code === "NO_API_KEY" || status === 401 || status === 403 || /API_KEY_INVALID|API key/i.test(rawMsg)) {
+    if (err?.code === "NO_API_KEY" || status === 401 || status === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(rawMsg)) {
       return res.status(status === 401 ? 401 : 403).json({
         ok: false,
         code: "NO_API_KEY",
@@ -657,12 +719,6 @@ export default async function handler(req, res) {
         ok: false,
         code: "QUOTA_EXCEEDED",
         error: "Kuota API Gemini habis, coba lagi nanti.",
-      });
-    }
-    if (/private|unavailable|restricted|not found|404/i.test(rawMsg)) {
-      return res.status(400).json({
-        ok: false,
-        error: "Video YouTube ini bersifat pribadi, dihapus, atau dibatasi sehingga tidak dapat diakses.",
       });
     }
     return res.status(status >= 400 && status < 600 ? status : 500).json({

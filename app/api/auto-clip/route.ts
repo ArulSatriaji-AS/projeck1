@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../../../lib/safeJsonParse.js";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // Mengizinkan timeout maksimum hingga 60 detik di Vercel Serverless
@@ -163,7 +164,11 @@ Pastikan JSON yang dihasilkan tepat mengikuti skema terstruktur.`;
       }
 
       console.log("[Auto-Clip API] [Fase 1] Respons mentah Gemini berhasil diterima.");
-      geminiBlueprint = JSON.parse(geminiResponse.text);
+      const parsedBlueprint = safeJsonParse<GeminiAnalysisOutput | null>(geminiResponse.text, null);
+      if (!parsedBlueprint) {
+        throw new Error("Respons AI tidak dapat dibaca sebagai JSON yang valid.");
+      }
+      geminiBlueprint = parsedBlueprint;
 
     } else {
       // Fallback cerdas jika GEMINI_API_KEY belum disetel

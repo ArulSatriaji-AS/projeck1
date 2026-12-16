@@ -14,6 +14,10 @@ export interface ResolvedYouTubeTranscript {
   segments: YouTubeTranscriptSegment[];
 }
 
+export interface ResolveYouTubeTranscriptOptions {
+  skipGeminiFallback?: boolean;
+}
+
 export function extractYouTubeVideoId(rawInput?: string | null): string | null {
   const val = String(rawInput || '').trim();
   if (!val) return null;
@@ -43,7 +47,8 @@ export function isDirectPlayableMediaUrl(url?: string | null): boolean {
  * - Tier 2: Gemini 2.5 Flash fileUri multimodal fallback via POST /api/youtube-transcript
  */
 export async function resolveYouTubeTranscriptSmart(
-  rawUrl: string
+  rawUrl: string,
+  options?: ResolveYouTubeTranscriptOptions
 ): Promise<ResolvedYouTubeTranscript> {
   const videoId = extractYouTubeVideoId(rawUrl);
   if (!videoId) {
@@ -53,6 +58,7 @@ export async function resolveYouTubeTranscriptSmart(
   }
 
   const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  let tier1Meta: { title?: string; durationSeconds?: number } = {};
 
   // Tier 1: Instant Caption Track Fetch
   try {
@@ -60,6 +66,12 @@ export async function resolveYouTubeTranscriptSmart(
       `/api/youtube-transcript?url=${encodeURIComponent(cleanUrl)}`
     );
     const tier1Data: any = await tier1Res.json().catch(() => null);
+    if (tier1Data) {
+      tier1Meta = {
+        title: typeof tier1Data.title === 'string' ? tier1Data.title : undefined,
+        durationSeconds: Number(tier1Data.durationSeconds || 0),
+      };
+    }
 
     if (
       tier1Res.ok &&
@@ -78,13 +90,34 @@ export async function resolveYouTubeTranscriptSmart(
       };
     }
 
+    if (tier1Data?.code === 'VIDEO_PRIVATE_OR_DELETED') {
+      const privErr: any = new Error('Video bersifat pribadi atau dihapus.');
+      privErr.code = 'VIDEO_PRIVATE_OR_DELETED';
+      throw privErr;
+    }
+
     if (tier1Res.status === 400 && tier1Data?.error) {
       throw new Error(String(tier1Data.error));
     }
   } catch (tier1Err: any) {
-    if (/Link YouTube tidak valid/i.test(String(tier1Err?.message || ''))) {
+    if (
+      tier1Err?.code === 'VIDEO_PRIVATE_OR_DELETED' ||
+      /Link YouTube tidak valid|Video bersifat pribadi atau dihapus/i.test(String(tier1Err?.message || ''))
+    ) {
       throw tier1Err;
     }
+  }
+
+  if (options?.skipGeminiFallback) {
+    return {
+      ok: false,
+      source: 'gemini_uri',
+      videoId,
+      cleanUrl,
+      title: tier1Meta.title || `YouTube (${videoId})`,
+      durationSeconds: tier1Meta.durationSeconds || 0,
+      segments: [],
+    };
   }
 
   // Tier 2: Gemini 2.5 Flash fileUri Fallback via server endpoint
@@ -103,24 +136,34 @@ export async function resolveYouTubeTranscriptSmart(
     const code = String(tier2Data?.code || '');
     const msg = String(tier2Data?.error || '');
 
+    if (code === 'VIDEO_PRIVATE_OR_DELETED' || tier2Res.status === 404) {
+      const privErr: any = new Error('Video bersifat pribadi atau dihapus.');
+      privErr.code = 'VIDEO_PRIVATE_OR_DELETED';
+      throw privErr;
+    }
+
     if (
       code === 'NO_API_KEY' ||
       tier2Res.status === 401 ||
       tier2Res.status === 403 ||
       /API Key|GEMINI_API_KEY/i.test(msg)
     ) {
-      throw new Error('API Key Gemini belum diisi di Settings > Secrets.');
+      const authErr: any = new Error('API Key Gemini belum diisi di Settings > Secrets.');
+      authErr.code = 'NO_API_KEY';
+      throw authErr;
     }
     if (
       code === 'QUOTA_EXCEEDED' ||
       tier2Res.status === 429 ||
       /429|RESOURCE_EXHAUSTED|quota|habis/i.test(msg)
     ) {
-      throw new Error('Kuota API Gemini habis, coba lagi nanti.');
+      const quotaErr: any = new Error('Kuota API Gemini habis, coba lagi nanti.');
+      quotaErr.code = 'QUOTA_EXCEEDED';
+      throw quotaErr;
     }
     throw new Error(
       msg ||
-        'Gagal membaca video YouTube. Pastikan tautan valid dan video bersifat publik.'
+        'Gagal mengambil transkrip cepat YouTube.'
     );
   }
 

@@ -1,11 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { ClipMotionComposition } from '../remotion/ClipMotionComposition';
 import { ClipItem, AspectRatioType, CaptionStyleType, AutoReframeKeyframe, CaptionItem } from '../types';
 import { SAMPLE_VIDEO_STREAM, CLIP_THUMBNAILS } from '../data/sampleData';
 import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
 import { evaluateAutoReframeCropRectAtTime } from '../utils/autoReframe';
-import { extractLocalAudioWavBase64 } from '../utils/audioExtractor';
+import {
+  extractLocalAudioWavBase64,
+  uploadMediaBlobToGeminiFiles,
+  deleteGeminiTempFile,
+  snapSegmentsToSpeechOnsets,
+} from '../utils/audioExtractor';
 import {
   getSubtitleTemplateById,
   resolveEffectiveSubtitleStudioConfig,
@@ -40,6 +45,7 @@ import {
   Play,
   Pause,
   RotateCcw,
+  RotateCw,
   Volume2,
   VolumeX,
   Download,
@@ -58,6 +64,7 @@ import {
   Ban,
   ChevronDown,
   Film,
+  Clock,
 } from 'lucide-react';
 
 type CropPresetType =
@@ -218,7 +225,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 }) => {
   const [isMuted, setIsMuted] = useState(false);
   const [isAutoMutedByPolicy, setIsAutoMutedByPolicy] = useState(false);
-  const [activeCaptionIndex, setActiveCaptionIndex] = useState(0);
+  const userExplicitlyMutedRef = useRef(false);
+  const [isSyncBarOpen, setIsSyncBarOpen] = useState(false);
+  const [localSyncOffset, setLocalSyncOffset] = useState<number>(clip.subtitleSyncOffset || 0);
   const [isPangkasOpen, setIsPangkasOpen] = useState(false);
   const [isAutoReframeOpen, setIsAutoReframeOpen] = useState(false);
   const [isRasioPanelOpen, setIsRasioPanelOpen] = useState(false);
@@ -337,6 +346,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     setSubtitlePanelView('home');
     setReframeProcessState('idle');
     setLiveSubScale(null);
+    setLocalSyncOffset(clip.subtitleSyncOffset || 0);
     setLiveHookScale(null);
     setLiveSubPos(null);
     setLiveHookPos(null);
@@ -465,7 +475,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     5,
     Math.min(95, Math.round(liveHookPos?.y ?? clip.hookPosY ?? (clip.hookPosition === 'top' ? 16 : 76)))
   );
-  const cropRotation = Math.max(-45, Math.min(45, Math.round(Number(clip.cropRotation) || 0)));
+  const cropRotation = Math.max(-180, Math.min(180, Math.round(Number(clip.cropRotation) || 0)));
 
   const clipCssFilter = buildClipCssFilter(clip);
   const clipTransformStyle: React.CSSProperties = {
@@ -1261,6 +1271,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
   const ytLiveTimeRef = useRef<number>(0);
   const ytHoldUntilRef = useRef<number>(0);
+  const playSeekHoldUntilRef = useRef<number>(0);
+  const expectedResumeSrcRef = useRef<number>(0);
 
   const sendYtCommand = useCallback((func: string, args: any[] = []) => {
     const win = ytIframeRef.current?.contentWindow;
@@ -1357,10 +1369,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       return;
     }
 
-    const shouldRewind =
-      video.currentTime < clipStartSeconds - 0.1 ||
-      video.currentTime >= clipEndSeconds - 0.08 ||
-      currentTime >= clipDurationSeconds - 0.08;
+    const shouldRewind = currentTime >= clipDurationSeconds - 0.08;
     const targetSrcTime = shouldRewind
       ? clipStartSeconds
       : Math.max(clipStartSeconds, Math.min(clipEndSeconds - 0.05, clipStartSeconds + currentTime));
@@ -1370,7 +1379,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     }
     try {
       if (Math.abs(video.currentTime - targetSrcTime) > 0.12) {
+        playSeekHoldUntilRef.current = performance.now() + 450;
+        expectedResumeSrcRef.current = targetSrcTime;
         video.currentTime = targetSrcTime;
+      } else {
+        playSeekHoldUntilRef.current = 0;
       }
       if (bgVideoElementRef.current) bgVideoElementRef.current.currentTime = targetSrcTime;
       if (splitBottomVideoRef.current) splitBottomVideoRef.current.currentTime = targetSrcTime;
@@ -1379,9 +1392,15 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     }
 
     try {
-      video.muted = isMuted;
+      const shouldBeMuted = userExplicitlyMutedRef.current;
+      if (!shouldBeMuted) {
+        setIsMuted(false);
+        setIsAutoMutedByPolicy(false);
+      }
+      video.muted = shouldBeMuted;
+      video.volume = shouldBeMuted ? 0 : 1;
       await video.play();
-      setIsAutoMutedByPolicy(false);
+      if (!shouldBeMuted) setIsAutoMutedByPolicy(false);
       setIsPlaying(true);
       bgVideoElementRef.current?.play().catch(() => {});
       splitBottomVideoRef.current?.play().catch(() => {});
@@ -1443,6 +1462,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
       const video = videoElementRef.current;
       if (video && !video.paused && !video.seeking) {
+        if (
+          now < playSeekHoldUntilRef.current &&
+          Math.abs(video.currentTime - expectedResumeSrcRef.current) > 0.35
+        ) {
+          rafId = requestAnimationFrame(step);
+          return;
+        }
         if (video.readyState >= 2) {
           const live = Math.max(0, video.currentTime - clipStartSeconds);
           if (video.currentTime >= clipEndSeconds || live >= clipDurationSeconds) {
@@ -1471,6 +1497,45 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, isYoutubeMode, clip.startTime, clip.endTime, setCurrentTime, setIsPlaying]);
+
+  useEffect(() => {
+    if (!isCropModalPlaying) return;
+    let rafId = 0;
+    const clipStart = Math.max(0, Number(clip.startTime) || 0);
+    const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
+    const stepCrop = () => {
+      const v = cropVideoRef.current;
+      if (v && !v.paused && !v.seeking && v.readyState >= 2) {
+        const rel = Math.max(0, v.currentTime - clipStart);
+        if (rel >= clipDurationSeconds) {
+          v.pause();
+          setIsCropModalPlaying(false);
+          setCurrentTime(clipDurationSeconds);
+          return;
+        }
+        setCurrentTime(rel);
+      }
+      rafId = requestAnimationFrame(stepCrop);
+    };
+    rafId = requestAnimationFrame(stepCrop);
+    return () => cancelAnimationFrame(rafId);
+  }, [isCropModalPlaying, clip.startTime, clip.endTime, setCurrentTime]);
+
+  const effectiveSyncOffset = clip.subtitleSyncOffset ?? localSyncOffset;
+
+  const nudgeSyncOffset = useCallback(
+    (delta: number) => {
+      const next = Math.max(-2, Math.min(2, Math.round((effectiveSyncOffset + delta) * 20) / 20));
+      setLocalSyncOffset(next);
+      onUpdateClipTransform?.({ subtitleSyncOffset: next });
+    },
+    [effectiveSyncOffset, onUpdateClipTransform]
+  );
+
+  const resetSyncOffset = useCallback(() => {
+    setLocalSyncOffset(0);
+    onUpdateClipTransform?.({ subtitleSyncOffset: 0 });
+  }, [onUpdateClipTransform]);
 
   useEffect(() => {
     if (isYoutubeMode) {
@@ -1507,20 +1572,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     });
   }, [seekSignal?.seq, isYoutubeMode, clip.startTime, clip.endTime]);
 
-  useEffect(() => {
-    if (clip.captions && clip.captions.length > 0) {
-      const idx = clip.captions.findIndex(
-        (c) => currentTime >= c.start && currentTime <= c.end
-      );
-      if (idx !== -1) {
-        setActiveCaptionIndex(idx);
-      } else {
-        setActiveCaptionIndex(-1);
+  const activeCaptionIndex = useMemo(() => {
+    const caps = clip.captions;
+    if (!caps || caps.length === 0) return -1;
+    const adjTime = currentTime - effectiveSyncOffset;
+    for (let i = 0; i < caps.length; i++) {
+      const c = caps[i];
+      const effStart = Math.max(0, c.start - 0.02);
+      const next = caps[i + 1];
+      let effEnd = c.end;
+      if (next) {
+        const nextEffStart = Math.max(0, next.start - 0.02);
+        if (nextEffStart < effEnd) effEnd = Math.max(effStart + 0.08, nextEffStart - 0.001);
       }
-    } else {
-      setActiveCaptionIndex(-1);
+      if (adjTime >= effStart && adjTime <= effEnd) return i;
     }
-  }, [currentTime, clip]);
+    return -1;
+  }, [currentTime, clip.captions, effectiveSyncOffset]);
 
   useEffect(() => {
     const targetFrame = Math.max(0, Math.round((Number(currentTime) || 0) * 30));
@@ -1932,7 +2000,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
   const getAspectRatioDimensions = () => {
     if (aspectRatio === 'original') {
-      return vw >= vh ? 'w-full max-w-[500px] h-auto max-h-[380px]' : 'h-full max-h-[395px] w-auto';
+      return vw >= vh ? 'w-full max-w-[620px] h-auto max-h-[52vh]' : 'h-full max-h-[54vh] w-auto';
     }
     const cls = getAspectRatioTailwindClass(aspectRatio);
     switch (aspectRatio) {
@@ -1941,15 +2009,15 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       case '2:1':
       case '2.35:1':
       case '1.85:1':
-        return `${cls} w-full max-w-[500px] h-auto max-h-[380px]`;
+        return `${cls} w-full max-w-[620px] h-auto max-h-[52vh]`;
       case '1:1':
       case '4:5':
       case '3:4':
       case '5:8':
-        return `${cls} h-full max-h-[395px] w-auto`;
+        return `${cls} h-full max-h-[54vh] w-auto`;
       case '9:16':
       default:
-        return `${cls} h-full max-h-[410px] w-auto`;
+        return `${cls} h-full max-h-[56vh] w-auto`;
     }
   };
 
@@ -2132,9 +2200,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   };
 
   return (
-    <div className="flex flex-col items-center justify-between h-full w-full bg-[#0A192F] rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+    <div className="flex flex-col items-center justify-between h-full w-full bg-[#0A192F] rounded-2xl p-3 sm:p-4 relative overflow-visible">
       {/* Desktop Top Toolbar */}
-      <div className="hidden md:flex w-full flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800 mb-2">
+      <div className="hidden md:flex w-full shrink-0 flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800 mb-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -2247,7 +2315,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       </div>
 
       {/* Mobile Compact Header */}
-      <div className="flex md:hidden w-full items-center justify-between gap-2 pb-2 border-b border-slate-800 mb-1.5">
+      <div className="flex md:hidden w-full shrink-0 items-center justify-between gap-2 pb-2 border-b border-slate-800 mb-1.5">
         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2563EB] text-white text-[11px] font-extrabold whitespace-nowrap">
           <Film className="w-3 h-3" />
           <span>Edit Video</span>
@@ -2743,10 +2811,28 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             }, 350);
 
             void (async () => {
+              let uploadedGeminiFileName = '';
               try {
                 let audioBase64 = '';
                 let audioMimeType = '';
                 let audioOffsetSeconds = 0;
+                let isCapturedClipMedia = false;
+                let isRawMediaFallback = false;
+                let fileUri = '';
+                let fileMimeType = '';
+
+                const clipStart = Math.max(0, Number(clip.startTime) || 0);
+                const clipEnd = Math.max(clipStart + 1, Number(clip.endTime) || clipStart + totalClipSeconds);
+                const resolvedYtId =
+                  ytId ||
+                  clip.youtubeVideoId ||
+                  ((clip.videoSrc || '').match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/)?.[1] || '');
+
+                let speechEnvelope: Awaited<ReturnType<typeof extractLocalAudioWavBase64>> extends infer R
+                  ? R extends { speechEnvelope?: infer E }
+                    ? E
+                    : undefined
+                  : undefined = undefined;
 
                 if (hasDirectVideo || sourceFile) {
                   const extracted = await extractLocalAudioWavBase64(
@@ -2755,21 +2841,55 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       url: hasDirectVideo ? effectiveDirectSrc : null,
                       fallbackDuration: totalClipSeconds,
                     },
-                    Math.max(0, Number(clip.startTime) || 0),
+                    clipStart,
                     {
-                      maxDurationSeconds: totalClipSeconds,
+                      maxDurationSeconds: Math.max(1, clipEnd - clipStart),
                       fallbackDuration: totalClipSeconds,
                     }
                   );
                   if (controller.signal.aborted) return;
-                  if (extracted && extracted.hasAudioTrack && extracted.audioBase64) {
-                    audioBase64 = extracted.audioBase64;
-                    audioMimeType = extracted.audioMimeType;
-                    audioOffsetSeconds = extracted.audioOffsetSeconds;
+                  if (extracted && extracted.hasAudioTrack) {
+                    speechEnvelope = extracted.speechEnvelope;
+                    if (extracted.isLargeFileFallback && extracted.fallbackBlob) {
+                      setAutoSubPct((prev) => Math.max(prev, 28));
+                      const uploaded = await uploadMediaBlobToGeminiFiles(
+                        extracted.fallbackBlob,
+                        clip.title || 'clipa_media.mp4',
+                        controller.signal
+                      );
+                      if (controller.signal.aborted) {
+                        if (uploaded.geminiFileName) void deleteGeminiTempFile(uploaded.geminiFileName);
+                        return;
+                      }
+                      fileUri = uploaded.fileUri;
+                      uploadedGeminiFileName = uploaded.geminiFileName;
+                      fileMimeType = uploaded.mimeType;
+                    } else if (extracted.audioBase64) {
+                      audioBase64 = extracted.audioBase64;
+                      audioMimeType = extracted.audioMimeType;
+                      audioOffsetSeconds = extracted.audioOffsetSeconds;
+                      isCapturedClipMedia = Boolean(extracted.isCapturedClipMedia);
+                      isRawMediaFallback = Boolean(extracted.isRawMediaFallback);
+                    }
                   }
                 }
 
+                if (!audioBase64 && !fileUri && !resolvedYtId) {
+                  throw new Error(
+                    'Unggah file video bersuara atau gunakan tautan YouTube untuk membuat subtitle otomatis.'
+                  );
+                }
+
                 setAutoSubPct((prev) => Math.max(prev, 55));
+
+                const reqStartSec =
+                  audioBase64 && !isCapturedClipMedia && !isRawMediaFallback && audioOffsetSeconds > 0
+                    ? Math.max(0, clipStart - audioOffsetSeconds)
+                    : clipStart;
+                const reqEndSec =
+                  audioBase64 && !isCapturedClipMedia && !isRawMediaFallback && audioOffsetSeconds > 0
+                    ? Math.max(reqStartSec + 1, clipEnd - audioOffsetSeconds)
+                    : clipEnd;
 
                 const resp = await fetch('/api/generate-subtitles', {
                   method: 'POST',
@@ -2777,25 +2897,43 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   signal: controller.signal,
                   body: JSON.stringify({
                     videoUrl: hasDirectVideo ? effectiveDirectSrc : '',
-                    youtubeVideoId: ytId || clip.youtubeVideoId || '',
+                    youtubeVideoId: resolvedYtId || '',
                     audioBase64: audioBase64 || undefined,
                     audioMimeType: audioMimeType || undefined,
+                    fileUri: fileUri || undefined,
+                    geminiFileName: uploadedGeminiFileName || undefined,
+                    fileMimeType: fileMimeType || undefined,
                     audioOffsetSeconds,
-                    clipStartTime: Number(clip.startTime) || 0,
-                    clipEndTime: Number(clip.endTime) || totalClipSeconds,
+                    isCapturedClipMedia,
+                    isRawMediaFallback,
+                    startSec: reqStartSec,
+                    endSec: reqEndSec,
+                    clipStartTime: reqStartSec,
+                    clipEndTime: reqEndSec,
                     clipDuration: totalClipSeconds,
+                    fileName: clip.title || 'Clip Video',
                     sourceMode,
                     sourceLanguage,
                   }),
                 });
+                uploadedGeminiFileName = '';
 
                 const json = await resp.json().catch(() => ({}));
                 if (controller.signal.aborted) return;
 
-                if (!resp.ok || !Array.isArray(json?.segments) && !Array.isArray(json?.captions)) {
+                const rawSubsArr =
+                  Array.isArray(json?.segments) && json.segments.length > 0
+                    ? json.segments
+                    : Array.isArray(json?.captions) && json.captions.length > 0
+                    ? json.captions
+                    : Array.isArray(json?.subtitles)
+                    ? json.subtitles
+                    : null;
+
+                if (!resp.ok || !rawSubsArr) {
                   const msg =
                     json?.error ||
-                    'Gagal menghasilkan subtitle dari audio/video. Pastikan video bersuara.';
+                    'Gagal menghasilkan subtitle dari audio/video. Silakan coba lagi.';
                   throw new Error(msg);
                 }
 
@@ -2803,20 +2941,40 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   id?: string;
                   start?: number;
                   end?: number;
+                  start_sec?: number;
+                  end_sec?: number;
                   text?: string;
                   highlight?: string;
                   words?: { word: string; start: number; end: number }[];
-                }> = json.captions || json.segments || [];
+                }> = rawSubsArr;
 
                 const normalizedCaps: CaptionItem[] = rawList
                   .map((seg, idx) => {
-                    const start = Math.max(0, Math.round(Number(seg.start ?? 0) * 10) / 10);
+                    const hasRelativeFields = seg.start !== undefined;
+                    const rawS = Number(seg.start ?? seg.start_sec ?? 0);
+                    const rawE = Number(seg.end ?? seg.end_sec ?? rawS + 1.5);
+                    const shiftedS = hasRelativeFields
+                      ? rawS
+                      : isCapturedClipMedia
+                      ? rawS
+                      : isRawMediaFallback || Boolean(fileUri) || !audioBase64
+                      ? rawS - clipStart
+                      : rawS - (audioOffsetSeconds > 0 ? clipStart - audioOffsetSeconds : 0);
+                    const shiftedE = hasRelativeFields
+                      ? rawE
+                      : isCapturedClipMedia
+                      ? rawE
+                      : isRawMediaFallback || Boolean(fileUri) || !audioBase64
+                      ? rawE - clipStart
+                      : rawE - (audioOffsetSeconds > 0 ? clipStart - audioOffsetSeconds : 0);
+                    if (shiftedE <= 0 || shiftedS >= totalClipSeconds) return null;
+                    const start = Math.max(0, Math.round(shiftedS * 100) / 100);
                     const end = Math.min(
                       totalClipSeconds,
-                      Math.max(start + 0.4, Math.round(Number(seg.end ?? start + 1.5) * 10) / 10)
+                      Math.max(start + 0.25, Math.round(shiftedE * 100) / 100)
                     );
                     const text = String(seg.text || '').trim();
-                    if (!text) return null;
+                    if (!text || start >= totalClipSeconds) return null;
                     return {
                       id: seg.id || `sub-ai-${Date.now()}-${idx}`,
                       start,
@@ -2832,10 +2990,15 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   throw new Error('Tidak ada ucapan yang terdeteksi pada klip ini.');
                 }
 
+                // Web Audio Speech-Onset Snapping (-0.5s .. +0.2s) per 20ms AudioBuffer energy frame
+                const onsetCalibratedCaps = snapSegmentsToSpeechOnsets(
+                  normalizedCaps,
+                  speechEnvelope,
+                  clipStart
+                );
+
                 const chosenTpl = getSubtitleTemplateById(initialTemplateId);
-                const finalCaps = isBlueFillSubtitleConfig(chosenTpl.config)
-                  ? splitLongCaptionsIntoShortPhrases(normalizedCaps, 4)
-                  : normalizedCaps;
+                const finalCaps = splitLongCaptionsIntoShortPhrases(onsetCalibratedCaps, 4);
                 setCaptionStyle(chosenTpl.legacyStyle);
                 onUpdateClipTransform?.({
                   captions: finalCaps,
@@ -2860,6 +3023,10 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   autoSubDoneTimerRef.current = null;
                 }, 1600);
               } catch (err) {
+                if (uploadedGeminiFileName) {
+                  void deleteGeminiTempFile(uploadedGeminiFileName);
+                  uploadedGeminiFileName = '';
+                }
                 if (autoSubTimerRef.current) {
                   window.clearInterval(autoSubTimerRef.current);
                   autoSubTimerRef.current = null;
@@ -3004,19 +3171,6 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       v.currentTime = (Number(clip.startTime) || 0) + Math.max(0, currentTime);
                     } catch {
                       // ignore seek timing
-                    }
-                  }}
-                  onTimeUpdate={(e) => {
-                    const v = e.currentTarget;
-                    if (!isCropModalPlaying) return;
-                    const clipStart = Math.max(0, Number(clip.startTime) || 0);
-                    const rel = Math.max(0, v.currentTime - clipStart);
-                    if (rel >= totalClipSeconds) {
-                      v.pause();
-                      setIsCropModalPlaying(false);
-                      setCurrentTime(totalClipSeconds);
-                    } else {
-                      setCurrentTime(rel);
                     }
                   }}
                   onPlay={() => setIsCropModalPlaying(true)}
@@ -3258,7 +3412,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       )}
 
       {/* Center Player Frame Container */}
-      <div className="flex-1 w-full h-full flex items-center justify-center my-1 relative min-h-0">
+      <div className="flex-1 min-h-[42vh] w-full flex items-center justify-center my-1 relative">
         <div
           ref={stageFrameRef}
           style={stageInlineStyle}
@@ -3611,19 +3765,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             )
           )}
 
-          {isAutoMutedByPolicy && isMuted && (
+          {(isAutoMutedByPolicy || isMuted) && (
             <button
               type="button"
               onClick={() => {
+                userExplicitlyMutedRef.current = false;
                 setIsMuted(false);
                 setIsAutoMutedByPolicy(false);
-                if (videoElementRef.current) videoElementRef.current.muted = false;
+                if (videoElementRef.current) {
+                  videoElementRef.current.muted = false;
+                  videoElementRef.current.volume = 1;
+                }
               }}
               className="absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-gray-950 text-[11px] font-extrabold shadow-lg cursor-pointer"
               title="Aktifkan Suara Video"
             >
               <VolumeX className="w-3.5 h-3.5" />
-              <span>Ketuk untuk Suara</span>
+              <span>Suara</span>
             </button>
           )}
 
@@ -3694,7 +3852,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className={`absolute bottom-3 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 max-w-[calc(100%-1rem)] px-3.5 py-1.5 rounded-full text-[11px] font-bold shadow-xl backdrop-blur-md whitespace-nowrap tabular-nums ${
+            className={`absolute bottom-3 left-1/2 -translate-x-1/2 z-40 inline-flex items-center justify-center gap-2 max-w-[90%] px-3.5 py-1.5 rounded-2xl text-[11px] font-bold shadow-xl backdrop-blur-md whitespace-normal break-words text-center tabular-nums ${
               autoSubState === 'done'
                 ? 'bg-[#2563EB] border border-blue-300 text-white'
                 : 'bg-[#0A192F]/95 border border-[#2563EB] text-white'
@@ -3733,7 +3891,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       </div>
 
       {/* Desktop Bottom Transport & Caption Style Bar */}
-      <div className="hidden md:flex w-full pt-3 border-t border-slate-800 flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="hidden md:flex w-full shrink-0 pt-3 border-t border-slate-800 flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -3773,9 +3931,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             type="button"
             onClick={() => {
               const nextMuted = !isMuted;
+              userExplicitlyMutedRef.current = nextMuted;
               setIsMuted(nextMuted);
               if (!nextMuted) setIsAutoMutedByPolicy(false);
-              if (videoElementRef.current) videoElementRef.current.muted = nextMuted;
+              if (videoElementRef.current) {
+                videoElementRef.current.muted = nextMuted;
+                if (!nextMuted) videoElementRef.current.volume = 1;
+              }
             }}
             className={`p-2 rounded-lg border cursor-pointer ${
               isAutoMutedByPolicy && isMuted
@@ -3789,6 +3951,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             ) : (
               <Volume2 className="w-3.5 h-3.5" />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const nextDeg = (((Number(clip.cropRotation) || 0) + 90) % 360);
+              onUpdateClipTransform?.({ cropRotation: nextDeg > 180 ? nextDeg - 360 : nextDeg });
+            }}
+            className="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            title="Putar Video 90°"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-sky-400" />
+            <span>{cropRotation}°</span>
           </button>
         </div>
 
@@ -3810,6 +3984,19 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsSyncBarOpen((prev) => !prev)}
+            className={`px-2 py-1 rounded-lg border text-[11px] font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+              isSyncBarOpen || Math.abs(effectiveSyncOffset) > 0.01
+                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-200'
+            }`}
+            title="Geser cepat sinkronisasi subtitle (-0.2s / +0.2s)"
+          >
+            <Clock className="w-3 h-3" />
+            <span>Sync{Math.abs(effectiveSyncOffset) > 0.01 ? ` (${effectiveSyncOffset > 0 ? '+' : ''}${effectiveSyncOffset.toFixed(1)}s)` : ''}</span>
+          </button>
           <label className="flex items-center gap-1.5 text-[11px] text-slate-300" title="Ukuran Subtitle">
             <span className="font-mono text-[10px]">{effectiveSubScale}%</span>
             <input
@@ -3832,8 +4019,53 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
       </div>
 
-      {/* Mobile Bottom Dock: Edit, Audio, Teks, Subtitle, Latar, Rasio Aspek */}
-      <div className="flex md:hidden w-full pt-2 border-t border-slate-800 items-center justify-between gap-1 overflow-x-auto">
+      {/* Sync Quick Shift Bar (-0.2s / +0.2s) for Desktop & Mobile */}
+      {isSyncBarOpen && (
+        <div className="w-full shrink-0 mt-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-blue-500/40 flex items-center justify-between gap-2 text-xs">
+          <span className="text-[11px] font-bold text-slate-200 flex items-center gap-1 whitespace-nowrap">
+            <Clock className="w-3.5 h-3.5 text-[#3B82F6]" /> Sync Subtitle
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => nudgeSyncOffset(-0.2)}
+              className="px-2 py-1 rounded-lg bg-[#112240] hover:bg-[#2563EB] text-white font-mono text-[11px] font-bold cursor-pointer"
+            >
+              -0.2s
+            </button>
+            <span className="px-2 py-0.5 rounded-md bg-[#2563EB] text-white font-mono text-[11px] font-bold min-w-[54px] text-center">
+              {effectiveSyncOffset > 0 ? `+${effectiveSyncOffset.toFixed(2)}s` : `${effectiveSyncOffset.toFixed(2)}s`}
+            </span>
+            <button
+              type="button"
+              onClick={() => nudgeSyncOffset(0.2)}
+              className="px-2 py-1 rounded-lg bg-[#112240] hover:bg-[#2563EB] text-white font-mono text-[11px] font-bold cursor-pointer"
+            >
+              +0.2s
+            </button>
+            {Math.abs(effectiveSyncOffset) > 0.01 && (
+              <button
+                type="button"
+                onClick={resetSyncOffset}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsSyncBarOpen(false)}
+              className="p-1 text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Tutup Sync"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Dock: Edit, Audio, Teks, Subtitle, Sync, Latar, Rasio Aspek */}
+      <div className="flex md:hidden w-full shrink-0 pt-2 border-t border-slate-800 items-center justify-between gap-1 overflow-x-auto">
         <button
           type="button"
           onClick={() => {
@@ -3855,9 +4087,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           type="button"
           onClick={() => {
             const nextMuted = !isMuted;
+            userExplicitlyMutedRef.current = nextMuted;
             setIsMuted(nextMuted);
             if (!nextMuted) setIsAutoMutedByPolicy(false);
-            if (videoElementRef.current) videoElementRef.current.muted = nextMuted;
+            if (videoElementRef.current) {
+              videoElementRef.current.muted = nextMuted;
+              if (!nextMuted) videoElementRef.current.volume = 1;
+            }
           }}
           className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0 cursor-pointer ${
             isMuted ? 'bg-rose-500/20 text-rose-300' : 'text-slate-300 hover:bg-slate-900'
@@ -3925,6 +4161,17 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         >
           <Sparkles className="w-4 h-4" />
           <span>Filter</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsSyncBarOpen((prev) => !prev)}
+          className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0 cursor-pointer ${
+            isSyncBarOpen || Math.abs(effectiveSyncOffset) > 0.01 ? 'bg-[#2563EB] text-white' : 'text-slate-300 hover:bg-slate-900'
+          }`}
+        >
+          <Clock className="w-4 h-4" />
+          <span>Sync</span>
         </button>
 
         <button

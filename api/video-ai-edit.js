@@ -1,9 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 function getOrderedGeminiApiKeys() {
   return Array.from(
     new Set(
-      [process.env.GEMINI_API, process.env.GEMINI_API_KEY]
+      [process.env.GEMINI_API_KEY, process.env.GEMINI_API]
         .filter((v) => typeof v === "string" && v.trim() && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(v.trim()))
         .map((v) => v.trim())
     )
@@ -380,13 +381,13 @@ Perintah Edit Pengguna:
         lastErr = e;
         const st = Number(e?.status || e?.code || 0);
         const msg = String(e?.message || e || "");
-        const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+        const isAuth = st === 401 || st === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(msg);
         if (!isAuth || i >= candidateKeys.length - 1) throw e;
       }
     }
     if (!resp && lastErr) throw lastErr;
 
-    const parsed = JSON.parse((resp.text || "{}").trim());
+    const parsed = safeJsonParse(resp.text, {});
     const normalizedActions = normalizeAiEditStructuredClipNotes(
       cleanPrompt,
       parsed?.actions || {},
@@ -407,6 +408,14 @@ Perintah Edit Pengguna:
         success: false,
         code: "QUOTA_EXCEEDED",
         error: "Kuota Gemini API sedang penuh sementara (429). Tunggu beberapa detik lalu coba kirim perintah lagi.",
+      });
+    }
+    const isAuth = status === 401 || status === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(rawMsg);
+    if (isAuth) {
+      return res.status(status === 401 ? 401 : 403).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "API Key Gemini belum diisi di Settings > Secrets atau tidak valid.",
       });
     }
     return res.status(500).json({

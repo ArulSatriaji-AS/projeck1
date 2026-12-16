@@ -537,7 +537,7 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
           </div>
 
           {autoSubError && (
-            <p className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+            <p className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 whitespace-normal break-words max-w-full">
               {autoSubError}
             </p>
           )}

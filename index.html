@@ -3245,9 +3245,9 @@
 
     @media (min-width: 768px) {
       .studio-upper-split {
-        flex: 55 1 0%;
-        height: 55%;
-        min-height: 270px;
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 42vh;
         flex-direction: row;
         overflow: hidden;
       }
@@ -3274,7 +3274,7 @@
     .capcut-stage-area {
       position: relative;
       flex: 1 1 auto;
-      min-height: 0;
+      min-height: 30vh;
       width: 100%;
       background-color: var(--neu-bg);
       border: 1px solid rgba(255, 255, 255, 0.5);
@@ -3289,7 +3289,7 @@
 
     .capcut-stage-frame-wrap {
       height: 100%;
-      max-height: calc(55vh - 94px);
+      max-height: 100%;
       aspect-ratio: 9 / 16;
       width: auto;
       max-width: 100%;
@@ -3326,6 +3326,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
+      overflow: visible;
     }
 
     .capcut-sync-strip {
@@ -3421,10 +3422,12 @@
       z-index: 44;
       display: inline-flex;
       align-items: center;
-      gap: 0.52rem;
-      max-width: calc(100% - 1.25rem);
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      max-width: min(90%, calc(100% - 1rem));
       padding: 0.5rem 0.85rem;
-      border-radius: 9999px;
+      border-radius: 1rem;
       background: rgba(10, 25, 47, 0.96);
       border: 1.5px solid #2563EB;
       color: #FFFFFF;
@@ -3433,7 +3436,11 @@
       box-shadow: 0 14px 32px rgba(10, 25, 47, 0.55);
       backdrop-filter: blur(10px);
       pointer-events: auto;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      text-align: center;
+      line-height: 1.3;
       font-variant-numeric: tabular-nums;
     }
 
@@ -4620,9 +4627,10 @@
 
     @media (min-width: 768px) {
       .capcut-timeline-section {
-        flex: 45 1 0%;
+        flex: 0 0 auto;
         height: auto;
-        min-height: 195px;
+        min-height: 0;
+        max-height: 42vh;
         overflow: hidden;
       }
     }
@@ -5660,30 +5668,40 @@
       }
 
       .studio-upper-split {
+        flex: 1 1 auto;
+        min-height: 42vh;
+        height: auto;
         padding: 0.28rem 0.45rem 0.22rem;
         gap: 0.25rem;
-        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
       }
 
       .studio-left-stage-col {
+        flex: 1 1 auto;
+        min-height: 0;
         width: 100%;
         gap: 0.28rem;
       }
 
       .capcut-stage-area {
-        height: 30dvh;
-        min-height: 162px;
-        max-height: 34dvh;
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 34vh;
+        max-height: none;
         padding: 0.25rem;
         border-radius: 0.78rem;
       }
 
       .capcut-transport-bar {
         min-height: 36px;
-        height: 36px;
-        padding: 0.2rem 0.45rem;
+        height: auto;
+        padding: 0.22rem 0.45rem;
         border-radius: 0.75rem;
         justify-content: center;
+        flex-shrink: 0;
+        overflow: visible;
       }
 
       .editor-transport-row1 {
@@ -5697,8 +5715,10 @@
       }
 
       .capcut-timeline-section {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
+        height: auto;
         min-height: 0;
+        max-height: 36dvh;
         margin: 0 0.45rem 0.28rem;
         padding: 0.3rem 0.42rem;
         overflow: hidden;
@@ -5740,6 +5760,7 @@
 
       .timeline-zoom-inner {
         flex: 0 0 auto;
+        min-width: 0 !important;
       }
 
       .mobile-center-white-playhead {
@@ -5749,8 +5770,8 @@
         left: 50%;
         transform: translateX(-50%);
         width: 2px;
-        background: #FFFFFF;
-        box-shadow: 0 0 8px rgba(15, 23, 42, 0.55);
+        background: linear-gradient(180deg, #FFFFFF 0%, #3B82F6 100%);
+        box-shadow: 0 0 8px rgba(37, 99, 235, 0.75);
         z-index: 30;
         pointer-events: none;
       }
@@ -5761,11 +5782,36 @@
         top: 0;
         left: 50%;
         transform: translateX(-50%);
-        width: 8px;
-        height: 8px;
-        border-radius: 2px 2px 50% 50%;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px 3px 50% 50%;
         background: #FFFFFF;
+        border: 1.5px solid #2563EB;
         box-shadow: 0 1px 4px rgba(15, 23, 42, 0.45);
+      }
+
+      .timeline-ruler-dark {
+        touch-action: pan-x;
+      }
+
+      .timeline-block-video .timeline-trim-handle {
+        width: 20px !important;
+        height: 100% !important;
+        touch-action: none !important;
+        opacity: 1 !important;
+      }
+
+      .timeline-video-add-btn {
+        left: calc(100% + 6px);
+        width: 34px;
+        height: 34px;
+        border-radius: 0.65rem;
+        font-size: 0.92rem;
+      }
+
+      .capcut-sync-strip {
+        bottom: 48px;
+        padding: 0.42rem 0.55rem;
       }
 
       .timeline-labels-col {
@@ -5788,13 +5834,13 @@
       }
 
       .timeline-label-ruler { height: 20px !important; }
-      .timeline-label-video { height: 62px !important; }
+      .timeline-label-video { height: 64px !important; }
       .timeline-label-audio { height: 34px !important; }
       .timeline-label-sub { height: 34px !important; }
       .timeline-label-overlay { height: 34px !important; }
 
       .timeline-ruler-dark { height: 20px !important; font-size: 0.6rem; }
-      #videoTrackWrapper, #videoTrackContainer { height: 62px !important; }
+      #videoTrackWrapper, #videoTrackContainer { height: 64px !important; }
       #audioTrackContainer { height: 34px !important; }
       #subtitleTrackContainer { height: 34px !important; }
       #overlayTrackContainer { height: 34px !important; }
@@ -9656,6 +9702,9 @@
                     <i class="bi bi-volume-mute-fill"></i><span>Suara</span>
                   </button>
                   <span class="badge neu-badge font-mono-tabular py-1 px-2 text-nowrap" style="font-size: 0.66rem;" id="editorTimeDisplay">00:00 / 00:30</span>
+                  <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-0 d-inline-flex align-items-center gap-1 text-nowrap" style="height: 24px; font-size: 0.66rem;" id="btnTransportRotate90" onclick="rotateEditorVideoBy90()" title="Putar Video 90°">
+                    <i class="bi bi-arrow-clockwise text-primary" style="font-size: 0.7rem;"></i><span id="transportRotateLabel" class="font-mono-tabular">0°</span>
+                  </button>
                 </div>
 
                 <div class="d-flex align-items-center gap-1 flex-nowrap">
@@ -9665,8 +9714,8 @@
                   <button type="button" data-fs-btn="editor-fs-host" class="btn btn-sm btn-capcut-ghost px-1 py-0" style="height: 24px; width: 24px;" onclick="toggleElementFullscreen('editor-fs-host')" title="Fullscreen">
                     <i class="bi bi-fullscreen" style="font-size: 0.7rem;"></i>
                   </button>
-                  <button type="button" id="btnToggleSyncPopover" class="btn btn-sm btn-capcut-ghost px-2 py-0 font-mono-tabular editor-transport-desktop-only" style="height: 24px; font-size: 0.66rem;" onclick="toggleEditorSyncPopover()" title="Geser Sync Subtitle Cepat">
-                    <i class="bi bi-clock-history text-primary me-1"></i>Sync ±s
+                  <button type="button" id="btnToggleSyncPopover" class="btn btn-sm btn-capcut-ghost px-2 py-0 font-mono-tabular d-inline-flex align-items-center gap-1 text-nowrap" style="height: 24px; font-size: 0.66rem;" onclick="toggleEditorSyncPopover()" title="Geser Sync Subtitle Cepat (-0.2s / +0.2s)">
+                    <i class="bi bi-clock-history text-primary"></i><span>Sync</span>
                   </button>
                   <button type="button" id="btnEditorUndo" class="btn btn-sm btn-capcut-ghost px-1 py-0" style="height: 24px; width: 24px;" onclick="undoEditorAction()" title="Urungkan (Undo)" disabled>
                     <i class="bi bi-arrow-counterclockwise" style="font-size: 0.74rem;"></i>
@@ -9718,12 +9767,15 @@
 
             <!-- Floating Sync ±s Popover Strip -->
             <div id="editorSyncQuickBar" class="capcut-sync-strip d-none">
-              <div class="d-flex align-items-center gap-2">
-                <label for="editorSyncOffsetSlider" class="small fw-bold text-navy text-nowrap mb-0" style="font-size: 0.7rem;">
-                  <i class="bi bi-clock-history text-primary me-1"></i>Sync Subtitle
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                <label for="editorSyncOffsetSlider" class="small fw-bold text-navy text-nowrap mb-0 me-1" style="font-size: 0.68rem;">
+                  <i class="bi bi-clock-history text-primary me-1"></i>Sync
                 </label>
-                <input type="range" id="editorSyncOffsetSlider" class="form-range flex-grow-1 mb-0" min="-0.5" max="0.5" step="0.05" value="0" oninput="updateEditorSyncOffset(this.value)" onchange="pushEditorHistorySnapshot()" />
-                <span id="editorSyncOffsetValue" class="badge bg-primary text-white font-mono-tabular" style="min-width: 50px; font-size: 0.68rem;">0.00s</span>
+                <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-0 font-mono-tabular fw-bold text-nowrap" style="height: 24px; font-size: 0.66rem;" onclick="nudgeEditorSyncOffset(-0.2)" title="Majukan subtitle 0.2 detik lebih awal">-0.2s</button>
+                <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-0 font-mono-tabular fw-bold text-nowrap" style="height: 24px; font-size: 0.66rem;" onclick="nudgeEditorSyncOffset(0.2)" title="Mundurkan subtitle 0.2 detik">+0.2s</button>
+                <input type="range" id="editorSyncOffsetSlider" class="form-range flex-grow-1 mb-0 mx-1" style="min-width: 80px;" min="-2" max="2" step="0.05" value="0" oninput="updateEditorSyncOffset(this.value)" onchange="pushEditorHistorySnapshot()" />
+                <span id="editorSyncOffsetValue" class="badge bg-primary text-white font-mono-tabular" style="min-width: 48px; font-size: 0.66rem;">0.00s</span>
+                <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-0 text-nowrap" style="height: 24px; font-size: 0.64rem;" onclick="updateEditorSyncOffset(0);pushEditorHistorySnapshot();" title="Reset ke 0.00s">Reset</button>
                 <button type="button" class="btn btn-sm btn-capcut-ghost d-inline-flex align-items-center justify-content-center p-0" style="width: 24px; height: 24px;" onclick="toggleEditorSyncPopover(false)" title="Tutup" aria-label="Tutup">
                   <i class="bi bi-x-lg" style="font-size: 0.72rem;"></i>
                 </button>
@@ -10076,7 +10128,7 @@
                             <span class="small fw-bold text-navy" style="font-size: 0.68rem;">Rotasi</span>
                             <span id="propVideoRotationVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.64rem;">0°</span>
                           </div>
-                          <input type="range" id="propVideoRotation" class="form-range mb-1" min="-45" max="45" step="1" value="0" oninput="updateEditorRotation(this.value)" onchange="pushEditorHistorySnapshot()" aria-label="Rotasi Video" />
+                          <input type="range" id="propVideoRotation" class="form-range mb-1" min="-180" max="180" step="1" value="0" oninput="updateEditorRotation(this.value)" onchange="pushEditorHistorySnapshot()" aria-label="Rotasi Video" />
                         </div>
 
                         <div class="d-flex align-items-center gap-2">
@@ -10650,9 +10702,9 @@
 
                     <!-- Inline Progress Backup Row (optional compact status) -->
                     <div id="editorAiSubProgressBox" class="d-none mt-2 pt-2 border-top" style="border-color: rgba(148, 163, 184, 0.25) !important;">
-                      <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                        <span id="editorAiSubProgressLabel" class="small fw-semibold text-navy" style="font-size: 0.69rem;">Menghasilkan subtitle...</span>
-                        <span id="editorAiSubProgressPct" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.64rem;">0%</span>
+                      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <span id="editorAiSubProgressLabel" class="small fw-semibold text-navy text-break" style="font-size: 0.69rem; white-space: normal; overflow-wrap: anywhere;">Menghasilkan subtitle...</span>
+                        <span id="editorAiSubProgressPct" class="badge bg-primary text-white font-mono-tabular flex-shrink-0" style="font-size: 0.64rem;">0%</span>
                       </div>
                       <div id="editorAiSubProgressTrack" class="w-100 rounded-pill overflow-hidden" style="height: 6px; background: rgba(148, 163, 184, 0.28);">
                         <div id="editorAiSubProgressFill" class="h-100 rounded-pill" style="width: 0%; background: linear-gradient(90deg, #2563EB, #38BDF8); transition: width 0.22s ease;"></div>
@@ -11235,7 +11287,7 @@
                 </div>
               </div>
 
-              <!-- Horizontally Zoomable Tracks & Playhead Column (Center-Locked White Playhead on Mobile <768px) -->
+              <!-- Horizontally Zoomable Tracks & Playhead Column (Center-Locked Needle on Mobile <768px) -->
               <div id="timelineTracksViewport" class="col position-relative overflow-hidden" style="min-width: 0;">
                 <div id="mobileCenterWhitePlayhead" class="mobile-center-white-playhead d-md-none" aria-hidden="true"></div>
                 <div id="timelineTracksScroller" class="overflow-x-auto timeline-tracks-scroller">
@@ -12403,11 +12455,11 @@
   </nav>
 
   <!-- Toast Notification Container -->
-  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
-    <div id="appToast" class="toast align-items-center text-white bg-navy border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080; max-width: 92vw;">
+    <div id="appToast" class="toast align-items-center text-white bg-navy border-0 shadow" style="max-width: 90vw;" role="alert" aria-live="assertive" aria-atomic="true">
       <div class="d-flex">
-        <div class="toast-body small fw-semibold" id="appToastBody">Notifikasi</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>
+        <div class="toast-body small fw-semibold text-break" id="appToastBody" style="white-space: normal; overflow-wrap: anywhere;">Notifikasi</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto flex-shrink-0" data-bs-dismiss="toast" aria-label="Tutup"></button>
       </div>
     </div>
   </div>
@@ -15397,10 +15449,18 @@
 
     function ensureLiveVideoGainNode(videoEl) {
       if (!videoEl || !videoEl.src || videoEl.src.indexOf("blob:") !== 0) return null;
-      if (videoEl._clipaGainNode) return videoEl._clipaGainNode;
+      if (videoEl._clipaGainNode) {
+        if (sharedPreviewAudioCtx && sharedPreviewAudioCtx.state === "suspended") {
+          sharedPreviewAudioCtx.resume().catch(function () {});
+        }
+        return videoEl._clipaGainNode;
+      }
       try {
         const ctx = ensureSharedPreviewAudioCtx();
         if (!ctx) return null;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(function () {});
+        }
         const srcNode = ctx.createMediaElementSource(videoEl);
         const gainNode = ctx.createGain();
         srcNode.connect(gainNode);
@@ -15428,12 +15488,15 @@
         }
       }
       videoEl.muted = isMuted;
-      const gNode = ensureLiveVideoGainNode(videoEl);
+      // Avoid routing <video> through createMediaElementSource unless boosted gain/fade is active or already attached,
+      // preventing suspended Web Audio on mobile from silencing normal unmuted playback.
+      const needsGainNode = !isMuted && (volPct > 100 || fi > 0.02 || fo > 0.02 || Boolean(videoEl._clipaGainNode));
+      const gNode = needsGainNode ? ensureLiveVideoGainNode(videoEl) : null;
       if (gNode) {
         videoEl.volume = 1;
         gNode.gain.value = gainVal;
       } else {
-        videoEl.volume = Math.max(0, Math.min(1, gainVal));
+        videoEl.volume = isMuted ? 0 : Math.max(0, Math.min(1, gainVal));
       }
     }
 
@@ -17513,16 +17576,23 @@
       return extractYouTubeId(url);
     }
 
-    async function resolveYouTubeTranscriptSmart(rawUrl) {
+    async function resolveYouTubeTranscriptSmart(rawUrl, options) {
       const videoId = extractYouTubeId(rawUrl);
       if (!videoId) {
         throw new Error("Link YouTube tidak valid. Gunakan tautan youtube.com/watch?v=..., youtu.be/..., shorts/..., atau live/...");
       }
       const cleanUrl = "https://www.youtube.com/watch?v=" + videoId;
+      let tier1Meta = {};
 
       try {
         const tier1Res = await fetch("/api/youtube-transcript?url=" + encodeURIComponent(cleanUrl));
         const tier1Data = await tier1Res.json().catch(function () { return null; });
+        if (tier1Data) {
+          tier1Meta = {
+            title: typeof tier1Data.title === "string" ? tier1Data.title : "",
+            durationSeconds: Number(tier1Data.durationSeconds || 0)
+          };
+        }
         if (tier1Res.ok && tier1Data && tier1Data.ok === true && Array.isArray(tier1Data.segments) && tier1Data.segments.length > 0) {
           return {
             ok: true,
@@ -17534,13 +17604,34 @@
             segments: tier1Data.segments
           };
         }
+        if (tier1Data && tier1Data.code === "VIDEO_PRIVATE_OR_DELETED") {
+          const privErr = new Error("Video bersifat pribadi atau dihapus.");
+          privErr.code = "VIDEO_PRIVATE_OR_DELETED";
+          throw privErr;
+        }
         if (tier1Res.status === 400 && tier1Data && tier1Data.error) {
           throw new Error(String(tier1Data.error));
         }
       } catch (tier1Err) {
-        if (tier1Err && /Link YouTube tidak valid/i.test(String(tier1Err.message || ""))) {
+        if (
+          tier1Err &&
+          (tier1Err.code === "VIDEO_PRIVATE_OR_DELETED" ||
+            /Link YouTube tidak valid|Video bersifat pribadi atau dihapus/i.test(String(tier1Err.message || "")))
+        ) {
           throw tier1Err;
         }
+      }
+
+      if (options && options.skipGeminiFallback) {
+        return {
+          ok: false,
+          source: "gemini_uri",
+          videoId: videoId,
+          cleanUrl: cleanUrl,
+          title: tier1Meta.title || ("YouTube (" + videoId + ")"),
+          durationSeconds: tier1Meta.durationSeconds || 0,
+          segments: []
+        };
       }
 
       const tier2Res = await fetch("/api/youtube-transcript", {
@@ -17552,13 +17643,22 @@
       if (!tier2Res.ok || !tier2Data || !tier2Data.ok) {
         const code = String((tier2Data && tier2Data.code) || "");
         const msg = String((tier2Data && tier2Data.error) || "");
+        if (code === "VIDEO_PRIVATE_OR_DELETED" || tier2Res.status === 404) {
+          const privErr = new Error("Video bersifat pribadi atau dihapus.");
+          privErr.code = "VIDEO_PRIVATE_OR_DELETED";
+          throw privErr;
+        }
         if (code === "NO_API_KEY" || tier2Res.status === 401 || tier2Res.status === 403 || /API Key|GEMINI_API_KEY/i.test(msg)) {
-          throw new Error("API Key Gemini belum diisi di Settings > Secrets.");
+          const authErr = new Error("API Key Gemini belum diisi di Settings > Secrets.");
+          authErr.code = "NO_API_KEY";
+          throw authErr;
         }
         if (code === "QUOTA_EXCEEDED" || tier2Res.status === 429 || /429|RESOURCE_EXHAUSTED|quota|habis/i.test(msg)) {
-          throw new Error("Kuota API Gemini habis, coba lagi nanti.");
+          const quotaErr = new Error("Kuota API Gemini habis, coba lagi nanti.");
+          quotaErr.code = "QUOTA_EXCEEDED";
+          throw quotaErr;
         }
-        throw new Error(msg || "Gagal membaca video YouTube. Pastikan tautan valid dan video bersifat publik.");
+        throw new Error(msg || "Gagal mengambil transkrip cepat YouTube.");
       }
 
       return {
@@ -17989,6 +18089,118 @@
       return btoa(binary);
     }
 
+    function analyzeAudioBufferSpeechEnvelope(decodedBuffer, binMs) {
+      try {
+        const stepMs = Math.max(10, Math.min(40, Number(binMs) || 20));
+        const sampleRate = decodedBuffer.sampleRate || 16000;
+        const binSize = Math.max(1, Math.round((sampleRate * stepMs) / 1000));
+        const length = decodedBuffer.length || 0;
+        const chCount = Math.max(1, decodedBuffer.numberOfChannels || 1);
+        const channels = [];
+        for (let c = 0; c < chCount; c++) {
+          channels.push(decodedBuffer.getChannelData(c));
+        }
+        const totalBins = Math.ceil(length / binSize);
+        if (totalBins <= 0) return null;
+        const rmsBins = new Float32Array(totalBins);
+        let peakRms = 0;
+        for (let b = 0; b < totalBins; b++) {
+          const sIdx = b * binSize;
+          const eIdx = Math.min(length, sIdx + binSize);
+          const cnt = Math.max(1, eIdx - sIdx);
+          let sumSq = 0;
+          for (let i = sIdx; i < eIdx; i++) {
+            let sampleSum = 0;
+            for (let c = 0; c < chCount; c++) sampleSum += channels[c][i];
+            const mono = sampleSum / chCount;
+            sumSq += mono * mono;
+          }
+          const rms = Math.sqrt(sumSq / cnt);
+          rmsBins[b] = rms;
+          if (rms > peakRms) peakRms = rms;
+        }
+        if (peakRms < 0.002) return null;
+        const sorted = Array.from(rmsBins).sort(function (a, b) { return a - b; });
+        const noiseFloor = sorted[Math.floor(sorted.length * 0.15)] || 0.002;
+        const speechThreshold = Math.max(noiseFloor * 2.4, Math.min(peakRms * 0.25, noiseFloor + (peakRms - noiseFloor) * 0.12), 0.006);
+        return {
+          binDurationSec: binSize / sampleRate,
+          rmsBins: rmsBins,
+          noiseFloor: noiseFloor,
+          peakRms: peakRms,
+          speechThreshold: speechThreshold
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function snapSubtitlesToSpeechOnsets(segments, envelope, offsetToBufferSec) {
+      if (!Array.isArray(segments) || segments.length === 0 || !envelope || !envelope.rmsBins || envelope.rmsBins.length < 4) {
+        return segments;
+      }
+      const bins = envelope.rmsBins;
+      const binDur = envelope.binDurationSec;
+      const thr = envelope.speechThreshold;
+      const shiftRef = Number(offsetToBufferSec) || 0;
+      const onsets = [];
+      const minGapBins = Math.max(2, Math.round(0.12 / binDur));
+      let lastOnsetBin = -minGapBins;
+      for (let i = 1; i < bins.length - 1; i++) {
+        const prev = bins[i - 1];
+        const cur = bins[i];
+        const next = bins[i + 1];
+        const winPrevEnd = Math.max(0, i - 1);
+        const winPrevStart = Math.max(0, i - 4);
+        let preAvg = 0;
+        let preCnt = 0;
+        for (let k = winPrevStart; k < winPrevEnd; k++) {
+          preAvg += bins[k];
+          preCnt++;
+        }
+        preAvg = preCnt > 0 ? (preAvg / preCnt) : prev;
+        const jumped = (cur >= thr && preAvg < thr * 0.92 && (cur >= preAvg * 1.45 || next >= preAvg * 1.5)) || (cur >= thr * 1.25 && cur >= prev * 1.75);
+        if (jumped && (i - lastOnsetBin) >= minGapBins) {
+          onsets.push(i * binDur);
+          lastOnsetBin = i;
+        }
+      }
+      if (onsets.length === 0) return segments;
+      const out = segments.map(function (seg) { return Object.assign({}, seg); });
+      for (let idx = 0; idx < out.length; idx++) {
+        const seg = out[idx];
+        const s0 = Number(seg.start_sec) || 0;
+        const e0 = Math.max(s0 + 0.15, Number(seg.end_sec) || (s0 + 1.2));
+        const dur0 = e0 - s0;
+        const expectedBufTime = s0 + shiftRef;
+        let bestOnset = null;
+        let bestScore = Infinity;
+        for (let oi = 0; oi < onsets.length; oi++) {
+          const ot = onsets[oi];
+          const delta = ot - expectedBufTime;
+          if (delta < -0.50 || delta > 0.20) continue;
+          const score = delta <= 0 ? Math.abs(delta) * 0.85 : delta * 1.25;
+          if (score < bestScore) {
+            bestScore = score;
+            bestOnset = ot;
+          }
+        }
+        if (bestOnset !== null) {
+          let snappedS = Math.round((bestOnset - shiftRef) * 100) / 100;
+          const minAllowed = idx > 0 ? Math.min(s0, Number(out[idx - 1].start_sec) + 0.18) : Math.max(0, s0 - 0.5);
+          const maxAllowed = Math.min(s0 + 0.20, e0 - 0.18);
+          snappedS = Math.max(0, minAllowed, Math.min(maxAllowed, snappedS));
+          const deltaS = snappedS - s0;
+          seg.start_sec = Math.round(snappedS * 100) / 100;
+          if (deltaS < 0 && idx > 0 && Number(out[idx - 1].end_sec) > seg.start_sec) {
+            out[idx - 1].end_sec = Math.max(Number(out[idx - 1].start_sec) + 0.15, Math.round((seg.start_sec - 0.01) * 100) / 100);
+          }
+          seg.end_sec = Math.max(seg.start_sec + 0.22, Math.round((seg.start_sec + Math.min(dur0, Math.max(0.25, e0 - snappedS))) * 100) / 100);
+        }
+      }
+      return out;
+    }
+
     // Prioritas resolusi sumber video aktif editor:
     // 1) videoRef.current.currentSrc || videoRef.current.src
     // 2) Active video track clip (videoUrl / src / blobUrl)
@@ -18033,6 +18245,7 @@
 
       let decodeCtx = null;
       let arrayBuffer = null;
+      let rawBlob = file || null;
       let detectedMime = (options && options.mimeType) || (file && file.type) || "";
 
       try {
@@ -18041,12 +18254,16 @@
             const resp = await fetch(objectUrl);
             if (resp.ok) {
               const blob = await resp.blob();
-              detectedMime = blob.type || resp.headers.get("content-type") || detectedMime;
-              arrayBuffer = await blob.arrayBuffer();
+              if (blob && blob.size > 0) {
+                rawBlob = blob;
+                detectedMime = blob.type || resp.headers.get("content-type") || detectedMime;
+                arrayBuffer = await blob.arrayBuffer();
+              }
             }
           } catch (fetchErr) {}
         }
         if (!arrayBuffer && file) {
+          rawBlob = file;
           detectedMime = file.type || detectedMime;
           arrayBuffer = await file.arrayBuffer();
         }
@@ -18061,6 +18278,9 @@
         }
 
         detectedMime = detectMediaMimeFromBytes(arrayBuffer, detectedMime);
+        if (!rawBlob && arrayBuffer.byteLength > 0) {
+          rawBlob = new Blob([arrayBuffer], { type: detectedMime || "video/mp4" });
+        }
 
         if (!AudioCtx || !OfflineCtx) {
           throw new Error("Web Audio API tidak tersedia; gunakan fallback media mentah.");
@@ -18073,13 +18293,7 @@
           throw new Error("Track audio 0 channel; coba fallback media mentah.");
         }
         if (totalDuration < 0.8) {
-          return {
-            audioBase64: "",
-            audioMimeType: "audio/wav",
-            audioOffsetSeconds: 0,
-            duration: totalDuration,
-            hasAudioTrack: false
-          };
+          throw new Error("Durasi audio hasil dekode terlalu pendek; coba jalur fallback media.");
         }
 
         const hasExplicitSlice = Boolean(options && Number(options.maxDurationSec) > 0);
@@ -18099,6 +18313,7 @@
         }
 
         const audioBase64 = await blobToCleanBase64(wavBlob);
+        const speechEnvelope = analyzeAudioBufferSpeechEnvelope(decodedBuffer, 20);
 
         return {
           audioBase64: audioBase64,
@@ -18106,14 +18321,17 @@
           audioOffsetSeconds: Math.round(audioOffset * 100) / 100,
           duration: totalDuration,
           sampleRate: chosenSampleRate,
-          hasAudioTrack: true
+          hasAudioTrack: true,
+          speechEnvelope: speechEnvelope
         };
       } catch (err) {
-        if (arrayBuffer && arrayBuffer.byteLength > 0 && arrayBuffer.byteLength < MAX_RAW_MEDIA_FALLBACK_BYTES) {
+        const safeMime = arrayBuffer ? detectMediaMimeFromBytes(arrayBuffer, detectedMime) : (detectedMime || "video/mp4");
+        const fallbackDur = Math.max(1.0, (options && Number(options.fallbackDuration)) || 30);
+
+        // Jalur 2A: Fallback media mentah (<= 18MB) langsung ke Gemini 2.5 Flash via inlineData jika decodeAudioData gagal di HP
+        if (arrayBuffer && arrayBuffer.byteLength > 0 && arrayBuffer.byteLength <= MAX_RAW_MEDIA_FALLBACK_BYTES) {
           try {
             const directB64 = arrayBufferToCleanBase64(arrayBuffer);
-            const safeMime = detectMediaMimeFromBytes(arrayBuffer, detectedMime);
-            const fallbackDur = Math.max(1.0, (options && Number(options.fallbackDuration)) || 30);
             return {
               audioBase64: directB64,
               audioMimeType: safeMime,
@@ -18124,7 +18342,38 @@
             };
           } catch (readErr) {}
         }
-        console.warn("Ekstraksi audio Web Audio dilewati (tidak ada trek suara / format tak didukung):", err);
+
+        // Jalur 2B: File video > 18MB -> serahkan Blob mentah untuk diunggah ke Gemini Files API (fileData.fileUri)
+        if (rawBlob && rawBlob.size > MAX_RAW_MEDIA_FALLBACK_BYTES) {
+          return {
+            audioBase64: "",
+            audioMimeType: safeMime,
+            audioOffsetSeconds: 0,
+            duration: fallbackDur,
+            hasAudioTrack: true,
+            fallbackBlob: rawBlob,
+            isLargeFileFallback: true
+          };
+        }
+
+        // Jalur cadangan tambahan: tangkap aliran media aktif jika blob mentah tidak tersedia
+        if (objectUrl) {
+          try {
+            const capOffset = Math.max(0, Number(rangeStart) || 0);
+            const capDur = Math.min(
+              60,
+              Math.max(1.0, (options && Number(options.maxDurationSec)) || (options && Number(options.fallbackDuration)) || 30)
+            );
+            const captured = await captureClipMediaStreamFallbackBase64(objectUrl, capOffset, capDur);
+            if (captured && captured.audioBase64) {
+              return captured;
+            }
+          } catch (capErr) {
+            console.warn("Capture stream cadangan dilewati:", capErr);
+          }
+        }
+
+        console.warn("Ekstraksi audio lokal tidak menghasilkan blob/buffer:", err);
         return {
           audioBase64: "",
           audioMimeType: "audio/wav",
@@ -18135,6 +18384,209 @@
       } finally {
         if (decodeCtx && typeof decodeCtx.close === "function") {
           decodeCtx.close().catch(function () {});
+        }
+      }
+    }
+
+    async function uploadBlobToGeminiFilesForSubtitles(blob, displayName, signal) {
+      if (!blob || blob.size <= 0) {
+        throw new Error("Blob media kosong untuk diunggah ke Gemini Files API.");
+      }
+      const mimeType = String(blob.type || "video/mp4").split(";")[0].trim() || "video/mp4";
+      const res = await fetch("/api/gemini-files-upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": mimeType,
+          "X-File-Name": encodeURIComponent(String(displayName || "clipa_media.mp4").slice(0, 120)),
+          "X-Mime-Type": mimeType
+        },
+        body: blob,
+        signal: signal
+      });
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || !data.success || !data.fileUri) {
+        const upErr = new Error((data && data.error) || ("Gagal mengunggah video ke Gemini Files API (HTTP " + res.status + ")."));
+        upErr.status = res.status;
+        throw upErr;
+      }
+      return {
+        fileUri: String(data.fileUri),
+        fileName: String(data.fileName || ""),
+        mimeType: String(data.mimeType || mimeType)
+      };
+    }
+
+    function deleteGeminiTempFileBestEffort(geminiFileName) {
+      const cleanName = String(geminiFileName || "").trim();
+      if (!cleanName) return;
+      fetch("/api/gemini-files-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: cleanName }),
+        keepalive: true
+      }).catch(function () {});
+    }
+
+    // Jalur 2B: Tangkap aliran audio/video klip aktif secara senyap melalui Web Audio + MediaRecorder untuk rentang [offsetSec .. offsetSec + durationSec]
+    async function captureClipMediaStreamFallbackBase64(mediaUrl, offsetSec, durationSec) {
+      if (!mediaUrl || typeof document === "undefined" || typeof MediaRecorder === "undefined") {
+        return null;
+      }
+
+      const tempVid = document.createElement("video");
+      tempVid.playsInline = true;
+      tempVid.preload = "auto";
+      tempVid.muted = false;
+      tempVid.volume = 1;
+      if (!String(mediaUrl).startsWith("blob:") && !String(mediaUrl).startsWith("data:")) {
+        tempVid.crossOrigin = "anonymous";
+      }
+      tempVid.src = mediaUrl;
+
+      let audioCtx = null;
+      let recorder = null;
+      let stopTimer = null;
+
+      try {
+        await new Promise(function (resolve, reject) {
+          let settled = false;
+          const finish = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(to);
+            resolve();
+          };
+          const to = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            reject(new Error("Timeout metadata video fallback"));
+          }, 8000);
+          tempVid.onloadedmetadata = finish;
+          tempVid.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(to);
+            reject(new Error("Gagal memuat video fallback"));
+          };
+        });
+
+        const mediaDur = (Number.isFinite(tempVid.duration) && tempVid.duration > 0) ? Number(tempVid.duration) : 60;
+        const startSec = Math.max(0, Math.min(Math.max(0, mediaDur - 0.5), Number(offsetSec) || 0));
+        const maxWindow = Math.min(60, Math.max(1.0, Number(durationSec) || 30));
+        const endSec = Math.min(mediaDur, startSec + maxWindow);
+        const actualDur = Math.max(1.0, endSec - startSec);
+
+        await seekVideoElForFilmstrip(tempVid, startSec, 1800);
+
+        let stream = null;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          try {
+            audioCtx = new AudioCtx();
+            const srcNode = audioCtx.createMediaElementSource(tempVid);
+            const destNode = audioCtx.createMediaStreamDestination();
+            srcNode.connect(destNode);
+            stream = destNode.stream;
+            if (audioCtx.state === "suspended") {
+              await audioCtx.resume().catch(function () {});
+            }
+          } catch (webAudioErr) {
+            stream = null;
+          }
+        }
+
+        if (!stream) {
+          tempVid.muted = true;
+          if (typeof tempVid.captureStream === "function") {
+            stream = tempVid.captureStream();
+          } else if (typeof tempVid.mozCaptureStream === "function") {
+            stream = tempVid.mozCaptureStream();
+          }
+        }
+
+        if (!stream) return null;
+
+        const hasAudio = stream.getAudioTracks && stream.getAudioTracks().length > 0;
+        const audioMimes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+        const videoMimes = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+        const candidateMimes = hasAudio && (!stream.getVideoTracks || stream.getVideoTracks().length === 0)
+          ? audioMimes
+          : videoMimes.concat(audioMimes);
+
+        let chosenMime = "";
+        for (let i = 0; i < candidateMimes.length; i++) {
+          if (MediaRecorder.isTypeSupported(candidateMimes[i])) {
+            chosenMime = candidateMimes[i];
+            break;
+          }
+        }
+
+        const chunks = [];
+        recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        recorder.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        const stoppedPromise = new Promise(function (resolve) {
+          recorder.onstop = function () { resolve(); };
+          recorder.onerror = function () { resolve(); };
+        });
+
+        recorder.start(500);
+        try {
+          await tempVid.play();
+        } catch (playErr) {
+          tempVid.muted = true;
+          await tempVid.play().catch(function () {});
+        }
+
+        await new Promise(function (resolve) {
+          let finished = false;
+          const finishCapture = function () {
+            if (finished) return;
+            finished = true;
+            if (stopTimer) clearTimeout(stopTimer);
+            tempVid.removeEventListener("timeupdate", onTick);
+            tempVid.removeEventListener("ended", finishCapture);
+            resolve();
+          };
+          const onTick = function () {
+            if (tempVid.currentTime >= endSec - 0.05) {
+              finishCapture();
+            }
+          };
+          tempVid.addEventListener("timeupdate", onTick);
+          tempVid.addEventListener("ended", finishCapture);
+          stopTimer = setTimeout(finishCapture, Math.ceil((actualDur + 1.5) * 1000));
+        });
+
+        try { tempVid.pause(); } catch (e) {}
+        if (recorder.state !== "inactive") {
+          try { recorder.stop(); } catch (e) {}
+        }
+        await stoppedPromise;
+
+        if (chunks.length === 0) return null;
+        const outMime = (recorder.mimeType || chosenMime || (hasAudio ? "audio/webm" : "video/webm")).split(";")[0].trim();
+        const blob = new Blob(chunks, { type: outMime });
+        if (blob.size <= 0 || blob.size >= MAX_RAW_MEDIA_FALLBACK_BYTES) return null;
+
+        const base64 = await blobToCleanBase64(blob);
+        return {
+          audioBase64: base64,
+          audioMimeType: outMime,
+          audioOffsetSeconds: Math.round(startSec * 100) / 100,
+          duration: Math.round(actualDur * 100) / 100,
+          hasAudioTrack: true,
+          isCapturedClipMedia: true
+        };
+      } catch (err) {
+        return null;
+      } finally {
+        if (stopTimer) clearTimeout(stopTimer);
+        try { tempVid.pause(); tempVid.removeAttribute("src"); tempVid.load(); } catch (e) {}
+        if (audioCtx && typeof audioCtx.close === "function") {
+          audioCtx.close().catch(function () {});
         }
       }
     }
@@ -18356,12 +18808,68 @@
         autoHookDurationSec: selectedAutoHookDuration === 5 ? 5 : 3,
         effects: activeEffects,
         customAiPrompt: customAiPrompt,
+        momentPrompt: momentPrompt,
+        targetDuration: targetDuration,
+        minSeconds: minSeconds,
+        maxSeconds: maxSeconds,
+        referenceInstructions: referenceInstructions,
+        sourceDuration: endSec,
         recipe: activeRecipe ? Object.assign({}, activeRecipe) : null
       };
 
       projectsList.unshift(newProject);
       clearProjectsError();
       navigateToTab("projects", "view-projects");
+      return executeProjectProcessing(newProject);
+    }
+
+    async function retryProject(projectId) {
+      const proj = projectsList.find(function (p) { return p.id === projectId; });
+      if (!proj || proj.status === "processing") return;
+      if (proj.mode === "local" && !proj.file && !proj.objectUrl) {
+        showToast("File MP4 lokal sudah tidak tersedia di memori browser, silakan unggah ulang.");
+        return;
+      }
+      proj.status = "processing";
+      proj.progress = 12;
+      proj.errorMessage = null;
+      proj.stageLabel = proj.mode === "youtube"
+        ? "Mengulangi analisis link YouTube..."
+        : "Mengulangi pemrosesan video...";
+      clearProjectsError();
+      renderProjectsGrid();
+      return executeProjectProcessing(proj);
+    }
+
+    function deleteProjectById(projectId) {
+      const idx = projectsList.findIndex(function (p) { return p.id === projectId; });
+      if (idx === -1) return;
+      const target = projectsList[idx];
+      if (target && target.mode === "local" && target.objectUrl) {
+        try {
+          URL.revokeObjectURL(target.objectUrl);
+        } catch (e) {}
+      }
+      projectsList.splice(idx, 1);
+      clearProjectsError();
+      renderProjectsGrid();
+      showToast("Proyek dihapus dari riwayat.");
+    }
+
+    async function executeProjectProcessing(newProject) {
+      const projectId = newProject.id;
+      const startSec = 0;
+      const endSec = newProject.mode === "local"
+        ? Math.max(4, Number(newProject.sourceDuration) || 30)
+        : 0;
+      const targetDuration = newProject.targetDuration || "auto";
+      const minSeconds = Number(newProject.minSeconds) || 15;
+      const maxSeconds = Number(newProject.maxSeconds) || 45;
+      const selectedStyle = newProject.style || "mozi_pop";
+      const activeEffects = newProject.effects || getActiveConfigEffects();
+      const customAiPrompt = newProject.customAiPrompt || "";
+      const momentPrompt = newProject.momentPrompt || customAiPrompt;
+      const referenceInstructions = newProject.referenceInstructions || "";
 
       // Smooth progress ticker while running Two-Pass AI & B-Roll fetch
       const progressTimer = setInterval(function () {
@@ -18416,11 +18924,27 @@
           newProject.stageLabel = "Mengambil transkrip & audio YouTube...";
           updateProjectCardProgressUI(newProject);
 
-          const ytResolved = await resolveYouTubeTranscriptSmart(newProject.videoUrl);
-          if (ytResolved.title) newProject.title = ytResolved.title;
-          if (ytResolved.videoId) newProject.videoId = ytResolved.videoId;
-          if (ytResolved.cleanUrl) newProject.videoUrl = ytResolved.cleanUrl;
-          const resolvedEndSec = ytResolved.durationSeconds > 0 ? ytResolved.durationSeconds : endSec;
+          let ytResolved = null;
+          try {
+            ytResolved = await resolveYouTubeTranscriptSmart(newProject.videoUrl, { skipGeminiFallback: true });
+          } catch (ytErr) {
+            if (
+              ytErr &&
+              (ytErr.code === "VIDEO_PRIVATE_OR_DELETED" ||
+                ytErr.code === "NO_API_KEY" ||
+                ytErr.code === "QUOTA_EXCEEDED" ||
+                /Link YouTube tidak valid|Video bersifat pribadi atau dihapus/i.test(String(ytErr.message || "")))
+            ) {
+              throw ytErr;
+            }
+            console.warn("[YouTube Fallback] Melewati transkrip cepat, meneruskan URL langsung ke Gemini 2.5 Flash:", ytErr && ytErr.message ? ytErr.message : ytErr);
+            ytResolved = null;
+          }
+
+          if (ytResolved && ytResolved.title) newProject.title = ytResolved.title;
+          if (ytResolved && ytResolved.videoId) newProject.videoId = ytResolved.videoId;
+          if (ytResolved && ytResolved.cleanUrl) newProject.videoUrl = ytResolved.cleanUrl;
+          const resolvedEndSec = (ytResolved && ytResolved.durationSeconds > 0) ? ytResolved.durationSeconds : endSec;
           if (resolvedEndSec > 0) newProject.sourceDuration = resolvedEndSec;
 
           newProject.progress = Math.max(newProject.progress, 36);
@@ -18434,8 +18958,8 @@
             videoTitle: newProject.title,
             videoDuration: resolvedEndSec > 0 ? resolvedEndSec : undefined,
             authorName: newProject.author,
-            transcriptSegments: ytResolved.segments,
-            transcriptSource: ytResolved.source,
+            transcriptSegments: ytResolved && Array.isArray(ytResolved.segments) ? ytResolved.segments : [],
+            transcriptSource: (ytResolved && ytResolved.source) ? ytResolved.source : "gemini_uri",
             ratio: "9:16",
             style: selectedStyle,
             recipe: newProject.recipe || null,
@@ -19710,7 +20234,17 @@
                <span id="proj-pct-${project.id}" class="small fw-bold font-mono-tabular text-nowrap" style="color: #2563EB; min-width: 2.5rem; text-align: right;">${safePct}%</span>
              </div>`
           : isError
-          ? `<p class="small text-danger mt-2 mb-0">${escapeHtml(project.errorMessage || "Gagal memproses.")}</p>`
+          ? `<div class="mt-2">
+               <p class="small text-danger mb-2">${escapeHtml(project.errorMessage || "Gagal memproses.")}</p>
+               <div class="d-flex align-items-center gap-2">
+                 <button type="button" class="btn btn-sm btn-primary fw-bold flex-grow-1 proj-retry-btn" data-project-id="${escapeHtml(project.id)}">
+                   <i class="bi bi-arrow-clockwise me-1"></i>Coba Lagi
+                 </button>
+                 <button type="button" class="btn btn-sm btn-outline-danger proj-delete-btn" data-project-id="${escapeHtml(project.id)}" title="Hapus proyek gagal" aria-label="Hapus proyek gagal">
+                   <i class="bi bi-trash3"></i>
+                 </button>
+               </div>
+             </div>`
           : `<div class="d-grid mt-3">
                <button type="button" class="btn btn-sm btn-accent fw-bold">
                  <i class="bi bi-collection-play-fill me-1"></i>Lihat ${project.clips.length} Klip Hasil
@@ -19742,6 +20276,21 @@
           col.querySelector("#proj-card-" + project.id).addEventListener("click", function () {
             openProjectResults(project.id);
           });
+        } else if (isError) {
+          const retryBtn = col.querySelector(".proj-retry-btn");
+          if (retryBtn) {
+            retryBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              retryProject(project.id);
+            });
+          }
+          const deleteBtn = col.querySelector(".proj-delete-btn");
+          if (deleteBtn) {
+            deleteBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              deleteProjectById(project.id);
+            });
+          }
         }
 
         container.appendChild(col);
@@ -21174,7 +21723,7 @@
     function updateClipSyncOffset(clipId, val) {
       const clip = generatedClips.find(function (c) { return c.id === clipId; });
       if (!clip) return;
-      const offset = Math.max(-0.5, Math.min(0.5, Math.round((Number(val) || 0) * 20) / 20));
+      const offset = Math.max(-2.0, Math.min(2.0, Math.round((Number(val) || 0) * 20) / 20));
       clip.subtitleSyncOffset = offset;
       const badge = document.getElementById("card-sync-val-" + clipId);
       if (badge) badge.textContent = formatSyncOffsetLabel(offset);
@@ -23870,7 +24419,7 @@
         dimRight.style.width = rightGap + "%";
       }
 
-      const rotDeg = Math.max(-45, Math.min(45, Math.round(Number(activeClip.rotationDeg) || 0)));
+      const rotDeg = Math.max(-180, Math.min(180, Math.round(Number(activeClip.rotationDeg) || 0)));
       const rotRad = (Math.abs(rotDeg) * Math.PI) / 180;
       const rotScale = rotDeg !== 0 ? Math.max(1, Math.cos(rotRad) + Math.sin(rotRad) * Math.max(srcAspect, 1 / srcAspect)) : 1;
       const flipSign = activeClip.flipX ? -1 : 1;
@@ -24008,7 +24557,7 @@
 
     function setFullScreenCropRotation(val) {
       if (!activeClip) return;
-      activeClip.rotationDeg = Math.max(-45, Math.min(45, Math.round(Number(val) || 0)));
+      activeClip.rotationDeg = Math.max(-180, Math.min(180, Math.round(Number(val) || 0)));
       renderFullScreenCropBoxDOM();
     }
 
@@ -25213,6 +25762,13 @@
     function toggleEditorSourceMute(explicitState) {
       if (!activeClip) return;
       activeClip.sourceMuted = typeof explicitState === "boolean" ? explicitState : !activeClip.sourceMuted;
+      activeClip._userExplicitlyMuted = Boolean(activeClip.sourceMuted);
+      if (!activeClip.sourceMuted) {
+        editorAutoMutedDueToPolicy = false;
+        if (sharedPreviewAudioCtx && sharedPreviewAudioCtx.state === "suspended") {
+          sharedPreviewAudioCtx.resume().catch(function () {});
+        }
+      }
       const videoEl = document.getElementById("editorVideoPlayer");
       applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
       if (editorYtPlayer && editorYtPlayerReady) {
@@ -25222,6 +25778,7 @@
         } catch (e) {}
       }
       updateSourceMuteButtonsUI();
+      syncEditorAutoMutedButton();
       renderTimelineAudioTrack();
       refreshContextualPropertiesPanel();
       pushEditorHistorySnapshot();
@@ -25393,11 +25950,26 @@
 
     function updateEditorRotation(degVal) {
       if (!activeClip) return;
-      const deg = Math.max(-45, Math.min(45, Math.round(Number(degVal) || 0)));
+      const deg = Math.max(-180, Math.min(180, Math.round(Number(degVal) || 0)));
       activeClip.rotationDeg = deg;
       const rotBadge = document.getElementById("propVideoRotationVal");
       if (rotBadge) rotBadge.textContent = deg + "°";
+      const transportRotLabel = document.getElementById("transportRotateLabel");
+      if (transportRotLabel) transportRotLabel.textContent = deg + "°";
       applyVideoPanTransform(editorCurrentTime);
+    }
+
+    function rotateEditorVideoBy90() {
+      if (!activeClip) return;
+      const cur = Math.round(Number(activeClip.rotationDeg) || 0);
+      let next = cur + 90;
+      if (next > 180) next -= 360;
+      if (next <= -180) next += 360;
+      updateEditorRotation(next);
+      const rotEl = document.getElementById("propVideoRotation");
+      if (rotEl) rotEl.value = next;
+      pushEditorHistorySnapshot();
+      showToast("Rotasi video: " + next + "°");
     }
 
     function resetClipCropOnly() {
@@ -25651,6 +26223,7 @@
         applyVideoPitchAndRateSafe(videoEl, activeClip.videoSpeed || 1.0, activeClip.changeAudioPitch);
         videoEl.muted = Boolean(activeClip.sourceMuted);
         videoEl.volume = activeClip.sourceMuted ? 0 : Math.max(0, Math.min(1, (activeClip.volume || 100) / 100));
+        syncEditorAutoMutedButton();
         videoEl.onloadedmetadata = function () {
           if (activeClip && videoEl.videoWidth > 0) {
             activeClip.nativeWidth = videoEl.videoWidth;
@@ -26565,8 +27138,17 @@
           activeClip,
           typeof currentResultProject !== "undefined" ? currentResultProject : null
         );
+        const rawYtCandidate = activeClip.videoId || activeClip.youtubeVideoId || activeClip.youtubeUrl || activeClip.videoUrl || (typeof currentResultProject !== "undefined" && currentResultProject ? currentResultProject.url : "");
+        const resolvedYtId = (typeof extractYoutubeId === "function" && rawYtCandidate)
+          ? extractYoutubeId(String(rawYtCandidate))
+          : (activeClip.videoId || "");
+
+        let clientShiftOffset = 0;
+        let uploadedGeminiFileName = "";
+        let isFullSourceMediaUsed = false;
+
         if (mediaSource.url || mediaSource.file) {
-          startSmoothRamp(16, 46, "Mengekstrak audio...");
+          startSmoothRamp(14, 42, "Mengekstrak audio & media klip...");
           const clipStartVal = Math.max(0, extractStartBase);
           const clipEndVal = Math.max(clipStartVal + 1.0, extractEndBase);
           const extracted = await extractLocalAudioWavBase64(mediaSource.file, mediaSource.url, clipStartVal, {
@@ -26575,24 +27157,63 @@
             fallbackDuration: mediaSource.fallbackDuration || activeSegmentDuration || 30
           });
           if (autoSubCancelledByUser) throw new Error("Dibatalkan oleh pengguna");
-          if (!extracted || !extracted.audioBase64) {
-            throw new Error("Video ini tidak memiliki trek suara atau audio terlalu pendek untuk pembuatan subtitle otomatis.");
+
+          if (extracted && extracted.isLargeFileFallback && extracted.fallbackBlob) {
+            startSmoothRamp(24, 54, "Mengunggah video ke Gemini Files...");
+            const uploadedMeta = await uploadBlobToGeminiFilesForSubtitles(
+              extracted.fallbackBlob,
+              activeClip.title || "clipa_media.mp4",
+              autoSubAbortController ? autoSubAbortController.signal : undefined
+            );
+            if (autoSubCancelledByUser) {
+              deleteGeminiTempFileBestEffort(uploadedMeta.fileName);
+              throw new Error("Dibatalkan oleh pengguna");
+            }
+            uploadedGeminiFileName = uploadedMeta.fileName || "";
+            payload.fileUri = uploadedMeta.fileUri;
+            payload.geminiFileName = uploadedGeminiFileName;
+            payload.fileMimeType = uploadedMeta.mimeType;
+            payload.isRawMediaFallback = true;
+            isFullSourceMediaUsed = true;
+          } else if (extracted && extracted.audioBase64) {
+            payload.audioBase64 = extracted.audioBase64;
+            payload.audioMimeType = extracted.audioMimeType || "audio/wav";
+            payload.isCapturedClipMedia = Boolean(extracted.isCapturedClipMedia);
+            payload.isRawMediaFallback = Boolean(extracted.isRawMediaFallback);
+
+            if (extracted.isRawMediaFallback) {
+              isFullSourceMediaUsed = true;
+            } else if (extracted.isCapturedClipMedia) {
+              const offsetApplied = Number(extracted.audioOffsetSeconds) || clipStartVal;
+              payload.audioOffsetSeconds = offsetApplied;
+              payload.startSec = 0;
+              payload.endSec = Math.max(1, clipEndVal - offsetApplied);
+              clientShiftOffset = offsetApplied;
+            } else if (extracted.audioOffsetSeconds > 0 && clipStartVal >= extracted.audioOffsetSeconds) {
+              payload.audioOffsetSeconds = extracted.audioOffsetSeconds;
+              payload.startSec = Math.max(0, clipStartVal - extracted.audioOffsetSeconds);
+              payload.endSec = Math.max(payload.startSec + 1, clipEndVal - extracted.audioOffsetSeconds);
+              clientShiftOffset = extracted.audioOffsetSeconds;
+            }
+          } else if (resolvedYtId) {
+            payload.videoId = resolvedYtId;
+            payload.youtubeUrl = "https://www.youtube.com/watch?v=" + resolvedYtId;
+          } else {
+            throw new Error("Unggah file video/audio lokal atau pilih video YouTube untuk membuat subtitle otomatis.");
           }
-          payload.audioBase64 = extracted.audioBase64;
-          payload.audioMimeType = extracted.audioMimeType || "audio/wav";
-          if (!extracted.isRawMediaFallback && extracted.audioOffsetSeconds > 0 && clipStartVal >= extracted.audioOffsetSeconds) {
-            payload.startSec = Math.max(0, clipStartVal - extracted.audioOffsetSeconds);
-            payload.endSec = Math.max(payload.startSec + 1, clipEndVal - extracted.audioOffsetSeconds);
-          }
-        } else if (activeClip.videoId) {
-          payload.videoId = activeClip.videoId;
+        } else if (resolvedYtId) {
+          payload.videoId = resolvedYtId;
+          payload.youtubeUrl = "https://www.youtube.com/watch?v=" + resolvedYtId;
         } else {
           throw new Error("Unggah file video/audio lokal atau pilih video YouTube untuk membuat subtitle otomatis.");
         }
 
-        if (autoSubCancelledByUser) throw new Error("Dibatalkan oleh pengguna");
+        if (autoSubCancelledByUser) {
+          if (uploadedGeminiFileName) deleteGeminiTempFileBestEffort(uploadedGeminiFileName);
+          throw new Error("Dibatalkan oleh pengguna");
+        }
 
-        startSmoothRamp(52, 86, "Transkripsi Gemini AI...");
+        startSmoothRamp(56, 86, "Transkripsi Gemini AI...");
         const res = await fetch("/api/generate-subtitles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -26600,12 +27221,15 @@
           signal: autoSubAbortController ? autoSubAbortController.signal : undefined
         });
         const data = await res.json().catch(function () { return null; });
+        uploadedGeminiFileName = "";
         if (!res.ok || !data || !data.success) {
           const apiErr = new Error((data && data.error) || ("Gagal membuat subtitle otomatis (HTTP " + res.status + ")."));
           apiErr.status = res.status;
           throw apiErr;
         }
-        const rawSubs = Array.isArray(data.subtitles) ? data.subtitles : [];
+        const rawSubs = Array.isArray(data.subtitles)
+          ? data.subtitles
+          : (Array.isArray(data.segments) ? data.segments : []);
 
         if (rampTimer) {
           clearInterval(rampTimer);
@@ -26628,33 +27252,49 @@
         const styleMeta = SUBTITLE_STYLE_META[chosenTplId] || SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
         if (SUBTITLE_STYLE_META[chosenTplId]) activeClip.style = chosenTplId;
 
-        const offsetShift = (activeClip.videoUrl && payload.startSec !== extractStartBase)
-          ? (extractStartBase - payload.startSec)
-          : 0;
+        const offsetShift = clientShiftOffset;
         const mapSourceTimeToTimelineAbs = function (srcT) {
           for (let si = 0; si < segListForSub.length; si++) {
             const seg = segListForSub[si];
             const sS = getSegmentSourceStart(seg, activeClip.start_sec);
             const sE = getSegmentSourceEnd(seg, activeClip.start_sec, activeSegmentDuration);
-            if (srcT >= sS - 0.15 && srcT <= sE + 0.15) {
+            if (srcT >= sS - 0.25 && srcT <= sE + 0.25) {
               const tlRel = getSegmentTimelineStart(seg) + Math.max(0, Math.min(sE - sS, srcT - sS));
               return (Number(activeClip.start_sec) || 0) + tlRel;
             }
           }
+          if (isFullSourceMediaUsed) return null;
           return (Number(activeClip.start_sec) || 0) + Math.max(0, srcT - extractStartBase);
         };
-        const shiftedSubs = rawSubs.map(function (s, idx) {
-          const absSrcS = (Number(s.start_sec) || 0) + offsetShift;
-          const absSrcE = (Number(s.end_sec) || (absSrcS + 1.5)) + offsetShift;
-          const mappedS = mapSourceTimeToTimelineAbs(absSrcS);
-          const mappedE = Math.max(mappedS + 0.25, mapSourceTimeToTimelineAbs(absSrcE));
+        const absSrcSubs = rawSubs.map(function (s) {
+          const absSrcS = Math.round(((Number(s.start_sec) || 0) + offsetShift) * 100) / 100;
+          const absSrcE = Math.round(((Number(s.end_sec) || (absSrcS + 1.5)) + offsetShift) * 100) / 100;
           return {
-            id: "sub-ai-auto-" + idx + "-" + Date.now(),
-            start_sec: mappedS,
-            end_sec: mappedE,
+            start_sec: absSrcS,
+            end_sec: Math.max(absSrcS + 0.2, absSrcE),
             text: String(s.text || "").trim()
           };
         });
+        const snappedSrcSubs = snapSubtitlesToSpeechOnsets(
+          absSrcSubs,
+          extracted && extracted.speechEnvelope ? extracted.speechEnvelope : null,
+          0
+        );
+        const shiftedSubs = snappedSrcSubs.map(function (s, idx) {
+          const absSrcS = Number(s.start_sec) || 0;
+          const absSrcE = Number(s.end_sec) || (absSrcS + 1.5);
+          const mappedS = mapSourceTimeToTimelineAbs(absSrcS);
+          const mappedE = mapSourceTimeToTimelineAbs(absSrcE);
+          if (mappedS === null && mappedE === null) return null;
+          const finalS = mappedS !== null ? mappedS : (Number(activeClip.start_sec) || 0);
+          const finalE = Math.max(finalS + 0.25, mappedE !== null ? mappedE : (finalS + Math.max(0.5, absSrcE - absSrcS)));
+          return {
+            id: "sub-ai-auto-" + idx + "-" + Date.now(),
+            start_sec: finalS,
+            end_sec: finalE,
+            text: String(s.text || "").trim()
+          };
+        }).filter(Boolean);
 
         activeClip.subtitles = cleanAndDeduplicateSubtitles(
           shiftedSubs,
@@ -26696,10 +27336,8 @@
               }
             });
           });
-          if (isBlueFillSubtitleStyle(chosenTpl)) {
-            activeClip.subtitles = splitSubtitlesForBlueFill(activeClip.subtitles, activeClip.start_sec, 4);
-          }
         }
+        activeClip.subtitles = splitSubtitlesForBlueFill(activeClip.subtitles, activeClip.start_sec, 4);
         if (activeClip.subtitles.length > 0) {
           selectedSubtitleId = activeClip.subtitles[0].id;
           editorSelectedTarget = "subtitle";
@@ -26723,6 +27361,10 @@
           }
         }, 1200);
       } catch (err) {
+        if (typeof uploadedGeminiFileName === "string" && uploadedGeminiFileName) {
+          deleteGeminiTempFileBestEffort(uploadedGeminiFileName);
+          uploadedGeminiFileName = "";
+        }
         if (rampTimer) {
           clearInterval(rampTimer);
           rampTimer = null;
@@ -30452,7 +31094,7 @@
       const px = Math.round(Number(activeClip.panX) || 0);
       const py = Math.round(Number(activeClip.panY) || 0);
       const zm = Math.max(20, Math.min(300, Math.round(Number(activeClip.videoZoomPercent) || 100)));
-      const rot = Math.max(-45, Math.min(45, Math.round(Number(activeClip.rotationDeg) || 0)));
+      const rot = Math.max(-180, Math.min(180, Math.round(Number(activeClip.rotationDeg) || 0)));
       const pxEl = document.getElementById("propVideoPanX");
       const pyEl = document.getElementById("propVideoPanY");
       const zmEl = document.getElementById("propVideoZoom");
@@ -30461,6 +31103,7 @@
       const pyVal = document.getElementById("propVideoPanYVal");
       const zmVal = document.getElementById("propVideoZoomVal");
       const rotVal = document.getElementById("propVideoRotationVal");
+      const transportRotLabel = document.getElementById("transportRotateLabel");
       if (pxEl) pxEl.value = px;
       if (pyEl) pyEl.value = py;
       if (zmEl) zmEl.value = zm;
@@ -30469,6 +31112,7 @@
       if (pyVal) pyVal.textContent = py + "%";
       if (zmVal) zmVal.textContent = zm + "%";
       if (rotVal) rotVal.textContent = rot + "°";
+      if (transportRotLabel) transportRotLabel.textContent = rot + "°";
 
       const fiEl = document.getElementById("propVideoAudioFadeIn");
       const foEl = document.getElementById("propVideoAudioFadeOut");
@@ -30676,9 +31320,31 @@
       block.appendChild(leftHandle);
       block.appendChild(rightHandle);
 
+      function lockMobileTimelineScrollForTrim(locked) {
+        window.__editorIsTrimmingBlock = Boolean(locked);
+        const scroller = document.getElementById("timelineTracksScroller");
+        if (!scroller) return;
+        if (locked) {
+          scroller.style.overflowX = "hidden";
+          scroller.style.touchAction = "none";
+        } else {
+          scroller.style.overflowX = "";
+          scroller.style.touchAction = "";
+        }
+      }
+
       function startInteraction(ev, mode) {
         ev.stopPropagation();
         ev.preventDefault();
+        const isTrimMode = mode === "trim-left" || mode === "trim-right";
+        if (isTrimMode) {
+          lockMobileTimelineScrollForTrim(true);
+        }
+        const captureTarget = ev.currentTarget || block;
+        const capturePointerId = ev.pointerId;
+        if (captureTarget && typeof captureTarget.setPointerCapture === "function" && capturePointerId !== undefined) {
+          try { captureTarget.setPointerCapture(capturePointerId); } catch (e) {}
+        }
         if (opts.onSelect) opts.onSelect();
 
         const rect = container.getBoundingClientRect();
@@ -30724,10 +31390,18 @@
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
           window.removeEventListener("pointercancel", onUp);
+          if (captureTarget && typeof captureTarget.releasePointerCapture === "function" && capturePointerId !== undefined) {
+            try { captureTarget.releasePointerCapture(capturePointerId); } catch (e) {}
+          }
+          if (isTrimMode) {
+            lockMobileTimelineScrollForTrim(false);
+          }
           window.__editorScrubbingVideoTrim = false;
           if (badge.parentNode) badge.parentNode.removeChild(badge);
           if (!moved) {
-            if (opts.onClickSeek) opts.onClickSeek(origStart);
+            if (!isTrimMode && !opts.disableClickSeek && opts.onClickSeek) {
+              opts.onClickSeek(origStart);
+            }
           } else {
             if (opts.onDone) opts.onDone(mode, origStart, origEnd);
             pushEditorHistorySnapshot();
@@ -30744,8 +31418,8 @@
       block.addEventListener("pointerdown", function (ev) {
         if (ev.target === leftHandle || ev.target === rightHandle) return;
         if (window.innerWidth < 768 && ev.pointerType === "touch") {
-          // On mobile touch: single horizontal swipe scrolls the timeline smoothly under the center white playhead;
-          // tap selects the block, and long-press (~280ms hold) drags/repositions the block.
+          // On mobile touch: single horizontal swipe scrolls the timeline smoothly under the center needle;
+          // tap selects the block without changing currentTime, and long-press (~280ms hold) moves it.
           const startClientX = ev.clientX;
           const startClientY = ev.clientY;
           const downAt = performance.now();
@@ -30939,6 +31613,61 @@
         });
         container.appendChild(block);
       });
+      syncTimelineEmptyTrackVisibility();
+    }
+
+    function syncTimelineEmptyTrackVisibility() {
+      const clip = activeClip;
+      const hasAudio = Boolean(
+        clip && (
+          (Array.isArray(clip.musicTracks) && clip.musicTracks.length > 0) ||
+          (Array.isArray(clip.sfxEvents) && clip.sfxEvents.length > 0)
+        )
+      );
+      const hasSub = Boolean(
+        clip && (
+          (Array.isArray(clip.hookOverlays) && clip.hookOverlays.length > 0) ||
+          (Array.isArray(clip.subtitles) && clip.subtitles.length > 0)
+        )
+      );
+      const hasOverlay = Boolean(
+        clip && (
+          (Array.isArray(clip.broll_moments) && clip.broll_moments.length > 0) ||
+          (Array.isArray(clip.videoEffects) && clip.videoEffects.length > 0) ||
+          (Array.isArray(clip.motionGraphics) && clip.motionGraphics.length > 0)
+        )
+      );
+
+      let layoutChanged = false;
+      const toggleHide = function (el, shouldHide) {
+        if (!el) return;
+        const wasHidden = el.classList.contains("d-none");
+        if (wasHidden !== shouldHide) {
+          el.classList.toggle("d-none", shouldHide);
+          layoutChanged = true;
+        }
+      };
+
+      toggleHide(document.querySelector(".timeline-label-audio"), !hasAudio);
+      toggleHide(document.getElementById("audioTrackContainer"), !hasAudio);
+      toggleHide(document.querySelector(".timeline-label-sub"), !hasSub);
+      toggleHide(document.getElementById("subtitleTrackContainer"), !hasSub);
+      toggleHide(document.querySelector(".timeline-label-overlay"), !hasOverlay);
+      toggleHide(document.getElementById("overlayTrackContainer"), !hasOverlay);
+
+      if (layoutChanged && typeof syncStageAspectDimensions === "function") {
+        requestAnimationFrame(syncStageAspectDimensions);
+      }
+    }
+
+    function quickAddTimelineTrack(kind) {
+      if (kind === "audio") {
+        openEditorDockTab("audio", false, false);
+      } else if (kind === "captions") {
+        openEditorDockTab("captions", false, false);
+      } else {
+        openEditorDockTab("overlay", false, false);
+      }
     }
 
     // Track 3: Teks & Subtitle (Hook Amber Top + Orange Subtitle Bottom)
@@ -31036,6 +31765,7 @@
 
         container.appendChild(block);
       });
+      syncTimelineEmptyTrackVisibility();
     }
 
     const INSTANT_FILMSTRIP_PLACEHOLDER_URI =
@@ -31469,7 +32199,7 @@
             }
             updateEditorPreviewAtTime(editorCurrentTime, 0, true);
           },
-          onClickSeek: function (s) { seekEditorTime(s); },
+          disableClickSeek: true,
           onDone: function (mode, oStart) {
             window.__editorScrubbingVideoTrim = false;
             seg._filmstripFrames = null;
@@ -31496,9 +32226,11 @@
 
       if (mList.length === 0 && sfxList.length === 0) {
         container.classList.remove("audio-no-sfx");
-        container.innerHTML = '<div class="timeline-audio-empty-hint"><i class="bi bi-soundwave me-1 text-primary"></i><span>Audio menyatu dengan video · Klik "Ekstrak Audio" atau tambah Musik / SFX</span></div>';
+        syncTimelineEmptyTrackVisibility();
         return;
       }
+
+      syncTimelineEmptyTrackVisibility();
 
       const hasSfx = sfxList.length > 0;
       container.classList.toggle("audio-no-sfx", !hasSfx);
@@ -32096,7 +32828,7 @@
       const badge = document.getElementById("timelineZoomBadge");
       if (inner) {
         if (window.innerWidth < 768) {
-          const basePx = Math.max(540, Math.round((Number(activeSegmentDuration) || 30) * 24));
+          const basePx = Math.max(480, Math.round((Number(activeSegmentDuration) || 30) * 24));
           inner.style.width = Math.round(basePx * (editorTimelineZoom / 100)) + "px";
         } else {
           inner.style.width = "calc(" + editorTimelineZoom + "% - 52px)";
@@ -32113,8 +32845,10 @@
 
     function updateEditorSyncOffset(val) {
       if (!activeClip) return;
-      const offset = Math.max(-0.5, Math.min(0.5, Math.round((Number(val) || 0) * 20) / 20));
+      const offset = Math.max(-2.0, Math.min(2.0, Math.round((Number(val) || 0) * 20) / 20));
       activeClip.subtitleSyncOffset = offset;
+      const edSlider = document.getElementById("editorSyncOffsetSlider");
+      if (edSlider) edSlider.value = offset;
       const badge = document.getElementById("editorSyncOffsetValue");
       if (badge) badge.textContent = formatSyncOffsetLabel(offset);
       const cardSlider = document.getElementById("card-sync-" + activeClip.id);
@@ -32124,12 +32858,20 @@
       updateEditorPreviewAtTime(editorCurrentTime);
     }
 
+    function nudgeEditorSyncOffset(delta) {
+      if (!activeClip) return;
+      const cur = Number(activeClip.subtitleSyncOffset) || 0;
+      const next = Math.max(-2.0, Math.min(2.0, Math.round((cur + (Number(delta) || 0)) * 20) / 20));
+      updateEditorSyncOffset(next);
+      pushEditorHistorySnapshot();
+    }
+
     let editorAutoMutedDueToPolicy = false;
 
     function syncEditorAutoMutedButton() {
       const unmuteBtn = document.getElementById("btnEditorAutoMutedUnmute");
       if (!unmuteBtn) return;
-      const shouldShow = Boolean(editorAutoMutedDueToPolicy && activeClip && activeClip.sourceMuted);
+      const shouldShow = Boolean(activeClip && (editorAutoMutedDueToPolicy || activeClip.sourceMuted));
       unmuteBtn.classList.toggle("d-none", !shouldShow);
       unmuteBtn.classList.toggle("d-flex", shouldShow);
     }
@@ -32138,12 +32880,29 @@
       editorAutoMutedDueToPolicy = false;
       if (activeClip) {
         activeClip.sourceMuted = false;
+        activeClip._userExplicitlyMuted = false;
+        if (!activeClip.volume || activeClip.volume <= 0) {
+          activeClip.volume = 100;
+        }
+        if (sharedPreviewAudioCtx && sharedPreviewAudioCtx.state === "suspended") {
+          sharedPreviewAudioCtx.resume().catch(function () {});
+        }
         const videoEl = document.getElementById("editorVideoPlayer");
         if (videoEl) {
           videoEl.muted = false;
+          videoEl.volume = 1;
           applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
         }
+        if (editorYtPlayer && editorYtPlayerReady) {
+          try {
+            if (typeof editorYtPlayer.unMute === "function") editorYtPlayer.unMute();
+            if (typeof editorYtPlayer.setVolume === "function") editorYtPlayer.setVolume(activeClip.volume || 100);
+          } catch (e) {}
+        }
         updateSourceMuteButtonsUI();
+        renderTimelineAudioTrack();
+        refreshContextualPropertiesPanel();
+        showToast("Suara video diaktifkan.");
       }
       syncEditorAutoMutedButton();
     }
@@ -32231,8 +32990,18 @@
               lastActiveSegId = curSeg.id;
 
               if (!videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2) {
-                const expectedOffsetInSeg = Math.max(0, videoEl.currentTime - curSrcStart);
-                editorCurrentTime = curTlStart + expectedOffsetInSeg;
+                const holdUntil = Number(window.__editorSeekHoldUntilMs) || 0;
+                const expectedResumeSrc = Number(window.__editorExpectedResumeSourceSec);
+                const waitingResumeSeek =
+                  holdUntil > 0 &&
+                  performance.now() < holdUntil &&
+                  Number.isFinite(expectedResumeSrc) &&
+                  Math.abs((videoEl.currentTime || 0) - expectedResumeSrc) > 0.25;
+                if (!waitingResumeSeek) {
+                  window.__editorSeekHoldUntilMs = 0;
+                  const expectedOffsetInSeg = Math.max(0, videoEl.currentTime - curSrcStart);
+                  editorCurrentTime = curTlStart + expectedOffsetInSeg;
+                }
               } else if (videoEl.ended && nextSeg) {
                 editorCurrentTime = curTlEnd;
               }
@@ -32414,14 +33183,32 @@
       const startSourceSec = initMapping ? initMapping.sourceTimeSec : (activeClip.start_sec + editorCurrentTime);
 
       if (activeClip.videoUrl && videoEl) {
+        if (!activeClip._userExplicitlyMuted && !activeClip.audioExtracted) {
+          activeClip.sourceMuted = false;
+          editorAutoMutedDueToPolicy = false;
+          if (!activeClip.volume || activeClip.volume <= 0) {
+            activeClip.volume = 100;
+          }
+          videoEl.muted = false;
+          videoEl.volume = 1;
+          updateSourceMuteButtonsUI();
+          syncEditorAutoMutedButton();
+        }
+        if (sharedPreviewAudioCtx && sharedPreviewAudioCtx.state === "suspended") {
+          sharedPreviewAudioCtx.resume().catch(function () {});
+        }
         const baseSpd = activeClip.videoSpeed || 1.0;
         const initProg = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
         const initEffSpd = Math.max(0.1, Math.min(100.0, baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", initProg)));
         applyVideoPitchAndRateSafe(videoEl, initEffSpd, activeClip.changeAudioPitch);
         applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
         try {
-          if (Math.abs((videoEl.currentTime || 0) - startSourceSec) > 0.12) {
+          if (Math.abs((videoEl.currentTime || 0) - startSourceSec) > 0.08) {
+            window.__editorExpectedResumeSourceSec = startSourceSec;
+            window.__editorSeekHoldUntilMs = performance.now() + 450;
             videoEl.currentTime = startSourceSec;
+          } else {
+            window.__editorSeekHoldUntilMs = 0;
           }
         } catch (e) {}
 
@@ -32458,6 +33245,18 @@
           syncEditorPlayButtonUI(true);
         }
       } else {
+        if (!activeClip._userExplicitlyMuted && !activeClip.audioExtracted) {
+          activeClip.sourceMuted = false;
+          editorAutoMutedDueToPolicy = false;
+          updateSourceMuteButtonsUI();
+          syncEditorAutoMutedButton();
+          if (editorYtPlayer && editorYtPlayerReady) {
+            try {
+              if (typeof editorYtPlayer.unMute === "function") editorYtPlayer.unMute();
+              if (typeof editorYtPlayer.setVolume === "function") editorYtPlayer.setVolume(activeClip.volume || 100);
+            } catch (e) {}
+          }
+        }
         isEditorPlaying = true;
         syncEditorPlayButtonUI(true);
         mountEditorYoutubeEmbed(editorCurrentTime, true);
@@ -32500,24 +33299,30 @@
     }
 
     let programmaticTimelineScrollUntil = 0;
+    let isProgrammaticTimelineScroll = false;
     let isUserTouchScrollingTimeline = false;
     let mobileTimelineUserScrollEndTimer = null;
     let mobileScrubSeekRaf = null;
     let pendingMobileScrubTime = null;
 
     function syncMobileTimelineScrollToTime(tSec) {
-      if (window.innerWidth >= 768 || isUserTouchScrollingTimeline || !activeClip) return;
+      if (window.innerWidth >= 768 || isUserTouchScrollingTimeline || window.__editorIsTrimmingBlock || !activeClip) return;
       const scroller = document.getElementById("timelineTracksScroller");
       const inner = document.getElementById("timelineZoomInner");
       if (!scroller || !inner) return;
       const trackW = inner.offsetWidth;
       if (trackW <= 0) return;
       const dur = Math.max(0.1, Number(activeSegmentDuration) || 1);
-      const frac = Math.max(0, Math.min(1, Number(tSec) / dur));
-      const targetLeft = Math.round(frac * trackW);
+      const pixelsPerSecond = trackW / dur;
+      const clampedTime = Math.max(0, Math.min(dur, Number(tSec) || 0));
+      const targetLeft = Math.round(clampedTime * pixelsPerSecond);
       if (Math.abs(scroller.scrollLeft - targetLeft) >= 1) {
+        isProgrammaticTimelineScroll = true;
         programmaticTimelineScrollUntil = performance.now() + 140;
         scroller.scrollLeft = targetLeft;
+        requestAnimationFrame(function () {
+          isProgrammaticTimelineScroll = false;
+        });
       }
     }
 
@@ -32531,6 +33336,8 @@
       const videoEl = document.getElementById("editorVideoPlayer");
       const blurEl = document.getElementById("editorBgBlurVideo");
       if (activeClip.videoUrl && videoEl) {
+        window.__editorExpectedResumeSourceSec = srcSec;
+        window.__editorSeekHoldUntilMs = performance.now() + 300;
         videoEl.currentTime = srcSec;
         if (blurEl && isCanvasBlurActive(activeClip)) {
           blurEl.currentTime = srcSec;
@@ -32549,13 +33356,14 @@
     }
 
     function handleRulerClick(event) {
+      if (window.innerWidth < 768) return;
       const ruler = document.getElementById("timelineRuler");
       const rect = ruler.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
       seekEditorTime(ratio * activeSegmentDuration);
     }
 
-    // Mobile Timeline Scroll-Scrub + 2-Finger Pinch-to-Zoom Synced to Center White Playhead
+    // Mobile CapCut Timeline: Fixed Center Needle + 1-Finger Filmstrip Scrubbing (Bidirectional Scroll <-> Video) + 2-Finger Pinch-to-Zoom
     (function initMobileTimelineScrollAndPinch() {
       const scroller = document.getElementById("timelineTracksScroller");
       const inner = document.getElementById("timelineZoomInner");
@@ -32567,7 +33375,7 @@
       let pinchAnchorTime = 0;
 
       scroller.addEventListener("touchstart", function (ev) {
-        if (window.innerWidth >= 768 || !activeClip) return;
+        if (window.innerWidth >= 768 || !activeClip || window.__editorIsTrimmingBlock) return;
         if (ev.touches && ev.touches.length === 2) {
           isPinching = true;
           isUserTouchScrollingTimeline = true;
@@ -32580,9 +33388,7 @@
           return;
         }
         if (ev.touches && ev.touches.length === 1) {
-          isUserTouchScrollingTimeline = true;
           if (mobileTimelineUserScrollEndTimer) clearTimeout(mobileTimelineUserScrollEndTimer);
-          if (isEditorPlaying) stopEditorPlayback();
         }
       }, { passive: true });
 
@@ -32598,10 +33404,14 @@
             setTimelineZoom(nextZoom);
             const zoomSlider = document.getElementById("timelineZoomSlider");
             if (zoomSlider) zoomSlider.value = nextZoom;
-            const trackW = Math.max(1, inner.offsetWidth);
             const dur = Math.max(0.1, Number(activeSegmentDuration) || 1);
+            const pixelsPerSecond = Math.max(1, inner.offsetWidth) / dur;
+            isProgrammaticTimelineScroll = true;
             programmaticTimelineScrollUntil = performance.now() + 90;
-            scroller.scrollLeft = Math.round((Math.max(0, Math.min(dur, pinchAnchorTime)) / dur) * trackW);
+            scroller.scrollLeft = Math.round(Math.max(0, Math.min(dur, pinchAnchorTime)) * pixelsPerSecond);
+            requestAnimationFrame(function () {
+              isProgrammaticTimelineScroll = false;
+            });
           }
         }
       }, { passive: false });
@@ -32614,7 +33424,7 @@
           if (mobileTimelineUserScrollEndTimer) clearTimeout(mobileTimelineUserScrollEndTimer);
           mobileTimelineUserScrollEndTimer = setTimeout(function () {
             isUserTouchScrollingTimeline = false;
-          }, 220);
+          }, 180);
         }
       }
 
@@ -32623,16 +33433,19 @@
 
       scroller.addEventListener("scroll", function () {
         if (window.innerWidth >= 768 || !activeClip) return;
-        if (isPinching || isEditorPlaying || !isUserTouchScrollingTimeline || performance.now() < programmaticTimelineScrollUntil) return;
+        if (isPinching || window.__editorIsTrimmingBlock || isProgrammaticTimelineScroll || performance.now() < programmaticTimelineScrollUntil) return;
+
+        isUserTouchScrollingTimeline = true;
+        if (isEditorPlaying) stopEditorPlayback();
         if (mobileTimelineUserScrollEndTimer) clearTimeout(mobileTimelineUserScrollEndTimer);
         mobileTimelineUserScrollEndTimer = setTimeout(function () {
           isUserTouchScrollingTimeline = false;
         }, 180);
 
-        const trackW = Math.max(1, inner.offsetWidth);
         const dur = Math.max(0.1, Number(activeSegmentDuration) || 1);
-        const targetSec = Math.max(0, Math.min(dur, (scroller.scrollLeft / trackW) * dur));
-        pendingMobileScrubTime = targetSec;
+        const pixelsPerSecond = Math.max(1, inner.offsetWidth) / dur;
+        const newTime = Math.max(0, Math.min(dur, scroller.scrollLeft / pixelsPerSecond));
+        pendingMobileScrubTime = newTime;
 
         if (!mobileScrubSeekRaf) {
           mobileScrubSeekRaf = requestAnimationFrame(function () {
@@ -32647,27 +33460,37 @@
       }, { passive: true });
     })();
 
-    // Playhead Dragging + Full Interactive 9:16 Stage Dragging (Video Pan + Free X/Y Overlays with Snap Guides)
+    // Desktop Playhead Dragging & Ruler Scrubbing + Interactive Stage Dragging
     (function initInteractiveDragHandlers() {
       const phHandle = document.getElementById("playheadDragHandle");
       const ruler = document.getElementById("timelineRuler");
-      if (phHandle && ruler) {
-        phHandle.addEventListener("pointerdown", function (ev) {
+      function bindDesktopTimelineScrubSource(el, desktopOnly) {
+        if (!el || !ruler) return;
+        el.addEventListener("pointerdown", function (ev) {
+          if (desktopOnly && window.innerWidth < 768) return;
           ev.stopPropagation();
-          ev.preventDefault();
-          function onMove(moveEv) {
+          if (ev.cancelable) ev.preventDefault();
+          function scrubAtClientX(clientX) {
             const rect = ruler.getBoundingClientRect();
-            const ratio = Math.max(0, Math.min(1, (moveEv.clientX - rect.left) / Math.max(1, rect.width)));
+            const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
             seekEditorTime(ratio * activeSegmentDuration);
+          }
+          scrubAtClientX(ev.clientX);
+          function onMove(moveEv) {
+            scrubAtClientX(moveEv.clientX);
           }
           function onUp() {
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
           }
           window.addEventListener("pointermove", onMove);
           window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         });
       }
+      bindDesktopTimelineScrubSource(phHandle, false);
+      bindDesktopTimelineScrubSource(ruler, true);
 
       const stage = document.getElementById("editorStageBox");
       const guideV = document.getElementById("editorCenterGuideV");
@@ -33968,10 +34791,25 @@
         });
       }
 
-      // Dynamic Subtitle Overlay (Full 5-Tab Studio Styles + 5-95% Free 2D X/Y + Scale + Zero-Drift Sync)
+      // Dynamic Subtitle Overlay (Full 5-Tab Studio Styles + 5-95% Free 2D X/Y + Scale + Zero-Drift 60fps Sync)
       const subOverlay = document.getElementById("editorSubtitleOverlay");
       const subReadout = document.getElementById("editorSubtitleDragReadout");
-      const adjAbsTime = absTime - (activeClip ? (Number(activeClip.subtitleSyncOffset) || 0) : 0);
+      let liveSubAbsTime = absTime;
+      if (activeClip && activeClip.videoUrl && videoEl && !videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2) {
+        const liveBaseSpd = activeClip.videoSpeed || 1.0;
+        const liveProg = activeSegmentDuration > 0 ? t / activeSegmentDuration : 0;
+        const liveEffSpd = liveBaseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", liveProg);
+        if (liveEffSpd <= 4.0) {
+          if (vidMapping && vidMapping.seg) {
+            const liveSrcS = getSegmentSourceStart(vidMapping.seg, activeClip.start_sec);
+            const liveTlS = getSegmentTimelineStart(vidMapping.seg);
+            liveSubAbsTime = (Number(activeClip.start_sec) || 0) + liveTlS + Math.max(0, Number(videoEl.currentTime) - liveSrcS);
+          } else {
+            liveSubAbsTime = Number(videoEl.currentTime) || absTime;
+          }
+        }
+      }
+      const adjAbsTime = liveSubAbsTime - (activeClip ? (Number(activeClip.subtitleSyncOffset) || 0) : 0);
       const activeSub = activeClip ? findActiveSubtitleWithLeadIn(activeClip.subtitles, activeClip.start_sec, adjAbsTime) : null;
       const subSpan = document.getElementById("editorSubtitleText");
       if (activeSub && subOverlay && subSpan) {

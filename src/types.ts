@@ -157,6 +157,8 @@ export interface ClipItem {
   applySfx?: boolean;
   applyZoomTransitions?: boolean;
   motionGraphics?: MotionGraphicItem[];
+  audioTracks?: Array<{ id: string; name: string; start: number; end: number; muted?: boolean }>;
+  sfxEvents?: Array<{ id: string; label?: string; type?: string; start: number; end: number; muted?: boolean }>;
   sourceDuration?: number;
   hookPosition?: 'top' | 'bottom';
   hookDuration?: number;
@@ -202,6 +204,7 @@ export interface ClipItem {
   saturation?: number;
   subtitleStudioConfig?: SubtitleStudioStyleConfig;
   applySubtitleStyleToAll?: boolean;
+  subtitleSyncOffset?: number;
 }
 
 export interface VideoData {
@@ -262,6 +265,8 @@ export interface ProjectItem {
   clipsCount: number;
   topScore: number;
   thumbnailUrl: string;
+  status?: 'processing' | 'done' | 'error';
+  errorMessage?: string;
   fullTranscript?: TranscriptSegment[];
   videoData: VideoData;
 }

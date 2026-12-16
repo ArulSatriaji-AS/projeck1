@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
       },
     });
 
-    const parsed = JSON.parse((resp.text || "{}").trim());
+    const parsed = safeJsonParse(resp.text, {});
     const box = parsed?.subjectBox || {};
     return res.json({
       success: true,

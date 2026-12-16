@@ -141,6 +141,7 @@ interface TimelineEditorProps {
   onTrimClip?: (patch: Partial<ClipItem>, resetPlayheadSeconds?: number) => void;
   selectedCaptionId?: string | null;
   onSelectCaption?: (captionId: string | null) => void;
+  onQuickAddTrack?: (kind: 'audio' | 'captions' | 'overlay') => void;
 }
 
 export const TimelineEditor: React.FC<TimelineEditorProps> = ({
@@ -159,6 +160,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   onTrimClip,
   selectedCaptionId: controlledSelectedCaptionId,
   onSelectCaption,
+  onQuickAddTrack,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
@@ -177,9 +179,27 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     [onSelectCaption]
   );
   const [selectedMotionId, setSelectedMotionId] = useState<string | null>(null);
+  void onQuickAddTrack;
+
+  const hasAudioItems =
+    (clip.audioTracks?.length || 0) > 0 ||
+    (clip.sfxEvents?.length || 0) > 0 ||
+    Boolean(clip.applySfx);
+  const hasCaptionItems =
+    (clip.captions?.length || 0) > 0 ||
+    Boolean(clip.hook?.trim());
+  const hasOverlayItems = (clip.motionGraphics?.length || 0) > 0;
 
   const timelineTrackContainerRef = useRef<HTMLDivElement | null>(null);
+  const mobileScrollerRef = useRef<HTMLDivElement | null>(null);
+  const mobileInnerTrackRef = useRef<HTMLDivElement | null>(null);
   const addVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const isTrimmingRef = useRef(false);
+  const isUserMobileScrollingRef = useRef(false);
+  const mobileScrollEndTimerRef = useRef<number | null>(null);
+  const mobileScrubRafRef = useRef<number | null>(null);
+  const pendingMobileScrubTimeRef = useRef<number | null>(null);
 
   const [dragState, setDragState] = useState<{
     type: 'scrub-playhead' | 'move-subtitle' | 'trim-left' | 'trim-right';
@@ -209,6 +229,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     origEnd: number;
     origDur: number;
     maxEnd: number;
+    moved: boolean;
   } | null>(null);
 
   const [filmstripFrames, setFilmstripFrames] = useState<string[]>([]);
@@ -471,12 +492,84 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     };
   }, [dragState, clip.captions, totalDurationSeconds, getSecondsFromClientX, setCurrentTime, onExplicitSeek, onUpdateCaptions]);
 
+  const mobileTrackWidthPx = Math.max(480, Math.round(totalDurationSeconds * 24)) * zoomLevel;
+  const mobilePixelsPerSecond = mobileTrackWidthPx / Math.max(0.5, totalDurationSeconds);
+
+  const handleMobileTimelineScroll = useCallback(() => {
+    if (isProgrammaticScrollRef.current || isTrimmingRef.current) return;
+    const scroller = mobileScrollerRef.current;
+    if (!scroller || scroller.clientWidth === 0) return;
+
+    isUserMobileScrollingRef.current = true;
+    if (mobileScrollEndTimerRef.current) {
+      window.clearTimeout(mobileScrollEndTimerRef.current);
+    }
+    mobileScrollEndTimerRef.current = window.setTimeout(() => {
+      isUserMobileScrollingRef.current = false;
+    }, 150);
+
+    if (isPlaying) {
+      if (onTogglePlay) onTogglePlay();
+      else setIsPlaying(false);
+    }
+
+    const nextTime = Math.max(
+      0,
+      Math.min(totalDurationSeconds, scroller.scrollLeft / Math.max(1, mobilePixelsPerSecond))
+    );
+    pendingMobileScrubTimeRef.current = Math.round(nextTime * 100) / 100;
+
+    if (mobileScrubRafRef.current === null) {
+      mobileScrubRafRef.current = requestAnimationFrame(() => {
+        mobileScrubRafRef.current = null;
+        const target = pendingMobileScrubTimeRef.current;
+        if (target === null) return;
+        pendingMobileScrubTimeRef.current = null;
+        if (onExplicitSeek) onExplicitSeek(target);
+        else setCurrentTime(target);
+      });
+    }
+  }, [isPlaying, mobilePixelsPerSecond, onExplicitSeek, onTogglePlay, setCurrentTime, setIsPlaying, totalDurationSeconds]);
+
+  useEffect(() => {
+    if (isUserMobileScrollingRef.current || isTrimmingRef.current) return;
+    const scroller = mobileScrollerRef.current;
+    if (!scroller || scroller.clientWidth === 0) return;
+
+    const clamped = Math.max(0, Math.min(totalDurationSeconds, Number(currentTime) || 0));
+    const targetLeft = Math.round(clamped * mobilePixelsPerSecond);
+    if (Math.abs(scroller.scrollLeft - targetLeft) < 1.5) return;
+
+    isProgrammaticScrollRef.current = true;
+    scroller.scrollLeft = targetLeft;
+    requestAnimationFrame(() => {
+      isProgrammaticScrollRef.current = false;
+    });
+  }, [currentTime, mobilePixelsPerSecond, totalDurationSeconds]);
+
+  useEffect(() => {
+    return () => {
+      if (mobileScrollEndTimerRef.current) window.clearTimeout(mobileScrollEndTimerRef.current);
+      if (mobileScrubRafRef.current !== null) cancelAnimationFrame(mobileScrubRafRef.current);
+    };
+  }, []);
+
   const handleVideoTrimPointerDown = (
     e: React.PointerEvent<HTMLDivElement>,
     side: 'left' | 'right'
   ) => {
     e.stopPropagation();
     e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unsupported
+    }
+    isTrimmingRef.current = true;
+    if (mobileScrollerRef.current) {
+      mobileScrollerRef.current.style.overflowX = 'hidden';
+      mobileScrollerRef.current.style.touchAction = 'none';
+    }
     setIsVideoSelected(true);
     setSelectedCaptionId(null);
     setSelectedMotionId(null);
@@ -490,6 +583,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       origEnd,
       origDur,
       maxEnd: Math.max(origEnd, effectiveSourceEndLimit),
+      moved: false,
     };
     const initPreview = {
       side,
@@ -504,18 +598,29 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       previewStartTime: origStart,
       previewEndTime: origEnd,
     });
-    onScrubSourceTime?.(side === 'left' ? origStart : origEnd);
   };
 
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
       const drag = videoTrimDragRef.current;
-      const trackEl = timelineTrackContainerRef.current;
-      if (!drag || !trackEl) return;
+      if (!drag) return;
+      const desktopRect = timelineTrackContainerRef.current?.getBoundingClientRect();
+      const mobileRect = mobileInnerTrackRef.current?.getBoundingClientRect();
+      const activeWidth =
+        desktopRect && desktopRect.width > 10
+          ? desktopRect.width
+          : mobileRect && mobileRect.width > 10
+          ? mobileRect.width
+          : 0;
+      if (activeWidth <= 0) return;
 
-      const rect = trackEl.getBoundingClientRect();
       const deltaPx = e.clientX - drag.startX;
-      const deltaSec = (deltaPx / Math.max(1, rect.width)) * drag.origDur;
+      if (Math.abs(deltaPx) >= 3) {
+        drag.moved = true;
+      }
+      if (!drag.moved) return;
+
+      const deltaSec = (deltaPx / activeWidth) * drag.origDur;
 
       let nextStart = drag.origStart;
       let nextEnd = drag.origEnd;
@@ -541,6 +646,11 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     };
 
     const handlePointerUp = () => {
+      isTrimmingRef.current = false;
+      if (mobileScrollerRef.current) {
+        mobileScrollerRef.current.style.overflowX = '';
+        mobileScrollerRef.current.style.touchAction = '';
+      }
       const drag = videoTrimDragRef.current;
       const latest = latestVideoTrimRef.current;
       if (!drag || !latest) return;
@@ -549,13 +659,16 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       latestVideoTrimRef.current = null;
       setVideoTrimPreview(null);
 
+      if (!drag.moved) {
+        return;
+      }
+
       const finalStart = Math.max(0, latest.previewStartTime);
       const finalEnd = Math.max(finalStart + 0.5, latest.previewEndTime);
       const newDur = Math.round(Math.max(0.5, finalEnd - finalStart) * 10) / 10;
       const cutDelta = Math.round((finalStart - drag.origStart) * 100) / 100;
 
       if (Math.abs(finalStart - drag.origStart) < 0.05 && Math.abs(finalEnd - drag.origEnd) < 0.05) {
-        onExplicitSeek?.(0);
         return;
       }
 
@@ -768,16 +881,232 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
         </div>
       </div>
 
-      {/* Multi-Track Timeline Surface */}
+      {/* Mobile CapCut Center-Needle & 1-Finger Filmstrip Scrubbing Timeline */}
+      <div className="md:hidden relative w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 overflow-hidden">
+        {/* Fixed Center Vertical Playhead Needle */}
+        <div
+          className="absolute top-1 bottom-1 left-1/2 -translate-x-1/2 w-0.5 bg-gradient-to-b from-white to-[#2563EB] pointer-events-none z-30 shadow-[0_0_8px_rgba(37,99,235,0.75)]"
+          aria-hidden="true"
+        >
+          <div className="w-2.5 h-2.5 -ml-[4px] -top-1 absolute bg-white rotate-45 rounded-xs shadow-sm" />
+        </div>
+
+        <div
+          ref={mobileScrollerRef}
+          onScroll={handleMobileTimelineScroll}
+          className="w-full overflow-x-auto touch-pan-x flex items-stretch"
+        >
+          <div className="w-[50%] shrink-0 pointer-events-none" />
+
+          <div
+            ref={mobileInnerTrackRef}
+            className="shrink-0 flex flex-col gap-2"
+            style={{ width: `${mobileTrackWidthPx}px` }}
+          >
+            {/* Mobile Ruler (Scroll-Driven, No Tap-Seek) */}
+            <div className="h-7 bg-gray-950 border border-gray-800 rounded-lg px-2 flex items-center justify-between text-[10px] text-gray-400 font-mono tabular-nums pointer-events-none select-none">
+              <span>00:00.0</span>
+              <span>{formatTime(totalDurationSeconds * 0.25)}</span>
+              <span>{formatTime(totalDurationSeconds * 0.5)}</span>
+              <span>{formatTime(totalDurationSeconds * 0.75)}</span>
+              <span>{formatTime(totalDurationSeconds)}</span>
+            </div>
+
+            {/* Mobile Track Video (h-16 / 64px, w-5 Touch Trim Handles, Tap Selects Only) */}
+            {(() => {
+              const origStart = Math.max(0, Number(clip.startTime) || 0);
+              const origDur = Math.max(0.5, totalDurationSeconds);
+              const trimLeftPct = videoTrimPreview
+                ? Math.max(0, Math.min(92, ((videoTrimPreview.previewStartTime - origStart) / origDur) * 100))
+                : 0;
+              const trimWidthPct = videoTrimPreview
+                ? Math.max(
+                    6,
+                    Math.min(
+                      100 - trimLeftPct,
+                      ((videoTrimPreview.previewEndTime - videoTrimPreview.previewStartTime) / origDur) * 100
+                    )
+                  )
+                : 100;
+              const previewDur = videoTrimPreview
+                ? Math.max(0.5, videoTrimPreview.previewEndTime - videoTrimPreview.previewStartTime)
+                : origDur;
+              const activeSelection = isVideoSelected || Boolean(videoTrimPreview);
+
+              return (
+                <div className="relative h-16 w-full flex items-center">
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsVideoSelected(true);
+                      setSelectedCaptionId(null);
+                      setSelectedMotionId(null);
+                    }}
+                    className={`relative h-16 bg-gray-900 rounded-xl overflow-hidden ${
+                      activeSelection
+                        ? 'border-2 border-white ring-2 ring-[#2563EB] z-20'
+                        : 'border border-white/20'
+                    }`}
+                    style={{
+                      marginLeft: `${trimLeftPct}%`,
+                      width: `${trimWidthPct}%`,
+                      transition: videoTrimPreview ? 'none' : 'margin-left 140ms ease, width 140ms ease',
+                    }}
+                  >
+                    <div
+                      role="slider"
+                      aria-label="Potong Awal Klip Video"
+                      onPointerDown={(e) => handleVideoTrimPointerDown(e, 'left')}
+                      style={{ touchAction: 'none' }}
+                      className={`absolute left-0 top-0 bottom-0 w-5 h-full touch-none bg-white text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md transition-opacity ${
+                        activeSelection ? 'opacity-100' : 'opacity-80'
+                      }`}
+                    >
+                      <span className="w-1 h-7 rounded-full bg-[#0A192F]/85" />
+                    </div>
+
+                    <div className="w-full h-full flex flex-nowrap pointer-events-none">
+                      {Array.from({ length: 12 }).map((_, idx) => {
+                        const frameSrc =
+                          filmstripFrames.length > 0
+                            ? filmstripFrames[idx % filmstripFrames.length]
+                            : instantFrameThumb || clip.thumbnailUrl || '';
+                        return frameSrc ? (
+                          <img
+                            key={idx}
+                            src={frameSrc}
+                            alt=""
+                            className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
+                          />
+                        ) : (
+                          <div
+                            key={idx}
+                            className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      role="slider"
+                      aria-label="Potong Akhir Klip Video"
+                      onPointerDown={(e) => handleVideoTrimPointerDown(e, 'right')}
+                      style={{ touchAction: 'none' }}
+                      className={`absolute right-0 top-0 bottom-0 w-5 h-full touch-none bg-white text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md transition-opacity ${
+                        activeSelection ? 'opacity-100' : 'opacity-80'
+                      }`}
+                    >
+                      <span className="w-1 h-7 rounded-full bg-[#0A192F]/85" />
+                    </div>
+
+                    <span className="absolute top-1 left-6 px-1.5 py-0.5 rounded-md bg-[#0A192F]/85 text-white text-[10px] font-mono font-bold leading-none pointer-events-none z-20">
+                      {videoTrimPreview
+                        ? `${formatTime(previewDur)} (${videoTrimPreview.side === 'left' ? 'Awal' : 'Akhir'})`
+                        : `${previewDur.toFixed(1)}s`}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Mobile Track Audio (Shown Only When Non-Empty) */}
+            {hasAudioItems && (
+              <div
+                className={`h-8 w-full rounded-lg flex items-center px-2 bg-gray-950 border border-gray-800 ${
+                  isAudioMuted ? 'opacity-40' : ''
+                }`}
+              >
+                <div className="w-full flex items-center gap-0.5 h-4 overflow-hidden">
+                  {Array.from({ length: 48 }).map((_, i) => {
+                    const height = Math.floor(Math.sin(i * 0.45) * 45 + 50);
+                    return (
+                      <div
+                        key={i}
+                        className={`flex-1 rounded-full ${
+                          isAudioMuted ? 'bg-gray-600' : 'bg-emerald-500/50'
+                        }`}
+                        style={{ height: `${height}%` }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Track Subtitle (Shown Only When Non-Empty) */}
+            {hasCaptionItems && showCaptionsTrack && (
+              <div className="relative h-8 w-full bg-gray-950 border border-gray-800 rounded-lg overflow-hidden">
+                {(clip.captions || []).map((cap) => {
+                  const startPct = Math.max(0, Math.min(100, (cap.start / totalDurationSeconds) * 100));
+                  const endPct = Math.max(0, Math.min(100, (cap.end / totalDurationSeconds) * 100));
+                  const widthPct = Math.max(4, endPct - startPct);
+                  const isSelected = selectedCaptionId === cap.id;
+                  return (
+                    <button
+                      key={cap.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsVideoSelected(false);
+                        setSelectedMotionId(null);
+                        setSelectedCaptionId(cap.id);
+                      }}
+                      className={`absolute top-1 bottom-1 rounded-md text-[10px] font-bold px-1.5 truncate text-left ${
+                        isSelected ? 'bg-emerald-500 text-gray-950 ring-1 ring-white z-20' : 'bg-gray-800 text-white z-10'
+                      }`}
+                      style={{ left: `${startPct}%`, width: `${widthPct}%` }}
+                    >
+                      {cap.text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Mobile Track Overlay & Efek (Shown Only When Non-Empty) */}
+            {hasOverlayItems && (
+              <div className="relative h-8 w-full bg-gray-950 border border-gray-800 rounded-lg overflow-hidden">
+                {(clip.motionGraphics || []).map((mg) => {
+                  const startPct = Math.max(0, Math.min(100, (mg.startTime / totalDurationSeconds) * 100));
+                  const widthPct = Math.max(5, Math.min(100 - startPct, (mg.duration / totalDurationSeconds) * 100));
+                  const isSelected = selectedMotionId === mg.id;
+                  return (
+                    <button
+                      key={mg.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsVideoSelected(false);
+                        setSelectedCaptionId(null);
+                        setSelectedMotionId(mg.id);
+                      }}
+                      className={`absolute top-1 bottom-1 rounded-md text-[10px] font-bold px-1.5 truncate text-left ${
+                        isSelected ? 'bg-[#2563EB] text-white ring-1 ring-white z-20' : 'bg-indigo-600/90 text-white z-10'
+                      }`}
+                      style={{ left: `${startPct}%`, width: `${widthPct}%` }}
+                    >
+                      {mg.title || mg.type}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="w-[50%] shrink-0 pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Desktop Multi-Track Timeline Surface */}
       <div
-        className="relative w-full overflow-x-auto bg-gray-900 border border-gray-800 rounded-xl p-3 flex flex-col gap-2.5"
+        className="hidden md:flex relative w-full overflow-x-auto bg-gray-900 border border-gray-800 rounded-xl p-3 flex-col gap-2.5"
         style={{ minWidth: `${zoomLevel * 100}%` }}
       >
         {/* Ruler & Playhead */}
         <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 shrink-0 text-[11px] font-mono text-gray-400 font-bold px-2 flex items-center justify-between">
+          <div className="w-20 sm:w-36 shrink-0 text-[11px] font-mono text-gray-400 font-bold px-1.5 sm:px-2 flex items-center justify-between">
             <span>Waktu</span>
-            <span className="text-[10px] text-gray-500">Geser</span>
+            <span className="hidden sm:inline text-[10px] text-gray-500">Geser</span>
           </div>
 
           <div
@@ -804,19 +1133,18 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
         {/* Track 1: Video Filmstrip (CapCut Magnetic Primary Track with Capsule Handles & + Button) */}
         <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 h-[62px] md:h-[76px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
-            <span className="flex items-center gap-1.5">
-              <Film className="w-3.5 h-3.5 text-[#3B82F6]" /> Track Video
+          <div className="w-20 sm:w-36 h-[62px] md:h-[76px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold text-white">
+            <span className="flex items-center gap-1 truncate">
+              <Film className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" /> <span className="truncate">Video</span>
             </span>
-            <Lock className="w-3 h-3 text-gray-500" />
+            <Lock className="hidden sm:block w-3 h-3 text-gray-500 shrink-0" />
           </div>
 
           <div
-            onMouseDown={(e) => {
+            onClick={() => {
               setIsVideoSelected(true);
               setSelectedCaptionId(null);
               setSelectedMotionId(null);
-              handleRulerMouseDown(e);
             }}
             className="relative flex-1 h-[66px] md:h-[78px] bg-gray-950 border border-gray-800 rounded-xl p-1 flex items-center gap-1.5 overflow-visible cursor-pointer"
           >
@@ -955,173 +1283,179 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
           </div>
         </div>
 
-        {/* Track 2: Audio */}
-        <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-gray-300">
-            <span className="flex items-center gap-1.5">
-              <Music className="w-3.5 h-3.5 text-gray-400" /> Audio
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsAudioMuted(!isAudioMuted)}
-              className="text-gray-400 hover:text-white cursor-pointer"
-            >
-              {isAudioMuted ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3" />}
-            </button>
-          </div>
-
-          <div
-            onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
-          >
-            <div
-              className={`w-full h-full rounded-md flex items-center px-2 bg-gray-900 ${
-                isAudioMuted ? 'opacity-40' : ''
-              }`}
-            >
-              <div className="w-full flex items-center gap-0.5 h-5 overflow-hidden">
-                {Array.from({ length: 64 }).map((_, i) => {
-                  const height = Math.floor(Math.sin(i * 0.4) * 45 + 50);
-                  return (
-                    <div
-                      key={i}
-                      className={`flex-1 rounded-full ${
-                        isAudioMuted ? 'bg-gray-600' : 'bg-emerald-500/50'
-                      }`}
-                      style={{ height: `${height}%` }}
-                    />
-                  );
-                })}
-              </div>
+        {/* Track 2: Audio (Only shown when audio/SFX items exist) */}
+        {hasAudioItems && (
+          <div className="flex items-center gap-2">
+            <div className="w-20 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold text-gray-300">
+              <span className="flex items-center gap-1 truncate">
+                <Music className="w-3.5 h-3.5 text-gray-400 shrink-0" /> <span className="truncate">Audio</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAudioMuted(!isAudioMuted)}
+                className="text-gray-400 hover:text-white cursor-pointer"
+              >
+                {isAudioMuted ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3" />}
+              </button>
             </div>
 
             <div
-              className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
-              style={{ left: `${playheadPercentage}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Track 3: Interactive Subtitle Blocks */}
-        <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
-            <span className="flex items-center gap-1.5">
-              <MessageSquareText className="w-3.5 h-3.5 text-emerald-400" /> Subtitle
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowCaptionsTrack(!showCaptionsTrack)}
-              className="text-gray-400 hover:text-white cursor-pointer"
+              onMouseDown={handleRulerMouseDown}
+              className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
             >
-              {showCaptionsTrack ? (
-                <Eye className="w-3 h-3 text-emerald-400" />
-              ) : (
-                <EyeOff className="w-3 h-3 text-gray-500" />
-              )}
-            </button>
+              <div
+                className={`w-full h-full rounded-md flex items-center px-2 bg-gray-900 ${
+                  isAudioMuted ? 'opacity-40' : ''
+                }`}
+              >
+                <div className="w-full flex items-center gap-0.5 h-5 overflow-hidden">
+                  {Array.from({ length: 64 }).map((_, i) => {
+                    const height = Math.floor(Math.sin(i * 0.4) * 45 + 50);
+                    return (
+                      <div
+                        key={i}
+                        className={`flex-1 rounded-full ${
+                          isAudioMuted ? 'bg-gray-600' : 'bg-emerald-500/50'
+                        }`}
+                        style={{ height: `${height}%` }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
+                style={{ left: `${playheadPercentage}%` }}
+              />
+            </div>
           </div>
+        )}
 
-          <div
-            onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-crosshair"
-          >
-            {showCaptionsTrack &&
-              clip.captions &&
-              clip.captions.map((cap) => {
-                const startPct = Math.max(0, Math.min(100, (cap.start / totalDurationSeconds) * 100));
-                const endPct = Math.max(0, Math.min(100, (cap.end / totalDurationSeconds) * 100));
-                const widthPct = Math.max(2.5, endPct - startPct);
-                const isSelected = selectedCaptionId === cap.id;
-                const isPlayheadOver = currentTime >= cap.start && currentTime <= cap.end;
+        {/* Track 3: Interactive Subtitle Blocks (Only shown when text/subtitle items exist) */}
+        {hasCaptionItems && (
+          <div className="flex items-center gap-2">
+            <div className="w-20 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold text-white">
+              <span className="flex items-center gap-1 truncate">
+                <MessageSquareText className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> <span className="truncate">Subtitle</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCaptionsTrack(!showCaptionsTrack)}
+                className="text-gray-400 hover:text-white cursor-pointer"
+              >
+                {showCaptionsTrack ? (
+                  <Eye className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <EyeOff className="w-3 h-3 text-gray-500" />
+                )}
+              </button>
+            </div>
 
+            <div
+              onMouseDown={handleRulerMouseDown}
+              className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-crosshair"
+            >
+              {showCaptionsTrack &&
+                clip.captions &&
+                clip.captions.map((cap) => {
+                  const startPct = Math.max(0, Math.min(100, (cap.start / totalDurationSeconds) * 100));
+                  const endPct = Math.max(0, Math.min(100, (cap.end / totalDurationSeconds) * 100));
+                  const widthPct = Math.max(2.5, endPct - startPct);
+                  const isSelected = selectedCaptionId === cap.id;
+                  const isPlayheadOver = currentTime >= cap.start && currentTime <= cap.end;
+
+                  return (
+                    <div
+                      key={cap.id}
+                      onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'move-subtitle')}
+                      className={`absolute h-[26px] md:h-[28px] rounded-md text-[11px] font-bold flex items-center justify-between px-1.5 transition-colors select-none cursor-grab active:cursor-grabbing ${
+                        isSelected
+                          ? 'bg-emerald-500 text-gray-950 ring-2 ring-white z-20'
+                          : isPlayheadOver
+                          ? 'bg-emerald-500/80 text-gray-950 z-15'
+                          : 'bg-gray-800 text-white hover:bg-gray-700 z-10'
+                      }`}
+                      style={{
+                        left: `${startPct}%`,
+                        width: `${widthPct}%`,
+                      }}
+                      title={`Geser untuk atur waktu: ${cap.start}s - ${cap.end}s`}
+                    >
+                      <div
+                        onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'trim-left')}
+                        className="w-1.5 h-6 rounded-sm bg-current opacity-40 hover:opacity-100 cursor-ew-resize shrink-0 mr-1"
+                      />
+                      <div className="flex-1 min-w-0 flex items-center gap-1 overflow-hidden pointer-events-none">
+                        <GripHorizontal className="w-3 h-3 opacity-60 shrink-0" />
+                        <span className="truncate font-bold text-[10px] sm:text-[11px] uppercase">
+                          {cap.text}
+                        </span>
+                      </div>
+                      <div
+                        onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'trim-right')}
+                        className="w-1.5 h-6 rounded-sm bg-current opacity-40 hover:opacity-100 cursor-ew-resize shrink-0 ml-1"
+                      />
+                    </div>
+                  );
+                })}
+
+              <div
+                className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
+                style={{ left: `${playheadPercentage}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Track 4: Overlay & Efek (Only shown when motion/overlay items exist) */}
+        {hasOverlayItems && (
+          <div className="flex items-center gap-2">
+            <div className="w-20 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold text-white">
+              <span className="flex items-center gap-1 truncate">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span className="truncate">Efek</span>
+              </span>
+            </div>
+
+            <div
+              onMouseDown={handleRulerMouseDown}
+              className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
+            >
+              {(clip.motionGraphics || []).map((mg) => {
+                const startPct = Math.max(0, Math.min(100, (mg.startTime / totalDurationSeconds) * 100));
+                const widthPct = Math.max(4, Math.min(100 - startPct, (mg.duration / totalDurationSeconds) * 100));
+                const isSelected = selectedMotionId === mg.id;
                 return (
                   <div
-                    key={cap.id}
-                    onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'move-subtitle')}
-                    className={`absolute h-[26px] md:h-[28px] rounded-md text-[11px] font-bold flex items-center justify-between px-1.5 transition-colors select-none cursor-grab active:cursor-grabbing ${
-                      isSelected
-                        ? 'bg-emerald-500 text-gray-950 ring-2 ring-white z-20'
-                        : isPlayheadOver
-                        ? 'bg-emerald-500/80 text-gray-950 z-15'
-                        : 'bg-gray-800 text-white hover:bg-gray-700 z-10'
-                    }`}
-                    style={{
-                      left: `${startPct}%`,
-                      width: `${widthPct}%`,
+                    key={mg.id}
+                    onMouseDown={(e) => {
+                      e.stopPropagation();
+                      setIsVideoSelected(false);
+                      setSelectedCaptionId(null);
+                      setSelectedMotionId(mg.id);
+                      if (onExplicitSeek) onExplicitSeek(mg.startTime);
+                      else setCurrentTime(mg.startTime);
                     }}
-                    title={`Geser untuk atur waktu: ${cap.start}s - ${cap.end}s`}
+                    className={`absolute h-[26px] md:h-[28px] rounded-md text-[10px] font-bold flex items-center justify-between gap-1 px-2 cursor-pointer select-none ${
+                      isSelected
+                        ? 'bg-[#2563EB] text-white ring-2 ring-white z-20'
+                        : 'bg-indigo-600/90 text-white hover:bg-[#2563EB] z-10'
+                    }`}
+                    style={{ left: `${startPct}%`, width: `${widthPct}%` }}
+                    title={`${mg.title} (${mg.startTime.toFixed(1)}s, ${mg.duration}s)`}
                   >
-                    <div
-                      onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'trim-left')}
-                      className="w-1.5 h-6 rounded-sm bg-current opacity-40 hover:opacity-100 cursor-ew-resize shrink-0 mr-1"
-                    />
-                    <div className="flex-1 min-w-0 flex items-center gap-1 overflow-hidden pointer-events-none">
-                      <GripHorizontal className="w-3 h-3 opacity-60 shrink-0" />
-                      <span className="truncate font-bold text-[10px] sm:text-[11px] uppercase">
-                        {cap.text}
-                      </span>
-                    </div>
-                    <div
-                      onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'trim-right')}
-                      className="w-1.5 h-6 rounded-sm bg-current opacity-40 hover:opacity-100 cursor-ew-resize shrink-0 ml-1"
-                    />
+                    <span className="truncate">{mg.title || mg.type}</span>
                   </div>
                 );
               })}
 
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
-              style={{ left: `${playheadPercentage}%` }}
-            />
+              <div
+                className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
+                style={{ left: `${playheadPercentage}%` }}
+              />
+            </div>
           </div>
-        </div>
-
-        {/* Track 4: Overlay & Efek (Remotion Motion Graphics) */}
-        <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
-            <span className="flex items-center gap-1.5 truncate">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" /> Overlay & Efek
-            </span>
-          </div>
-
-          <div
-            onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
-          >
-            {(clip.motionGraphics || []).map((mg) => {
-              const startPct = Math.max(0, Math.min(100, (mg.startTime / totalDurationSeconds) * 100));
-              const widthPct = Math.max(4, Math.min(100 - startPct, (mg.duration / totalDurationSeconds) * 100));
-              const isSelected = selectedMotionId === mg.id;
-              return (
-                <div
-                  key={mg.id}
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    setIsVideoSelected(false);
-                    setSelectedCaptionId(null);
-                    setSelectedMotionId(mg.id);
-                    if (onExplicitSeek) onExplicitSeek(mg.startTime);
-                    else setCurrentTime(mg.startTime);
-                  }}
-                  className={`absolute h-[26px] md:h-[28px] rounded-md text-[10px] font-bold flex items-center justify-between gap-1 px-2 cursor-pointer select-none ${
-                    isSelected
-                      ? 'bg-[#2563EB] text-white ring-2 ring-white z-20'
-                      : 'bg-indigo-600/90 text-white hover:bg-[#2563EB] z-10'
-                  }`}
-                  style={{ left: `${startPct}%`, width: `${widthPct}%` }}
-                  title={`${mg.title} (${mg.startTime.toFixed(1)}s, ${mg.duration}s)`}
-                >
-                  <span className="truncate">{mg.title || mg.type}</span>
-                </div>
-              );
-            })}
-
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
-              style={{ left: `${playheadPercentage}%` }}
-            />
-          </div>
-        </div>
+        )}
 
         {/* Quick Edit Bar for Selected Remotion Motion Graphic */}
         {selectedMotionId &&

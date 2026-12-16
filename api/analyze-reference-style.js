@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -262,7 +263,7 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
       },
     });
 
-    const parsed = JSON.parse(resp.text || "{}");
+    const parsed = safeJsonParse(resp.text, {});
     const resolvedAspectRatio =
       measuredAspectRatio ||
       (validRatios.includes(parsed.aspectRatio) ? parsed.aspectRatio : "9:16");

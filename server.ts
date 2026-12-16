@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import { getAllReferences, insertReference, deleteReference, initDatabase } from "./src/lib/turso";
+import { safeJsonParse, safeParseJson, safeParseGeminiJson } from "./lib/safeJsonParse.js";
 
 dotenv.config();
 
@@ -22,7 +23,7 @@ function isValidCandidateKey(val: unknown): val is string {
 }
 
 function getOrderedGeminiApiKeys(): string[] {
-  const candidates = [process.env.GEMINI_API, process.env.GEMINI_API_KEY].filter(isValidCandidateKey);
+  const candidates = [process.env.GEMINI_API_KEY, process.env.GEMINI_API].filter(isValidCandidateKey);
   return Array.from(new Set(candidates.map((k) => k.trim())));
 }
 
@@ -108,7 +109,7 @@ function extractGeminiErrorMeta(err: any): {
   const isAuthError =
     parsedStatus === 401 ||
     parsedStatus === 403 ||
-    /PERMISSION_DENIED|API_KEY_INVALID|API key not valid/i.test(rawMsg);
+    /PERMISSION_DENIED|UNAUTHENTICATED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key not valid/i.test(rawMsg);
   const isNotFound =
     parsedStatus === 404 ||
     /NOT_FOUND|is not found for API version/i.test(rawMsg);
@@ -132,11 +133,11 @@ function buildFriendlyGeminiErrorMessage(err: any, fallbackLabel = "Gagal memang
         "Batas kuota permintaan/token Gemini API (429 RESOURCE_EXHAUSTED) tercapai sementara. Silakan tunggu beberapa detik lalu coba lagi, atau pilih API key berbayar di panel Settings > Secrets untuk kuota lebih tinggi.",
     };
   }
-  if (meta.isAuthError || /API key/i.test(meta.message)) {
+  if (meta.isAuthError || /API key|ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(meta.message)) {
     return {
       status: meta.status === 401 ? 401 : 403,
       message:
-        "API key Gemini tidak valid atau belum dikonfigurasi (403/400). Periksa API key Anda di panel Settings > Secrets.",
+        "API key Gemini tidak valid atau belum dikonfigurasi. Periksa atau pilih API key Anda di panel Settings > Secrets.",
     };
   }
   if (meta.isNotFound) {
@@ -149,107 +150,6 @@ function buildFriendlyGeminiErrorMessage(err: any, fallbackLabel = "Gagal memang
     status: meta.status >= 400 && meta.status < 600 ? meta.status : 500,
     message: meta.message || fallbackLabel,
   };
-}
-
-function repairTruncatedJson(raw: string): any {
-  const startIdx = raw.search(/[\{\[]/);
-  if (startIdx === -1) throw new Error("No JSON root found");
-  const s = raw.slice(startIdx);
-  const stack: Array<"{" | "["> = [];
-  let inString = false;
-  let escaped = false;
-  const safeCutPoints: Array<{ endPos: number; stackSnapshot: Array<"{" | "["> }> = [];
-
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === "\\") {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      inString = true;
-    } else if (ch === "{") {
-      stack.push("{");
-    } else if (ch === "[") {
-      stack.push("[");
-    } else if (ch === "}" || ch === "]") {
-      if (stack.length > 0) stack.pop();
-      if (stack.length === 0) {
-        try {
-          return JSON.parse(s.slice(0, i + 1));
-        } catch {
-          // continue
-        }
-      } else {
-        safeCutPoints.push({ endPos: i + 1, stackSnapshot: stack.slice() });
-      }
-    }
-  }
-
-  const closeStack = (base: string, st: Array<"{" | "[">) => {
-    let suffix = "";
-    for (let k = st.length - 1; k >= 0; k--) {
-      suffix += st[k] === "{" ? "}" : "]";
-    }
-    return base + suffix;
-  };
-
-  if (inString) {
-    const trimmedEsc = escaped ? s.slice(0, -1) : s;
-    const candidate = closeStack(trimmedEsc + '"', stack);
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // fallback to cut points
-    }
-  }
-
-  for (let c = safeCutPoints.length - 1; c >= Math.max(0, safeCutPoints.length - 50); c--) {
-    const pt = safeCutPoints[c];
-    const head = s.slice(0, pt.endPos).replace(/,\s*$/, "");
-    const candidate = closeStack(head, pt.stackSnapshot);
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // try earlier boundary
-    }
-  }
-
-  const cleanedTail = s
-    .replace(/,\s*"[^"]*"\s*:\s*[^,}\]]*$/, "")
-    .replace(/,\s*$/, "");
-  return JSON.parse(closeStack(cleanedTail, stack));
-}
-
-function safeParseGeminiJson(rawText: string | undefined | null, fallback?: any): any {
-  const raw = String(rawText || "")
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```\s*$/i, "")
-    .trim();
-
-  if (!raw) {
-    if (fallback !== undefined) return fallback;
-    throw new Error("Respons JSON dari Gemini kosong.");
-  }
-
-  try {
-    return JSON.parse(raw);
-  } catch {
-    try {
-      return repairTruncatedJson(raw);
-    } catch (repairErr) {
-      if (fallback !== undefined) return fallback;
-      throw repairErr;
-    }
-  }
 }
 
 async function generateContentWithRetry(
@@ -268,6 +168,13 @@ async function generateContentWithRetry(
   const maxRetries = options?.maxRetries ?? 3;
   let lastError: any = null;
 
+  const candidateFallbacks = Array.from(
+    new Set([
+      ...(Array.isArray(options?.fallbackModels) ? options.fallbackModels : []),
+      ...(options?.fallbackTextModel ? [options.fallbackTextModel] : []),
+    ].filter((m) => m && m !== requestParams.model))
+  );
+
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await ai.models.generateContent(requestParams);
@@ -277,11 +184,18 @@ async function generateContentWithRetry(
       if (!meta.isRateLimit || attempt >= maxRetries) {
         break;
       }
+      // If fallback models exist and either cooldown > 15s or we already retried once, pivot immediately to a separate-quota model
+      if (
+        candidateFallbacks.length > 0 &&
+        ((meta.retryDelayMs !== null && meta.retryDelayMs > 15000) || attempt >= 1)
+      ) {
+        break;
+      }
       // Honor server retryDelay (e.g. "Please retry in 1.85s") + 800ms cushion
       const backoffMs =
         meta.retryDelayMs !== null
-          ? Math.min(18000, Math.max(1500, meta.retryDelayMs + 800))
-          : Math.min(16000, 2200 * Math.pow(2, attempt));
+          ? Math.min(12000, Math.max(1500, meta.retryDelayMs + 800))
+          : Math.min(10000, 2000 * Math.pow(2, attempt));
       await sleepMs(backoffMs);
     }
   }
@@ -303,13 +217,6 @@ async function generateContentWithRetry(
   }
 
   // Separate-quota fallback models on persistent 429 rate-limit or 404
-  const candidateFallbacks = Array.from(
-    new Set([
-      ...(Array.isArray(options?.fallbackModels) ? options.fallbackModels : []),
-      ...(options?.fallbackTextModel ? [options.fallbackTextModel] : []),
-    ].filter((m) => m && m !== requestParams.model))
-  );
-
   const postKeyMeta = lastError ? extractGeminiErrorMeta(lastError) : null;
   if (candidateFallbacks.length > 0 && postKeyMeta && (postKeyMeta.isRateLimit || postKeyMeta.isNotFound)) {
     for (const fbModel of candidateFallbacks) {
@@ -330,10 +237,14 @@ async function generateContentWithRetry(
       } catch (fbErr: any) {
         const fbMeta = extractGeminiErrorMeta(fbErr);
         if (fbMeta.isRateLimit) {
+          if (fbMeta.retryDelayMs !== null && fbMeta.retryDelayMs > 12000) {
+            lastError = fbErr;
+            continue;
+          }
           const waitMs =
             fbMeta.retryDelayMs !== null
-              ? Math.min(12000, Math.max(1500, fbMeta.retryDelayMs + 700))
-              : 2500;
+              ? Math.min(10000, Math.max(1500, fbMeta.retryDelayMs + 600))
+              : 2200;
           await sleepMs(waitMs);
           try {
             return await ai.models.generateContent({
@@ -1432,6 +1343,47 @@ Return ONLY valid JSON.`;
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            clip_title: { type: Type.STRING },
+            start_time: { type: Type.NUMBER },
+            end_time: { type: Type.NUMBER },
+            duration: { type: Type.NUMBER },
+            aspectRatio: { type: Type.STRING },
+            framingLayout: { type: Type.STRING },
+            crop_coordinates: {
+              type: Type.OBJECT,
+              properties: {
+                x_offset_percent: { type: Type.NUMBER },
+                y_offset_percent: { type: Type.NUMBER },
+                width_ratio: { type: Type.NUMBER },
+                ffmpeg_crop_filter: { type: Type.STRING },
+              },
+            },
+            subtitles: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  start: { type: Type.NUMBER },
+                  end: { type: Type.NUMBER },
+                  text: { type: Type.STRING },
+                },
+                required: ["start", "end", "text"],
+              },
+            },
+            editing_blueprint: {
+              type: Type.OBJECT,
+              properties: {
+                pacing: { type: Type.STRING },
+                hook_score: { type: Type.NUMBER },
+                style_applied: { type: Type.STRING },
+              },
+            },
+          },
+          required: ["clip_title", "start_time", "end_time"],
+        },
       },
     }, { fallbackTextModel: "gemini-3.1-flash-lite" });
 
@@ -1442,7 +1394,7 @@ Return ONLY valid JSON.`;
       });
     }
 
-    const parsed = safeParseGeminiJson(response.text);
+    const parsed = safeParseJson(response.text);
     return res.json({
       success: true,
       model: "gemini-2.5-flash",
@@ -1930,6 +1882,52 @@ async function fetchYouTubeTimedTextHints(videoId: string): Promise<string> {
     .slice(0, 22000);
 }
 
+async function checkYouTubeOEmbedStatus(videoId: string): Promise<{
+  ok: boolean;
+  status: number;
+  isPrivateOrDeleted: boolean;
+  title: string;
+  authorName: string;
+}> {
+  const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4500);
+  try {
+    const oembedRes = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`,
+      { signal: controller.signal }
+    );
+    const status = oembedRes.status;
+    // ONLY 401 (Unauthorized / private) or 404 (Not Found / deleted) indicate a truly private/deleted video.
+    // 403 (embed disabled / IP rate-limit) or 429 must NOT be treated as private!
+    const isPrivateOrDeleted = status === 401 || status === 404;
+    let title = "";
+    let authorName = "";
+    if (oembedRes.ok) {
+      const oembedJson: any = await oembedRes.json().catch(() => null);
+      if (oembedJson?.title) title = String(oembedJson.title);
+      if (oembedJson?.author_name) authorName = String(oembedJson.author_name);
+    }
+    return {
+      ok: oembedRes.ok,
+      status,
+      isPrivateOrDeleted,
+      title,
+      authorName,
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      isPrivateOrDeleted: false,
+      title: "",
+      authorName: "",
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 app.all("/api/youtube-transcript", async (req, res) => {
   try {
     const rawUrl = String((req.query?.url as string) || req.body?.url || "").trim();
@@ -1947,18 +1945,22 @@ app.all("/api/youtube-transcript", async (req, res) => {
     let title = "";
     let durationSeconds = 0;
     let segments: ReturnType<typeof parseTimedTextPayload> = [];
+    let oembedStatus = {
+      ok: false,
+      status: 0,
+      isPrivateOrDeleted: false,
+      title: "",
+      authorName: "",
+    };
 
     try {
-      const [timedResult, oembedRes] = await Promise.all([
+      const [timedResult, oembedInfo] = await Promise.all([
         fetchYouTubeTimedTextData(videoId),
-        fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`).catch(() => null),
+        checkYouTubeOEmbedStatus(videoId),
       ]);
 
-      if (oembedRes && oembedRes.ok) {
-        const oembedJson: any = await oembedRes.json().catch(() => null);
-        if (oembedJson?.title) title = String(oembedJson.title);
-      }
-
+      oembedStatus = oembedInfo;
+      if (oembedInfo.title) title = oembedInfo.title;
       if (timedResult.title && !title) title = timedResult.title;
       if (timedResult.durationSeconds) durationSeconds = timedResult.durationSeconds;
       if (Array.isArray(timedResult.segments) && timedResult.segments.length > 0) {
@@ -1979,6 +1981,14 @@ app.all("/api/youtube-transcript", async (req, res) => {
         title: title || `YouTube (${videoId})`,
         durationSeconds: durationSeconds || Math.round(maxSegEnd),
         segments,
+      });
+    }
+
+    if (oembedStatus.isPrivateOrDeleted) {
+      return res.status(oembedStatus.status || 404).json({
+        ok: false,
+        code: "VIDEO_PRIVATE_OR_DELETED",
+        error: "Video bersifat pribadi atau dihapus.",
       });
     }
 
@@ -2008,7 +2018,7 @@ app.all("/api/youtube-transcript", async (req, res) => {
       {
         model: "gemini-2.5-flash",
         contents: [
-          { fileData: { fileUri: cleanUrl } },
+          { fileData: { fileUri: cleanUrl, mimeType: "video/mp4" } },
           {
             text: `Transkripsikan video YouTube ini (${cleanUrl}) secara VERBATIM kata-per-kata (100% persis seperti ucapan asli pembicara dalam bahasa aslinya: Indonesia, Inggris, atau campuran) dari detik 0.00 hingga akhir video.
 
@@ -2043,10 +2053,10 @@ ATURAN KETAT WAJIB:
           },
         },
       },
-      { maxRetries: 1 }
+      { maxRetries: 1, fallbackModels: ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] }
     );
 
-    const parsed = safeParseGeminiJson(resp.text, {});
+    const parsed = safeParseJson(resp.text, {});
     const gemSegs = (Array.isArray(parsed?.segments) ? parsed.segments : [])
       .flatMap((s: any) => {
         const startTime = Math.max(0, Number(s?.startTime ?? s?.start) || 0);
@@ -2184,19 +2194,23 @@ app.post("/api/auto-clip", async (req, res) => {
         });
       }
 
-      // Fetch real YouTube oEmbed metadata & timedtext caption data (via youtubei/v1/player)
+      // Validate public availability via oEmbed (401/404 = truly private/deleted; 403/429 falls back directly to Gemini fileUri)
       try {
-        const [oembedRes, timedData] = await Promise.all([
-          fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${resolvedVideoId}&format=json`),
+        const [oembedInfo, timedData] = await Promise.all([
+          checkYouTubeOEmbedStatus(resolvedVideoId),
           Array.isArray(transcriptSegments) && transcriptSegments.length > 0
             ? Promise.resolve({ title: "", durationSeconds: 0, segments: [] })
             : fetchYouTubeTimedTextData(resolvedVideoId),
         ]);
-        if (oembedRes.ok) {
-          const oembedData = (await oembedRes.json()) as { title?: string; author_name?: string };
-          if (oembedData?.title && !videoTitle) videoTitle = oembedData.title;
-          if (oembedData?.author_name && !authorName) authorName = oembedData.author_name;
+        if (oembedInfo.isPrivateOrDeleted) {
+          return res.status(oembedInfo.status || 404).json({
+            success: false,
+            code: "VIDEO_PRIVATE_OR_DELETED",
+            error: "Video bersifat pribadi atau dihapus.",
+          });
         }
+        if (oembedInfo.title && !videoTitle) videoTitle = oembedInfo.title;
+        if (oembedInfo.authorName && !authorName) authorName = oembedInfo.authorName;
         if (timedData?.title && !videoTitle) videoTitle = timedData.title;
         if (Array.isArray(timedData?.segments) && timedData.segments.length > 0) {
           serverTimedSegments = timedData.segments;
@@ -2250,6 +2264,7 @@ app.post("/api/auto-clip", async (req, res) => {
         baseMediaParts.push({
           fileData: {
             fileUri: youtubeUri,
+            mimeType: "video/mp4",
           },
         });
       }
@@ -2340,10 +2355,14 @@ TUGAS WAJIB STAGE 1:
     const incomingYtSegments = Array.isArray(transcriptSegments) ? transcriptSegments : [];
     const hasVerifiedYouTubeCaptions =
       !isLocalMode &&
-      ((transcriptSource === "captions" && incomingYtSegments.length > 0) || serverTimedSegments.length > 0);
+      (((transcriptSource === "captions" || transcriptSource === "gemini_uri") && incomingYtSegments.length > 0) ||
+        serverTimedSegments.length > 0);
     const verifiedCaptionPool = serverTimedSegments.length > 0 ? serverTimedSegments : incomingYtSegments;
+    const useTwoStageYtLightweight = !isLocalMode && !hasVerifiedYouTubeCaptions;
 
     let parsedStage1: any = null;
+    let preselectedStage2: any = null;
+
     if (hasVerifiedYouTubeCaptions) {
       const maxVerEnd = verifiedCaptionPool.reduce((mx: number, s: any) => Math.max(mx, Number(s?.endTime ?? s?.end ?? s?.end_sec) || 0), 0);
       parsedStage1 = {
@@ -2354,6 +2373,232 @@ TUGAS WAJIB STAGE 1:
           end: Number(s?.endTime ?? s?.end ?? s?.end_sec) || 0,
           text: String(s?.text || "").trim(),
           words: Array.isArray(s?.words) ? s.words : [],
+        })),
+      };
+    } else if (useTwoStageYtLightweight) {
+      // =========================================================================
+      // YOUTUBE 2-TAHAP RINGAN (Saat caption YouTube tidak tersedia / diblokir IP):
+      // Tahap A: Hanya metadata video + daftar 3-5 segmen klip terbaik (ringan, bebas terpotong)
+      // Tahap B: Transkrip subtitle singkat per klip terpilih (15-45 detik) secara paralel
+      // =========================================================================
+      const tahapAPrompt = `Anda adalah Viral Content Director & kurator momen viral YouTube (TAHAP A — Metadata & Seleksi 3–5 Klip Terbaik).
+Anda menerima VIDEO YOUTUBE ASLI melalui fileData multimodal:
+- YouTube URL: https://www.youtube.com/watch?v=${resolvedVideoId}
+- Video ID: ${resolvedVideoId}
+${videoTitle ? `- Judul Video: ${videoTitle}` : ""}
+${authorName ? `- Channel: ${authorName}` : ""}
+- Target Durasi Klip: ${durationPrefLabel}
+- Rasio Output: ${resolvedRatio}
+- Gaya Subtitle: ${resolvedStyle}
+${referenceInstructions ? `- Resep Referensi Gaya Aktif: ${referenceInstructions}` : ""}
+${effectiveCustomAiPrompt ? `- Perintah Tambahan Pengguna: "${effectiveCustomAiPrompt}"` : ""}
+
+TUGAS WAJIB TAHAP A (JANGAN menulis transkrip penuh agar JSON sangat ringkas!):
+1. Tonton dan dengarkan video YouTube ini dari awal hingga akhir. Laporkan \`video_title\` akurat dan \`video_duration_sec\` dalam detik desimal.
+2. Pilih 3 sampai 5 klip terbaik non-overlapping (atau 1–2 klip jika total durasi < 60 detik), durasi ideal 15–45 detik per klip (minimal 12 detik), mengikuti batas kalimat utuh alami.
+3. Untuk setiap klip, isi \`title\`, \`hook_headline\` (maks 7 kata), \`hook_highlight\` (1–3 kata kunci), \`start_sec\`, \`end_sec\`, skor (\`hook_score\`, \`insight_score\`, \`flow_score\`, \`emotion_score\` 55–99), \`alasan_viral\` (1 kalimat), dan 1 \`broll_moments\` relevan.`;
+
+      const tahapASchema = {
+        type: Type.OBJECT,
+        properties: {
+          video_title: { type: Type.STRING },
+          video_duration_sec: { type: Type.NUMBER },
+          promptOverrides: {
+            type: Type.OBJECT,
+            nullable: true,
+            properties: {
+              overrideWordsPerCue: { type: Type.INTEGER, nullable: true },
+              overrideHighlightColor: { type: Type.STRING, nullable: true },
+              overrideSubtitleTemplate: { type: Type.STRING, nullable: true },
+              overrideHasHookPopup: { type: Type.BOOLEAN, nullable: true },
+              enableBRoll: { type: Type.BOOLEAN, nullable: true },
+              enableSfx: { type: Type.BOOLEAN, nullable: true },
+            },
+          },
+          clips: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                hook_headline: { type: Type.STRING },
+                hook_highlight: { type: Type.STRING },
+                start_sec: { type: Type.NUMBER },
+                end_sec: { type: Type.NUMBER },
+                hook_score: { type: Type.NUMBER },
+                insight_score: { type: Type.NUMBER },
+                flow_score: { type: Type.NUMBER },
+                emotion_score: { type: Type.NUMBER },
+                alasan_viral: { type: Type.STRING },
+                broll_moments: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      start_sec: { type: Type.NUMBER },
+                      end_sec: { type: Type.NUMBER },
+                      spoken_quote: { type: Type.STRING },
+                      visual_keyword: { type: Type.STRING },
+                      visual_queries: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      topic_keywords: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      headline: { type: Type.STRING },
+                      category_tag: { type: Type.STRING },
+                    },
+                    required: ["start_sec", "end_sec", "spoken_quote", "visual_keyword", "visual_queries", "headline", "category_tag"],
+                  },
+                },
+              },
+              required: ["title", "hook_headline", "start_sec", "end_sec", "hook_score", "insight_score", "flow_score", "emotion_score", "alasan_viral", "broll_moments"],
+            },
+          },
+        },
+        required: ["video_title", "video_duration_sec", "clips"],
+      };
+
+      const tahapAResp = await generateContentWithRetry(
+        ai,
+        {
+          model: "gemini-2.5-flash",
+          contents: [...baseMediaParts, { text: tahapAPrompt }],
+          config: {
+            temperature: 0.2,
+            maxOutputTokens: 8192,
+            thinkingConfig: { thinkingBudget: 512 },
+            responseMimeType: "application/json",
+            responseSchema: tahapASchema,
+          },
+        },
+        { maxRetries: 2, fallbackModels: ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] }
+      );
+
+      if (!tahapAResp.text) {
+        return res.status(502).json({
+          success: false,
+          error: "Gemini 2.5 Flash (Tahap A Seleksi Klip) tidak mengembalikan output JSON.",
+        });
+      }
+
+      const parsedTahapA = safeJsonParse(tahapAResp.text, { clips: [] });
+      const rawClipsA: any[] = Array.isArray(parsedTahapA?.clips) ? parsedTahapA.clips.slice(0, 5) : [];
+      const durEstA = Math.max(Number(parsedTahapA?.video_duration_sec) || 0, clientSourceDur, 30);
+
+      if (rawClipsA.length === 0) {
+        rawClipsA.push({
+          title: String(parsedTahapA?.video_title || videoTitle || "Sorotan Utama").trim(),
+          hook_headline: String(parsedTahapA?.video_title || videoTitle || "Poin Penting").trim(),
+          hook_highlight: "",
+          start_sec: 0,
+          end_sec: Math.min(durEstA, 45),
+          hook_score: 88,
+          insight_score: 86,
+          flow_score: 86,
+          emotion_score: 85,
+          alasan_viral: "Segmen pembuka utama dari video.",
+          broll_moments: [],
+        });
+      }
+
+      const tahapBBatchSchema = {
+        type: Type.OBJECT,
+        properties: {
+          clipTranscripts: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                clipIndex: { type: Type.INTEGER },
+                subtitles: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      start_sec: { type: Type.NUMBER },
+                      end_sec: { type: Type.NUMBER },
+                      text: { type: Type.STRING },
+                    },
+                    required: ["start_sec", "end_sec", "text"],
+                  },
+                },
+              },
+              required: ["clipIndex", "subtitles"],
+            },
+          },
+        },
+        required: ["clipTranscripts"],
+      };
+
+      const clipRangeSpec = rawClipsA
+        .map((clipItem: any, clipIdx: number) => {
+          const cStart = Math.max(0, Number(clipItem?.start_sec ?? clipItem?.startTime) || 0);
+          const cEnd = Math.max(cStart + 5, Math.min(durEstA, Number(clipItem?.end_sec ?? clipItem?.endTime) || cStart + 30));
+          return `- clipIndex ${clipIdx}: ${cStart.toFixed(2)}s s/d ${cEnd.toFixed(2)}s`;
+        })
+        .join("\n");
+
+      const tahapBBatchPrompt = `Transkripsikan ucapan pembicara pada video YouTube ini HANYA untuk daftar rentang klip berikut secara 100% VERBATIM kata-per-kata (bahasa asli pembicara, DILARANG meringkas atau mengubah kalimat):
+${clipRangeSpec}
+
+ATURAN KETAT:
+- Untuk setiap \`clipIndex\`, kembalikan daftar \`subtitles\` berisi frasa singkat alami (2–4 kata per item) dengan \`start_sec\` dan \`end_sec\` dalam detik absolut video di dalam rentang klip tersebut.`;
+
+      const combinedSegs: any[] = [];
+      try {
+        const batchSubResp = await generateContentWithRetry(
+          ai,
+          {
+            model: "gemini-2.5-flash",
+            contents: [...baseMediaParts, { text: tahapBBatchPrompt }],
+            config: {
+              temperature: 0.0,
+              maxOutputTokens: 16384,
+              responseMimeType: "application/json",
+              responseSchema: tahapBBatchSchema,
+            },
+          },
+          { maxRetries: 2, fallbackModels: ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] }
+        );
+        const parsedBatch = safeJsonParse(batchSubResp.text, { clipTranscripts: [] });
+        const clipTranscripts = Array.isArray(parsedBatch?.clipTranscripts) ? parsedBatch.clipTranscripts : [];
+        for (const entry of clipTranscripts) {
+          const cIdx = Number(entry?.clipIndex);
+          const clipItem = Number.isInteger(cIdx) && rawClipsA[cIdx] ? rawClipsA[cIdx] : null;
+          const cStart = clipItem ? Math.max(0, Number(clipItem?.start_sec ?? clipItem?.startTime) || 0) : 0;
+          const cEnd = clipItem
+            ? Math.max(cStart + 5, Math.min(durEstA, Number(clipItem?.end_sec ?? clipItem?.endTime) || cStart + 30))
+            : durEstA;
+          const arr = Array.isArray(entry?.subtitles) ? entry.subtitles : [];
+          for (const s of arr) {
+            const st = Math.max(cStart, Math.min(cEnd - 0.12, Number(s?.start_sec ?? s?.start) || cStart));
+            const en = Math.min(cEnd, Math.max(st + 0.15, Number(s?.end_sec ?? s?.end) || st + 1.5));
+            const txt = String(s?.text || "").replace(/\s+/g, " ").trim();
+            if (txt) combinedSegs.push({ start: st, end: en, text: txt });
+          }
+        }
+      } catch (subErr: any) {
+        const subMeta = extractGeminiErrorMeta(subErr);
+        if (subMeta.isAuthError || subMeta.isRateLimit) {
+          throw subErr;
+        }
+        console.log(`[Auto-Clip Tahap B] Info batch transkrip: ${subMeta.message}`);
+      }
+
+      parsedStage1 = {
+        video_title: parsedTahapA?.video_title || videoTitle || `YouTube (${resolvedVideoId})`,
+        video_duration_sec: durEstA,
+        fullTranscript: combinedSegs,
+      };
+      preselectedStage2 = {
+        promptOverrides: parsedTahapA?.promptOverrides || null,
+        clips: rawClipsA.map((c: any) => ({
+          ...c,
+          start_sec: Math.max(0, Number(c?.start_sec ?? c?.startTime) || 0),
+          end_sec: Math.max((Number(c?.start_sec ?? c?.startTime) || 0) + 12, Number(c?.end_sec ?? c?.endTime) || 30),
         })),
       };
     } else {
@@ -2370,7 +2615,7 @@ TUGAS WAJIB STAGE 1:
             responseSchema: stage1Schema,
           },
         },
-        { maxRetries: 2 }
+        { maxRetries: 2, fallbackModels: ["gemini-4-hydrogen", "gemini-3.1-flash-lite"] }
       );
 
       if (!stage1Response.text) {
@@ -2379,7 +2624,7 @@ TUGAS WAJIB STAGE 1:
           error: "Gemini 2.5 Flash (Stage 1 Transkripsi) tidak mengembalikan output JSON.",
         });
       }
-      parsedStage1 = safeParseGeminiJson(stage1Response.text);
+      parsedStage1 = safeJsonParse(stage1Response.text);
     }
 
     const rawTranscriptArr: any[] =
@@ -2498,7 +2743,7 @@ TUGAS WAJIB STAGE 1:
       }
     }
 
-    if (normalizedFullTranscript.length === 0) {
+    if (normalizedFullTranscript.length === 0 && !preselectedStage2) {
       return res.status(502).json({
         success: false,
         error: "Stage 1 gagal mengekstrak ucapan/transkrip yang valid dari video.",
@@ -2509,24 +2754,27 @@ TUGAS WAJIB STAGE 1:
     // STAGE 2: Semantic Viral Moment Selection & Scoring from fullTranscript
     // =========================================================================
     const isShortVideo = safeTotalDuration < 60;
-    const scaleRuleText = isShortVideo
-      ? `PERLINDUNGAN VIDEO PENDEK (< 60 detik — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
+    let parsedStage2: any = preselectedStage2;
+
+    if (!parsedStage2) {
+      const scaleRuleText = isShortVideo
+        ? `PERLINDUNGAN VIDEO PENDEK (< 60 detik — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
 - Ekstrak HANYA 1 sampai 2 klip bernilai tinggi yang utuh (15s–40s per klip) — ATAU cukup 1 klip penuh (0s s/d ${safeTotalDuration.toFixed(1)}s) jika seluruh video membahas satu pesan utuh.
 - DILARANG KERAS memecah video pendek menjadi potongan 2–8 detik atau memaksakan banyak klip!`
-      : safeTotalDuration <= 90
-      ? `SKALA DURASI (0:30 – 1:30 — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
+        : safeTotalDuration <= 90
+        ? `SKALA DURASI (0:30 – 1:30 — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
 - Ekstrak 1 sampai 3 klip utuh bernilai tinggi berdasarkan topik lengkap yang benar-benar ada di transkrip.`
-      : safeTotalDuration <= 600
-      ? `SKALA DURASI (1:30 – 10:00 — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
+        : safeTotalDuration <= 600
+        ? `SKALA DURASI (1:30 – 10:00 — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
 - Ekstrak 3 sampai 8 klip utuh non-overlapping. Pilih HANYA momen dengan insight kuat, cerita lengkap, atau argumen tajam.`
-      : `SKALA DURASI PANJANG (10:00 – 60:00+ — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
+        : `SKALA DURASI PANJANG (10:00 – 60:00+ — Durasi aktual ${safeTotalDuration.toFixed(1)}s):
 - Ekstrak 8 sampai 25+ klip utuh non-overlapping sesuai jumlah topik/insight bernilai tinggi yang benar-benar ada di transkrip (jangan mengulang atau membuat filler).`;
 
-    const indexedTranscriptText = normalizedFullTranscript
-      .map((seg, idx) => `[#${idx} | ${seg.start.toFixed(2)}s - ${seg.end.toFixed(2)}s] ${seg.text}`)
-      .join("\n");
+      const indexedTranscriptText = normalizedFullTranscript
+        .map((seg, idx) => `[#${idx} | ${seg.start.toFixed(2)}s - ${seg.end.toFixed(2)}s] ${seg.text}`)
+        .join("\n");
 
-    const stage2Prompt = `Anda adalah Viral Content Director & Editorial Producer ahli video pendek vertikal (STAGE 2 — Seleksi Momen Viral Semantik Berbasis Transkrip Penuh).
+      const stage2Prompt = `Anda adalah Viral Content Director & Editorial Producer ahli video pendek vertikal (STAGE 2 — Seleksi Momen Viral Semantik Berbasis Transkrip Penuh).
 Berikut adalah TRANSKRIP LENGKAP VIDEO (${normalizedFullTranscript.length} kalimat, total durasi ${safeTotalDuration.toFixed(2)} detik) dari Stage 1:
 
 ${indexedTranscriptText}
@@ -2573,94 +2821,95 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
 5. B-ROLL TOPIK KONKRET:
    - Sertakan 1 \`broll_moments\` relevan per klip (2.5–3.5 detik, di dalam [start_sec, end_sec]): \`visual_queries\` (3–4 query pencarian visual bahasa Inggris KONKRET & LITERAL sesuai topik kalimat pada momen itu; DILARANG istilah alam/lapangan/langit/abstrak generik), \`visual_keyword\` (query utama), \`topic_keywords\` (3–5 kata topik Inggris), \`headline\` (2–3 kata Indonesia), \`category_tag\`, dan \`spoken_quote\`.`;
 
-    const stage2Schema = {
-      type: Type.OBJECT,
-      properties: {
-        promptOverrides: {
-          type: Type.OBJECT,
-          nullable: true,
-          properties: {
-            overrideWordsPerCue: { type: Type.INTEGER, nullable: true },
-            overrideHighlightColor: { type: Type.STRING, nullable: true },
-            overrideSubtitleTemplate: { type: Type.STRING, nullable: true },
-            overrideHasHookPopup: { type: Type.BOOLEAN, nullable: true },
-            enableBRoll: { type: Type.BOOLEAN, nullable: true },
-            enableSfx: { type: Type.BOOLEAN, nullable: true },
-          },
-        },
-        clips: {
-          type: Type.ARRAY,
-          items: {
+      const stage2Schema = {
+        type: Type.OBJECT,
+        properties: {
+          promptOverrides: {
             type: Type.OBJECT,
+            nullable: true,
             properties: {
-              title: { type: Type.STRING },
-              hook_headline: { type: Type.STRING },
-              hook_highlight: { type: Type.STRING },
-              start_sec: { type: Type.NUMBER },
-              end_sec: { type: Type.NUMBER },
-              hook_score: { type: Type.NUMBER },
-              insight_score: { type: Type.NUMBER },
-              flow_score: { type: Type.NUMBER },
-              emotion_score: { type: Type.NUMBER },
-              alasan_viral: { type: Type.STRING },
-              broll_moments: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    start_sec: { type: Type.NUMBER },
-                    end_sec: { type: Type.NUMBER },
-                    spoken_quote: { type: Type.STRING },
-                    visual_keyword: { type: Type.STRING },
-                    visual_queries: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
+              overrideWordsPerCue: { type: Type.INTEGER, nullable: true },
+              overrideHighlightColor: { type: Type.STRING, nullable: true },
+              overrideSubtitleTemplate: { type: Type.STRING, nullable: true },
+              overrideHasHookPopup: { type: Type.BOOLEAN, nullable: true },
+              enableBRoll: { type: Type.BOOLEAN, nullable: true },
+              enableSfx: { type: Type.BOOLEAN, nullable: true },
+            },
+          },
+          clips: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                hook_headline: { type: Type.STRING },
+                hook_highlight: { type: Type.STRING },
+                start_sec: { type: Type.NUMBER },
+                end_sec: { type: Type.NUMBER },
+                hook_score: { type: Type.NUMBER },
+                insight_score: { type: Type.NUMBER },
+                flow_score: { type: Type.NUMBER },
+                emotion_score: { type: Type.NUMBER },
+                alasan_viral: { type: Type.STRING },
+                broll_moments: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      start_sec: { type: Type.NUMBER },
+                      end_sec: { type: Type.NUMBER },
+                      spoken_quote: { type: Type.STRING },
+                      visual_keyword: { type: Type.STRING },
+                      visual_queries: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      topic_keywords: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      headline: { type: Type.STRING },
+                      category_tag: { type: Type.STRING },
                     },
-                    topic_keywords: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
-                    },
-                    headline: { type: Type.STRING },
-                    category_tag: { type: Type.STRING },
+                    required: ["start_sec", "end_sec", "spoken_quote", "visual_keyword", "visual_queries", "headline", "category_tag"],
                   },
-                  required: ["start_sec", "end_sec", "spoken_quote", "visual_keyword", "visual_queries", "headline", "category_tag"],
                 },
               },
+              required: ["title", "hook_headline", "start_sec", "end_sec", "hook_score", "insight_score", "flow_score", "emotion_score", "alasan_viral", "broll_moments"],
             },
-            required: ["title", "hook_headline", "start_sec", "end_sec", "hook_score", "insight_score", "flow_score", "emotion_score", "alasan_viral", "broll_moments"],
           },
         },
-      },
-      required: ["clips"],
-    };
+        required: ["clips"],
+      };
 
-    const stage2Response = await generateContentWithRetry(
-      ai,
-      {
-        model: "gemini-2.5-flash",
-        contents: stage2Prompt,
-        config: {
-          temperature: 0.2,
-          maxOutputTokens: 32768,
-          thinkingConfig: { thinkingBudget: 512 },
-          responseMimeType: "application/json",
-          responseSchema: stage2Schema,
+      const stage2Response = await generateContentWithRetry(
+        ai,
+        {
+          model: "gemini-2.5-flash",
+          contents: stage2Prompt,
+          config: {
+            temperature: 0.2,
+            maxOutputTokens: 32768,
+            thinkingConfig: { thinkingBudget: 512 },
+            responseMimeType: "application/json",
+            responseSchema: stage2Schema,
+          },
         },
-      },
-      {
-        maxRetries: 3,
-        fallbackTextModel: "gemini-3.1-flash-lite",
+        {
+          maxRetries: 2,
+          fallbackModels: ["gemini-4-hydrogen", "gemini-3.1-flash-lite"],
+        }
+      );
+
+      if (!stage2Response.text) {
+        return res.status(502).json({
+          success: false,
+          error: "Gemini (Stage 2 Seleksi Momen) tidak mengembalikan output JSON.",
+        });
       }
-    );
 
-    if (!stage2Response.text) {
-      return res.status(502).json({
-        success: false,
-        error: "Gemini (Stage 2 Seleksi Momen) tidak mengembalikan output JSON.",
-      });
+      parsedStage2 = safeJsonParse(stage2Response.text, { clips: [] });
     }
-
-    const parsedStage2 = safeParseGeminiJson(stage2Response.text, { clips: [] });
     const rawSelectedClips: any[] = Array.isArray(parsedStage2?.clips) ? parsedStage2.clips : [];
 
     // Validate selected clips: snap to transcript sentence boundaries, enforce >= 12s (or full duration if < 12s), enforce non-overlapping, protect short videos (< 60s)
@@ -3123,42 +3372,46 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       clips: normalizedClips,
     });
   } catch (err: any) {
+    const meta = extractGeminiErrorMeta(err);
     const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal memproses video dengan Gemini API.");
     console.error("[Auto-Clip API] Error:", friendly.status, friendly.message);
-    const isRestrictedYt =
-      !extractGeminiErrorMeta(err).isRateLimit &&
-      /fileUri|YouTube|private|unavailable|restricted/i.test(String(err?.message || ""));
-    const finalMsg = isRestrictedYt
-      ? `Video YouTube tidak dapat diproses langsung oleh Gemini AI (pastikan video bersifat publik, tidak dibatasi usia/wilayah, dan tautan valid). Detail: ${friendly.message}`
-      : friendly.message;
     return res.status(friendly.status).json({
       success: false,
-      error: finalMsg,
+      code: meta.isAuthError ? "NO_API_KEY" : meta.isRateLimit ? "QUOTA_EXCEEDED" : undefined,
+      error: friendly.message,
     });
   }
 });
 
 // Endpoint lama untuk analisis URL YouTube (kompatibilitas dashboard)
 app.post("/api/analyze-url", async (req, res) => {
-  const { url, targetLanguage = "id" } = req.body;
-
+  const { url, targetLanguage = "id" } = req.body || {};
 
   if (!url) {
     return res.status(400).json({ error: "YouTube URL is required" });
   }
 
-  // Extract YouTube ID helper
-  const extractVideoId = (inputUrl: string) => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const match = inputUrl.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : "dQw4w9WgXcQ";
-  };
-
-  const videoId = extractVideoId(url);
+  const videoId = extractYouTubeVideoId(String(url));
+  if (!videoId) {
+    return res.status(400).json({
+      success: false,
+      error: "Tautan YouTube tidak valid.",
+    });
+  }
+  const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
 
   try {
+    const oembedStatus = await checkYouTubeOEmbedStatus(videoId);
+    if (oembedStatus.isPrivateOrDeleted) {
+      return res.status(oembedStatus.status || 404).json({
+        success: false,
+        code: "VIDEO_PRIVATE_OR_DELETED",
+        error: "Video bersifat pribadi atau dihapus.",
+      });
+    }
+
     const ai = getGenAI();
-    
+
     if (!ai) {
       return res.status(500).json({
         success: false,
@@ -3166,43 +3419,64 @@ app.post("/api/analyze-url", async (req, res) => {
       });
     }
 
-    const prompt = `Analyze this YouTube video URL: ${url} (Video ID: ${videoId}).
+    const prompt = `Analyze this YouTube video URL: ${cleanUrl} (Video ID: ${videoId}${oembedStatus.title ? `, Title: ${oembedStatus.title}` : ""}).
 Act as an expert social media viral clip editor (like Opus Clip / CapCut).
 Generate 4 highly engaging short video clips (15-60 seconds each) suitable for TikTok, YouTube Shorts, and Instagram Reels.
-Language: ${targetLanguage === "id" ? "Indonesian" : "English"}.
-
-Return ONLY valid JSON in this exact structure:
-{
-  "videoTitle": "String - compelling title for the original video",
-  "channelName": "String - channel name",
-  "totalDuration": "String e.g. 18:42",
-  "thumbnailUrl": "https://img.youtube.com/vi/${videoId}/maxresdefault.jpg",
-  "clips": [
-    {
-      "id": "clip-1",
-      "title": "String - catchy viral clip headline",
-      "hook": "String - the opening hook line",
-      "startTime": 12,
-      "endTime": 45,
-      "duration": "00:33",
-      "viralScore": 98,
-      "scoreReason": "High emotional hook, key takeaway for tech enthusiasts",
-      "aspectRatio": "9:16",
-      "category": "High Energy",
-      "captions": [
-        { "id": "c1", "start": 0, "end": 2.5, "text": "Ini rahasia terbesar AI yang jarang orang tau!", "highlight": "rahasia terbesar" },
-        { "id": "c2", "start": 2.5, "end": 5.0, "text": "Hanya dalam 5 menit, kamu bisa ubah video panjang...", "highlight": "5 menit" },
-        { "id": "c3", "start": 5.0, "end": 8.0, "text": "...jadi 10 klip viral siap upload ke TikTok!", "highlight": "10 klip viral" }
-      ]
-    }
-  ]
-}`;
+Transcribe spoken words verbatim into \`subtitles\` (2-5 words per cue, relative timestamps starting at 0 inside each clip).
+Language: ${targetLanguage === "id" ? "Indonesian" : "English"}.`;
 
     const response = await generateContentWithRetry(ai, {
       model: "gemini-2.5-flash",
-      contents: prompt,
+      contents: [
+        { fileData: { fileUri: cleanUrl, mimeType: "video/mp4" } },
+        { text: prompt },
+      ],
       config: {
+        temperature: 0.2,
         responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            videoTitle: { type: Type.STRING },
+            channelName: { type: Type.STRING },
+            totalDuration: { type: Type.STRING },
+            thumbnailUrl: { type: Type.STRING },
+            clips: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  hookText: { type: Type.STRING },
+                  startTime: { type: Type.NUMBER },
+                  endTime: { type: Type.NUMBER },
+                  duration: { type: Type.STRING },
+                  viralScore: { type: Type.NUMBER },
+                  scoreReason: { type: Type.STRING },
+                  aspectRatio: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  subtitles: {
+                    type: Type.ARRAY,
+                    items: {
+                      type: Type.OBJECT,
+                      properties: {
+                        id: { type: Type.STRING },
+                        start: { type: Type.NUMBER },
+                        end: { type: Type.NUMBER },
+                        text: { type: Type.STRING },
+                        highlight: { type: Type.STRING },
+                      },
+                      required: ["start", "end", "text"],
+                    },
+                  },
+                },
+                required: ["title", "startTime", "endTime", "viralScore", "hookText", "subtitles"],
+              },
+            },
+          },
+          required: ["videoTitle", "clips"],
+        },
       },
     }, { fallbackTextModel: "gemini-3.1-flash-lite" });
 
@@ -3210,10 +3484,20 @@ Return ONLY valid JSON in this exact structure:
       return res.status(502).json({ success: false, error: "Gemini tidak mengembalikan JSON." });
     }
 
-    const parsed = safeParseGeminiJson(response.text);
+    const parsed = safeParseJson(response.text, { clips: [] });
     parsed.videoId = videoId;
     if (!parsed.thumbnailUrl) {
       parsed.thumbnailUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+    }
+    if (Array.isArray(parsed.clips)) {
+      parsed.clips = parsed.clips.map((c: any, idx: number) => ({
+        ...c,
+        id: c.id || `clip-${idx + 1}`,
+        hook: c.hook || c.hookText || c.title || "",
+        hookText: c.hookText || c.hook || c.title || "",
+        subtitles: Array.isArray(c.subtitles) ? c.subtitles : (Array.isArray(c.captions) ? c.captions : []),
+        captions: Array.isArray(c.captions) ? c.captions : (Array.isArray(c.subtitles) ? c.subtitles : []),
+      }));
     }
     return res.json(parsed);
   } catch (err: any) {
@@ -3325,6 +3609,7 @@ Keluarkan HANYA hasil transkrip mentah verbatim tanpa komentar pembuka/penutup.`
           mediaParts.push({
             fileData: {
               fileUri: youtubeUri,
+              mimeType: "video/mp4",
             },
           });
         }
@@ -3404,47 +3689,375 @@ Keluarkan HANYA naskah final yang sudah bersih dan siap salin tanpa kata pengant
   }
 });
 
-// Endpoint On-Demand AI Auto-Subtitles untuk Edit Manual (Gemini 2.5 Flash Structured JSON Timestamps)
-app.post("/api/generate-subtitles", async (req, res) => {
+// Helper Server-side: Unggah Buffer Video/Audio (>18MB) ke Gemini Files API (Resumable) & Tunggu Status ACTIVE
+async function uploadBufferToGeminiFiles(
+  apiKey: string,
+  buf: Buffer,
+  mimeType: string,
+  displayName: string
+): Promise<{ fileUri: string; geminiFileName: string; mimeType: string }> {
+  const safeMime = (mimeType || "video/mp4").split(";")[0].trim() || "video/mp4";
+  const startRes = await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files", {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": apiKey,
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(buf.length),
+      "X-Goog-Upload-Header-Content-Type": safeMime,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      file: {
+        display_name: String(displayName || "clipa_media").slice(0, 120),
+      },
+    }),
+  });
+
+  if (!startRes.ok) {
+    const errTxt = await startRes.text().catch(() => "");
+    throw new Error(`Gagal memulai unggahan Gemini Files (${startRes.status}): ${errTxt.slice(0, 200)}`);
+  }
+
+  const uploadUrl = startRes.headers.get("x-goog-upload-url");
+  if (!uploadUrl) {
+    throw new Error("Server Gemini Files tidak mengembalikan URL unggahan.");
+  }
+
+  const uploadRes = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      "Content-Length": String(buf.length),
+      "X-Goog-Upload-Offset": "0",
+      "X-Goog-Upload-Command": "upload, finalize",
+    },
+    body: new Uint8Array(buf),
+  });
+
+  if (!uploadRes.ok) {
+    const errTxt = await uploadRes.text().catch(() => "");
+    throw new Error(`Gagal mengunggah media ke Gemini Files (${uploadRes.status}): ${errTxt.slice(0, 200)}`);
+  }
+
+  const uploadJson: any = await uploadRes.json().catch(() => ({}));
+  let fileObj = uploadJson?.file || uploadJson;
+  const geminiFileName = String(fileObj?.name || "").trim();
+  let fileUri = String(fileObj?.uri || "").trim();
+  let state = String(fileObj?.state || "ACTIVE").toUpperCase();
+
+  if (!geminiFileName || !fileUri) {
+    throw new Error("Respons Gemini Files tidak menyertakan fileUri yang valid.");
+  }
+
+  // Tunggu hingga video selesai diproses oleh Gemini Files API (maks ~60 detik)
+  const pollStartedAt = Date.now();
+  while (state === "PROCESSING" && Date.now() - pollStartedAt < 60000) {
+    await sleepMs(1500);
+    const statusRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${geminiFileName}?key=${encodeURIComponent(apiKey)}`,
+      { method: "GET" }
+    );
+    if (statusRes.ok) {
+      const statusJson: any = await statusRes.json().catch(() => ({}));
+      fileObj = statusJson?.file || statusJson;
+      state = String(fileObj?.state || "ACTIVE").toUpperCase();
+      if (fileObj?.uri) fileUri = String(fileObj.uri);
+    } else {
+      break;
+    }
+  }
+
+  if (state === "FAILED") {
+    throw new Error("Pemrosesan file media oleh Gemini Files API gagal.");
+  }
+
+  return {
+    fileUri,
+    geminiFileName,
+    mimeType: String(fileObj?.mimeType || safeMime),
+  };
+}
+
+async function deleteGeminiUploadedFile(apiKey: string, geminiFileName: string): Promise<void> {
+  const cleanName = String(geminiFileName || "").trim();
+  if (!apiKey || !/^files\/[A-Za-z0-9._-]+$/.test(cleanName)) return;
   try {
+    await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${cleanName}?key=${encodeURIComponent(apiKey)}`,
+      { method: "DELETE" }
+    );
+  } catch {
+    // Best-effort cleanup
+  }
+}
+
+app.post(
+  "/api/gemini-files-upload",
+  express.raw({ type: "*/*", limit: "512mb" }),
+  async (req, res) => {
+    try {
+      const keys = getOrderedGeminiApiKeys();
+      if (keys.length === 0) {
+        return res.status(500).json({
+          success: false,
+          code: "NO_API_KEY",
+          error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
+        });
+      }
+      const rawBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || "");
+      if (!rawBuf || rawBuf.length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: "Body file kosong untuk diunggah ke Gemini Files API.",
+        });
+      }
+      const contentType = String(req.headers["content-type"] || "video/mp4").split(";")[0].trim() || "video/mp4";
+      const rawNameHeader = String(req.headers["x-file-name"] || "clipa_media.mp4");
+      let displayName = "clipa_media.mp4";
+      try {
+        displayName = decodeURIComponent(rawNameHeader);
+      } catch {
+        displayName = rawNameHeader;
+      }
+
+      const uploaded = await uploadBufferToGeminiFiles(keys[0], rawBuf, contentType, displayName);
+      return res.json({
+        success: true,
+        fileUri: uploaded.fileUri,
+        geminiFileName: uploaded.geminiFileName,
+        mimeType: uploaded.mimeType,
+      });
+    } catch (err: any) {
+      const meta = extractGeminiErrorMeta(err);
+      const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal mengunggah video ke Gemini Files API.");
+      return res.status(meta.isRateLimit ? 429 : friendly.status).json({
+        success: false,
+        code: meta.isAuthError ? "NO_API_KEY" : meta.isRateLimit ? "QUOTA_EXCEEDED" : undefined,
+        error: friendly.message,
+      });
+    }
+  }
+);
+
+app.post("/api/gemini-files-delete", async (req, res) => {
+  try {
+    const keys = getOrderedGeminiApiKeys();
+    const { geminiFileName } = req.body || {};
+    if (keys.length > 0 && typeof geminiFileName === "string") {
+      await deleteGeminiUploadedFile(keys[0], geminiFileName);
+    }
+    return res.json({ success: true });
+  } catch {
+    return res.json({ success: true });
+  }
+});
+
+// Endpoint On-Demand AI Auto-Subtitles untuk Edit Manual (Gemini 2.5 Flash + Files API + Jalur Cadangan MP4 & YouTube)
+app.post("/api/generate-subtitles", async (req, res) => {
+  const keys = getOrderedGeminiApiKeys();
+  let cleanupFileName = "";
+  try {
+    const body = req.body || {};
     const {
       audioBase64,
+      videoBase64,
       audioMimeType = "audio/wav",
+      videoMimeType = "video/mp4",
+      fileUri,
+      geminiFileName = "",
+      fileMimeType = "video/mp4",
       youtubeUrl,
+      videoUrl,
       videoId,
-      startSec = 0,
-      endSec = 30,
+      youtubeVideoId,
+      startSec,
+      endSec,
+      clipStartTime,
+      clipEndTime,
+      clipDuration,
+      audioOffsetSeconds = 0,
+      isCapturedClipMedia = false,
+      isRawMediaFallback = false,
       fileName = "Clip Video",
       sourceMode = "all",
       sourceLanguage = "auto",
-    } = req.body || {};
+    } = body;
+
+    if (typeof geminiFileName === "string" && /^files\/[A-Za-z0-9._-]+$/.test(geminiFileName.trim())) {
+      cleanupFileName = geminiFileName.trim();
+    }
+
+    const rawMediaB64 = typeof audioBase64 === "string" && audioBase64.trim().length > 0
+      ? audioBase64
+      : typeof videoBase64 === "string"
+      ? videoBase64
+      : "";
+    const resolvedMediaMime = (
+      typeof fileUri === "string" && fileUri.trim().startsWith("https://")
+        ? (fileMimeType || videoMimeType || "video/mp4")
+        : typeof audioBase64 === "string" && audioBase64.trim().length > 0
+        ? audioMimeType
+        : videoMimeType
+    ) || "audio/wav";
+
+    const cleanAudioB64 = typeof rawMediaB64 === "string"
+      ? (rawMediaB64.includes(",") ? rawMediaB64.split(",")[1] : rawMediaB64).trim()
+      : "";
+    const hasAudio = cleanAudioB64.length > 50;
+    const hasUploadedFileUri = typeof fileUri === "string" && /^https:\/\/generativelanguage\.googleapis\.com\//.test(fileUri.trim());
+
+    const rawYtCandidate = String(youtubeUrl || videoUrl || "");
+    const ytMatch = rawYtCandidate.match(
+      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+    );
+    const resolvedYtId = String(videoId || youtubeVideoId || (ytMatch ? ytMatch[1] : "")).trim();
+
+    if (!hasAudio && !hasUploadedFileUri && !resolvedYtId) {
+      return res.status(400).json({
+        success: false,
+        error: "Kirimkan audio/video lokal atau tautan YouTube yang valid untuk membuat subtitle otomatis.",
+      });
+    }
+
+    const sSec = Math.max(0, Number(startSec ?? clipStartTime ?? 0) || 0);
+    const eSec = Math.max(
+      sSec + 1,
+      Number(endSec ?? clipEndTime ?? (sSec + (Number(clipDuration) || 30))) || (sSec + 30)
+    );
+
+    // Helper: pecah baris panjang menjadi frasa singkat 2-4 kata utuh agar rapi sesuai template
+    const splitRawSubBlocks = (items: Array<{ start_sec: number; end_sec: number; text: string }>) => {
+      const out: Array<{ start_sec: number; end_sec: number; text: string }> = [];
+      items.forEach((item) => {
+        const cleanText = String(item.text || "").replace(/\s+/g, " ").trim();
+        if (!cleanText) return;
+        const words = cleanText.split(" ").filter(Boolean);
+        const st = Math.max(0, Number(item.start_sec) || 0);
+        const en = Math.max(st + 0.3, Number(item.end_sec) || (st + 1.5));
+        if (words.length <= 4) {
+          out.push({
+            start_sec: Math.round(st * 100) / 100,
+            end_sec: Math.round(en * 100) / 100,
+            text: cleanText,
+          });
+          return;
+        }
+        const chunks: string[][] = [];
+        let wi = 0;
+        while (wi < words.length) {
+          const rem = words.length - wi;
+          if (rem <= 4) {
+            chunks.push(words.slice(wi));
+            break;
+          }
+          const take = rem === 5 ? 3 : rem >= 6 ? 3 : Math.min(4, Math.ceil(rem / 2));
+          chunks.push(words.slice(wi, wi + take));
+          wi += take;
+        }
+        const totalDur = Math.max(0.4, en - st);
+        chunks.forEach((sliceWords, ci) => {
+          if (!sliceWords.length) return;
+          const cStart = st + (totalDur * ci) / chunks.length;
+          const cEnd = ci === chunks.length - 1 ? en : st + (totalDur * (ci + 1)) / chunks.length;
+          out.push({
+            start_sec: Math.round(cStart * 100) / 100,
+            end_sec: Math.round(Math.max(cStart + 0.25, cEnd) * 100) / 100,
+            text: sliceWords.join(" "),
+          });
+        });
+      });
+      return out;
+    };
+
+    const filterSubsToClipWindow = (items: Array<{ start_sec: number; end_sec: number; text: string }>) => {
+      if (!Array.isArray(items) || items.length === 0) return [];
+      const isFullSourceMedia = hasUploadedFileUri || Boolean(isRawMediaFallback) || resolvedMediaMime.startsWith("video/") || (!hasAudio && Boolean(resolvedYtId));
+      if (!isFullSourceMedia || isCapturedClipMedia) {
+        return items.filter((s) => String(s?.text || "").trim().length > 0);
+      }
+      const clipSpan = Math.max(1, eSec - sSec);
+      const validRaw = items
+        .map((s) => ({
+          start_sec: Number(s.start_sec) || 0,
+          end_sec: Math.max((Number(s.start_sec) || 0) + 0.25, Number(s.end_sec) || ((Number(s.start_sec) || 0) + 1.2)),
+          text: String(s.text || "").trim(),
+        }))
+        .filter((s) => s.text.length > 0);
+
+      if (validRaw.length === 0) return [];
+      const hasAnyInTarget = validRaw.some((s) => s.end_sec >= sSec - 0.25 && s.start_sec <= eSec + 0.25);
+      const maxEndVal = Math.max(...validRaw.map((s) => s.end_sec));
+
+      // Jika Gemini mengeluarkan timestamp relatif [0..durasi] saat sSec >= 3, geser ke [sSec..eSec]
+      const normalized = (!hasAnyInTarget && sSec >= 3 && maxEndVal <= clipSpan + 1.5)
+        ? validRaw.map((s) => ({ ...s, start_sec: s.start_sec + sSec, end_sec: s.end_sec + sSec }))
+        : validRaw;
+
+      return normalized
+        .filter((s) => s.end_sec >= sSec - 0.15 && s.start_sec <= eSec + 0.15)
+        .map((s) => ({
+          start_sec: Math.max(sSec, s.start_sec),
+          end_sec: Math.min(eSec, Math.max(Math.max(sSec, s.start_sec) + 0.2, s.end_sec)),
+          text: s.text,
+        }))
+        .filter((s) => s.end_sec > s.start_sec + 0.12);
+    };
+
+    const toRelativeSegments = (subs: Array<{ start_sec: number; end_sec: number; text: string }>) =>
+      subs.map((sub, idx) => {
+        const isFullVideoFallback = hasUploadedFileUri || Boolean(isRawMediaFallback);
+        const baseAnchor = isCapturedClipMedia
+          ? 0
+          : isFullVideoFallback || !hasAudio
+          ? sSec
+          : Number(audioOffsetSeconds) || 0;
+        const relStart = Math.max(0, Math.round((Number(sub.start_sec) - baseAnchor) * 100) / 100);
+        const relEnd = Math.max(relStart + 0.3, Math.round((Number(sub.end_sec) - baseAnchor) * 100) / 100);
+        return {
+          id: `sub-api-${Date.now()}-${idx}`,
+          start: relStart,
+          end: relEnd,
+          text: String(sub.text || "").trim(),
+        };
+      });
+
+    // Jalur 3A (YouTube): Cek transkrip langsung dari YouTube timedtext terlebih dahulu untuk rentang klip aktif
+    if (!hasAudio && !hasUploadedFileUri && resolvedYtId && /^[A-Za-z0-9_-]{11}$/.test(resolvedYtId)) {
+      try {
+        const ytData = await fetchYouTubeTimedTextData(resolvedYtId);
+        if (ytData && Array.isArray(ytData.segments) && ytData.segments.length > 0) {
+          const matchedSegs = ytData.segments
+            .filter((seg: any) => Number(seg.end) >= sSec - 0.35 && Number(seg.start) <= eSec + 0.35)
+            .map((seg: any) => ({
+              start_sec: Math.max(sSec, Number(seg.start) || sSec),
+              end_sec: Math.min(eSec, Math.max(Number(seg.start) + 0.3, Number(seg.end) || eSec)),
+              text: String(seg.text || "").trim(),
+            }))
+            .filter((seg: any) => seg.text.length > 0 && seg.end_sec > seg.start_sec + 0.1);
+
+          if (matchedSegs.length > 0) {
+            const subtitles = splitRawSubBlocks(matchedSegs);
+            return res.json({
+              success: true,
+              source: "youtube_timedtext",
+              subtitles,
+              segments: toRelativeSegments(subtitles),
+            });
+          }
+        }
+      } catch {
+        // Lanjut ke Jalur 3B (Gemini fileUri)
+      }
+    }
 
     const ai = getGenAI();
     if (!ai) {
       return res.status(500).json({
         success: false,
+        code: "NO_API_KEY",
         error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
       });
     }
-
-    const cleanAudioB64 = typeof audioBase64 === "string"
-      ? (audioBase64.includes(",") ? audioBase64.split(",")[1] : audioBase64).trim()
-      : "";
-    const hasAudio = cleanAudioB64.length > 50;
-    const ytMatch = String(youtubeUrl || "").match(
-      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
-    );
-    const resolvedYtId = videoId || (ytMatch ? ytMatch[1] : "");
-
-    if (!hasAudio && !resolvedYtId) {
-      return res.status(400).json({
-        success: false,
-        error: "Kirimkan audio video lokal atau tautan YouTube yang valid untuk membuat subtitle otomatis.",
-      });
-    }
-
-    const sSec = Math.max(0, Number(startSec) || 0);
-    const eSec = Math.max(sSec + 1, Number(endSec) || (sSec + 30));
 
     const sourceModeInstruction =
       sourceMode === "video"
@@ -3460,32 +4073,47 @@ app.post("/api/generate-subtitles", async (req, res) => {
         ? "Transcribe the speaker's spoken words 100% verbatim in English without summarizing."
         : "Transkripsikan ucapan pembicara secara 100% verbatim sesuai bahasa asli yang diucapkan (Indonesia, Inggris, atau campur/code-switching) tanpa meringkas atau mengarang.";
 
+    const rangeHint = isCapturedClipMedia
+      ? `Media ini sudah merupakan potongan klip berdurasi ${(eSec - sSec).toFixed(1)} detik. Berikan start_sec dan end_sec mulai dari 0.0 sampai ${(eSec - sSec).toFixed(1)} detik.`
+      : `Fokuskan transkripsi HANYA pada rentang waktu ${sSec.toFixed(1)} detik hingga ${eSec.toFixed(1)} detik, dan berikan start_sec serta end_sec akurat pada rentang ${sSec.toFixed(1)} sampai ${eSec.toFixed(1)} detik tanpa tumpang tindih.`;
+
+    const mediaKindNote = resolvedMediaMime.startsWith("video/")
+      ? `Ekstrak dan dengarkan langsung trek suara/dialog dari file video "${fileName || "Video"}".`
+      : `Dengarkan audio dari "${fileName || "Video"}".`;
+
     const prompt = `Anda adalah pembuat subtitle verbatim presisi tinggi untuk video pendek (TikTok/Reels/Shorts).
-Dengarkan audio dari "${fileName || "Video"}" khususnya pada rentang waktu ${sSec.toFixed(1)} detik hingga ${eSec.toFixed(1)} detik.
+${mediaKindNote}
+${rangeHint}
 ${sourceModeInstruction}
 Tugas Anda:
 1. ${languageInstruction}
-2. Pecah menjadi blok subtitle pendek yang enak dibaca (2 hingga 5 kata utuh per blok).
-3. Berikan start_sec dan end_sec akurat dalam detik absolut pada audio asli (rentang ${sSec.toFixed(1)} sampai ${eSec.toFixed(1)}, tanpa tumpang tindih).
+2. Pecah menjadi frasa subtitle singkat yang enak dibaca (2 hingga 4 kata utuh per blok).
+3. Pastikan setiap timestamp start_sec dan end_sec sinkron dengan ucapan asli tanpa tumpang tindih.
 4. Hindari pengulangan kata/gagap yang tidak perlu dan jangan memotong kata di tengah.`;
 
     const mediaParts: any[] = [];
     if (hasAudio) {
       mediaParts.push({
         inlineData: {
-          mimeType: audioMimeType || "audio/wav",
+          mimeType: resolvedMediaMime,
           data: cleanAudioB64,
+        },
+      });
+    } else if (hasUploadedFileUri) {
+      mediaParts.push({
+        fileData: {
+          fileUri: String(fileUri).trim(),
+          mimeType: resolvedMediaMime,
         },
       });
     } else if (resolvedYtId && /^[A-Za-z0-9_-]{11}$/.test(resolvedYtId)) {
       const youtubeUri = `https://www.youtube.com/watch?v=${resolvedYtId}`;
-      if (youtubeUri.trim().length > 0) {
-        mediaParts.push({
-          fileData: {
-            fileUri: youtubeUri,
-          },
-        });
-      }
+      mediaParts.push({
+        fileData: {
+          fileUri: youtubeUri,
+          mimeType: "video/mp4",
+        },
+      });
     }
 
     const resp = await generateContentWithRetry(ai, {
@@ -3516,11 +4144,14 @@ Tugas Anda:
     }, { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] });
 
     const parsed = safeParseGeminiJson(resp.text, { subtitles: [] });
-    const subtitles = Array.isArray(parsed?.subtitles) ? parsed.subtitles : [];
+    const rawSubs = Array.isArray(parsed?.subtitles) ? parsed.subtitles : [];
+    const filteredSubs = filterSubsToClipWindow(rawSubs);
+    const subtitles = splitRawSubBlocks(filteredSubs);
 
     return res.json({
       success: true,
       subtitles,
+      segments: toRelativeSegments(subtitles),
     });
   } catch (err: any) {
     const meta = extractGeminiErrorMeta(err);
@@ -3531,8 +4162,13 @@ Tugas Anda:
     console.error("[Generate Subtitles API] Error:", friendly.status, cleanError);
     return res.status(meta.isRateLimit ? 429 : friendly.status).json({
       success: false,
+      code: meta.isAuthError ? "NO_API_KEY" : meta.isRateLimit ? "QUOTA_EXCEEDED" : undefined,
       error: cleanError,
     });
+  } finally {
+    if (cleanupFileName && keys.length > 0) {
+      await deleteGeminiUploadedFile(keys[0], cleanupFileName);
+    }
   }
 });
 
@@ -4462,6 +5098,7 @@ app.post("/api/locate-quote-trim", async (req, res) => {
       mediaParts.push({
         fileData: {
           fileUri: `https://www.youtube.com/watch?v=${resolvedYtId}`,
+          mimeType: "video/mp4",
         },
       });
     }

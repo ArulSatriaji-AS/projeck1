@@ -1,9 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 function getOrderedGeminiApiKeys() {
   return Array.from(
     new Set(
-      [process.env.GEMINI_API, process.env.GEMINI_API_KEY]
+      [process.env.GEMINI_API_KEY, process.env.GEMINI_API]
         .filter((v) => typeof v === "string" && v.trim() && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(v.trim()))
         .map((v) => v.trim())
     )
@@ -112,6 +113,7 @@ export default async function handler(req, res) {
       mediaParts.push({
         fileData: {
           fileUri: `https://www.youtube.com/watch?v=${resolvedYtId}`,
+          mimeType: "video/mp4",
         },
       });
     }
@@ -167,7 +169,7 @@ Aturan ketat:
             lastErr = e;
             const st = Number(e?.status || e?.code || 0);
             const msg = String(e?.message || e || "");
-            const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+            const isAuth = st === 401 || st === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(msg);
             const isRate = st === 429 || st === 503 || /429|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate/i.test(msg);
             const isNotFound = st === 404 || /NOT_FOUND|is not found/i.test(msg);
             if (isAuth) break;
@@ -184,8 +186,7 @@ Aturan ketat:
     }
     if (!resp && lastErr) throw lastErr;
 
-    const rawJson = (resp.text || "{}").trim();
-    const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
+    const parsed = safeJsonParse(resp.text, {});
 
     const offset = Math.max(0, Number(audioOffsetSeconds) || 0);
     const rawSegs = Array.isArray(parsed?.segments)
@@ -277,10 +278,13 @@ Aturan ketat:
     const rawMsg = String(err?.message || err || "");
     const status = Number(err?.status || err?.code || 0);
     const isQuota = status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(rawMsg);
-    return res.status(isQuota ? 429 : 500).json({
+    const isAuth = status === 401 || status === 403 || /UNAUTHENTICATED|PERMISSION_DENIED|ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_INVALID|API key/i.test(rawMsg);
+    return res.status(isAuth ? (status === 401 ? 401 : 403) : isQuota ? 429 : 500).json({
       success: false,
-      code: isQuota ? "QUOTA_EXCEEDED" : undefined,
-      error: isQuota
+      code: isAuth ? "NO_API_KEY" : isQuota ? "QUOTA_EXCEEDED" : undefined,
+      error: isAuth
+        ? "API Key Gemini belum diisi di Settings > Secrets atau tidak valid."
+        : isQuota
         ? "Kuota API Gemini habis sementara (429). Tunggu beberapa detik lalu coba lagi."
         : rawMsg || "Gagal memindai audio untuk mencocokkan kutipan.",
     });

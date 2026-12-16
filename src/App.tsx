@@ -254,23 +254,33 @@ export function App() {
     };
   };
 
-  const handleProcessAutoClip = async () => {
-    if (!uploadedFile && !videoUrl.trim()) {
-      showToast('Tempel link YouTube atau unggah file MP4 terlebih dahulu.');
+  const runAutoClipJob = async (opts?: { retryProject?: ProjectItem }) => {
+    const retryProj = opts?.retryProject;
+    const targetUrl = retryProj
+      ? (retryProj.sourceType === 'youtube' ? retryProj.sourceUrl : '')
+      : videoUrl.trim();
+    const targetFile = retryProj ? null : uploadedFile;
+
+    if (!targetFile && !targetUrl) {
+      showToast(
+        retryProj
+          ? 'File MP4 lokal sudah tidak tersedia, silakan unggah ulang.'
+          : 'Tempel link YouTube atau unggah file MP4 terlebih dahulu.'
+      );
       return;
     }
 
     setIsProcessing(true);
-    setProcessingLabel(uploadedFile ? uploadedFile.name : videoUrl.trim());
+    setProcessingLabel(targetFile ? targetFile.name : targetUrl);
 
     try {
-      const ytId = !uploadedFile ? extractYouTubeVideoId(videoUrl.trim()) : null;
-      const sourceObjUrl = uploadedFile ? localObjectUrl || URL.createObjectURL(uploadedFile) : '';
+      const ytId = !targetFile ? extractYouTubeVideoId(targetUrl) : null;
+      const sourceObjUrl = targetFile ? localObjectUrl || URL.createObjectURL(targetFile) : '';
 
       let audioPayload: { audioBase64?: string; audioMimeType?: string } = {};
-      if (uploadedFile) {
+      if (targetFile) {
         try {
-          const extracted = await extractLocalAudioWavBase64(uploadedFile);
+          const extracted = await extractLocalAudioWavBase64(targetFile);
           if (extracted.hasAudioTrack && extracted.audioBase64) {
             audioPayload = {
               audioBase64: extracted.audioBase64,
@@ -283,10 +293,18 @@ export function App() {
       }
 
       let ytResolved: Awaited<ReturnType<typeof resolveYouTubeTranscriptSmart>> | null = null;
-      if (!uploadedFile && ytId) {
+      if (!targetFile && ytId) {
         try {
-          ytResolved = await resolveYouTubeTranscriptSmart(videoUrl.trim());
-        } catch {
+          ytResolved = await resolveYouTubeTranscriptSmart(targetUrl, { skipGeminiFallback: true });
+        } catch (ytErr: any) {
+          if (
+            ytErr?.code === 'VIDEO_PRIVATE_OR_DELETED' ||
+            ytErr?.code === 'NO_API_KEY' ||
+            ytErr?.code === 'QUOTA_EXCEEDED' ||
+            /Video bersifat pribadi atau dihapus|Link YouTube tidak valid/i.test(String(ytErr?.message || ''))
+          ) {
+            throw ytErr;
+          }
           ytResolved = null;
         }
       }
@@ -295,16 +313,16 @@ export function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          url: uploadedFile ? undefined : videoUrl.trim(),
-          videoUrl: uploadedFile ? undefined : ytResolved?.cleanUrl || videoUrl.trim(),
+          url: targetFile ? undefined : targetUrl,
+          videoUrl: targetFile ? undefined : ytResolved?.cleanUrl || targetUrl,
           videoId: ytResolved?.videoId || ytId || undefined,
           videoTitle: ytResolved?.title || undefined,
           videoDuration: ytResolved?.durationSeconds || undefined,
           transcriptSegments: ytResolved?.segments || undefined,
           transcriptSource: ytResolved?.source || undefined,
-          fileName: uploadedFile?.name,
-          aspectRatio: recipe.layout,
-          framingLayout: recipe.framingLayout || 'full-bleed',
+          fileName: targetFile?.name,
+          aspectRatio: retryProj?.aspectRatio || recipe.layout,
+          framingLayout: retryProj?.framingLayout || recipe.framingLayout || 'full-bleed',
           autoHook: recipe.autoHook,
           subtitleTemplate: recipe.subtitleTemplateName,
           customInstructions: recipe.customInstructions,
@@ -426,60 +444,87 @@ export function App() {
         };
       };
 
-      let parsedData: VideoData | null = null;
-      if (res.ok) {
-        const json = await res.json();
-        if (json && Array.isArray(json.clips) && json.clips.length > 0) {
-          parsedData = {
-            videoId: json.videoId || ytId || `local-${Date.now()}`,
-            videoTitle: json.videoTitle || ytResolved?.title || uploadedFile?.name || 'Hasil Auto-Clip',
-            channelName: json.channelName || 'ClipA Studio',
-            totalDuration: json.totalDuration || '01:00',
-            thumbnailUrl: json.thumbnailUrl || CLIP_THUMBNAILS[0],
-            clips: json.clips.map((c: any, idx: number) => normalizeReturnedClip(c, idx)),
-          };
-        }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(String(json?.error || `Gagal memproses video (HTTP ${res.status})`));
       }
 
-      if (!parsedData) {
-        const fallback = SAMPLE_VIDEOS['podcast-ai'];
+      let parsedData: VideoData | null = null;
+      if (json && Array.isArray(json.clips) && json.clips.length > 0) {
         parsedData = {
-          ...fallback,
-          videoId: ytId || fallback.videoId,
-          videoTitle: uploadedFile ? uploadedFile.name : fallback.videoTitle,
-          clips: fallback.clips.map((c) => ({
-            ...c,
-            aspectRatio: recipe.layout,
-            videoSrc: sourceObjUrl || c.videoSrc,
-            mp4Url: sourceObjUrl || c.mp4Url,
-            youtubeVideoId: ytId || undefined,
-            sourceMode: uploadedFile ? 'local' : 'youtube',
-          })),
+          videoId: json.videoId || ytId || `local-${Date.now()}`,
+          videoTitle: json.videoTitle || ytResolved?.title || targetFile?.name || 'Hasil Auto-Clip',
+          channelName: json.channelName || 'ClipA Studio',
+          totalDuration: json.totalDuration || '01:00',
+          thumbnailUrl: json.thumbnailUrl || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : CLIP_THUMBNAILS[0]),
+          clips: json.clips.map((c: any, idx: number) => normalizeReturnedClip(c, idx)),
         };
       }
 
+      if (!parsedData) {
+        throw new Error('Gemini API tidak mengembalikan segmen klip.');
+      }
+
       const newProj: ProjectItem = {
-        id: `proj-${Date.now()}`,
+        id: retryProj ? retryProj.id : `proj-${Date.now()}`,
         title: parsedData.videoTitle,
-        sourceUrl: uploadedFile ? uploadedFile.name : videoUrl.trim(),
-        sourceType: uploadedFile ? 'local' : 'youtube',
+        sourceUrl: targetFile ? targetFile.name : targetUrl,
+        sourceType: targetFile ? 'local' : 'youtube',
         createdAt: new Date().toLocaleDateString('id-ID'),
-        aspectRatio: recipe.layout,
-        framingLayout: recipe.framingLayout || 'full-bleed',
+        aspectRatio: retryProj?.aspectRatio || recipe.layout,
+        framingLayout: retryProj?.framingLayout || recipe.framingLayout || 'full-bleed',
         clipsCount: parsedData.clips.length,
         topScore: Math.max(...parsedData.clips.map((c) => c.viralScore || 85)),
         thumbnailUrl: parsedData.thumbnailUrl || CLIP_THUMBNAILS[0],
+        status: 'done',
+        errorMessage: undefined,
         videoData: parsedData,
       };
-      setProjects((prev) => [newProj, ...prev]);
+      setProjects((prev) =>
+        retryProj
+          ? prev.map((p) => (p.id === retryProj.id ? newProj : p))
+          : [newProj, ...prev]
+      );
       setActiveVideoData(parsedData);
       setViewMode('results');
-    } catch {
-      showToast('Gagal memproses video. Periksa koneksi atau coba ulangi.');
+    } catch (err: any) {
+      const errMsg = String(err?.message || 'Gagal memproses video. Periksa koneksi atau coba ulangi.');
+      const fallbackYtId = extractYouTubeVideoId(targetUrl);
+      const failedProj: ProjectItem = {
+        id: retryProj ? retryProj.id : `proj-${Date.now()}`,
+        title: retryProj?.title || (targetFile ? targetFile.name : fallbackYtId ? `Video YouTube (${fallbackYtId})` : 'Proyek Video'),
+        sourceUrl: targetFile ? targetFile.name : targetUrl,
+        sourceType: targetFile ? 'local' : 'youtube',
+        createdAt: new Date().toLocaleDateString('id-ID'),
+        aspectRatio: retryProj?.aspectRatio || recipe.layout,
+        framingLayout: retryProj?.framingLayout || recipe.framingLayout || 'full-bleed',
+        clipsCount: 0,
+        topScore: 0,
+        thumbnailUrl: retryProj?.thumbnailUrl || (fallbackYtId ? `https://i.ytimg.com/vi/${fallbackYtId}/hqdefault.jpg` : CLIP_THUMBNAILS[0]),
+        status: 'error',
+        errorMessage: errMsg,
+        videoData: {
+          videoId: fallbackYtId || 'failed',
+          videoTitle: retryProj?.title || 'Gagal Memproses',
+          channelName: 'ClipA Studio',
+          totalDuration: '00:00',
+          thumbnailUrl: fallbackYtId ? `https://i.ytimg.com/vi/${fallbackYtId}/hqdefault.jpg` : CLIP_THUMBNAILS[0],
+          clips: [],
+        },
+      };
+      setProjects((prev) =>
+        retryProj
+          ? prev.map((p) => (p.id === retryProj.id ? failedProj : p))
+          : [failedProj, ...prev]
+      );
+      showToast(errMsg);
     } finally {
       setIsProcessing(false);
     }
   };
+
+  const handleProcessAutoClip = () => runAutoClipJob();
+  const handleRetryProject = (project: ProjectItem) => runAutoClipJob({ retryProject: project });
 
   const handleApplyAiEditActions = async (actions: VideoAiEditActions): Promise<string[]> => {
     if (!selectedClip) return [];
@@ -749,8 +794,8 @@ export function App() {
               </div>
             </header>
 
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
-              <div className="lg:col-span-5 min-h-[420px]">
+            <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-3 min-h-0">
+              <div className="flex-1 lg:col-span-5 min-h-[42vh] flex flex-col">
                 <VideoPlayerVertical
                   clip={selectedClip}
                   videoId={selectedClip.youtubeVideoId || ''}
@@ -784,7 +829,7 @@ export function App() {
                 />
               </div>
 
-              <div className="lg:col-span-7 min-h-[300px]">
+              <div className="lg:col-span-7 shrink-0 lg:min-h-[300px]">
                 <TimelineEditor
                   clip={selectedClip}
                   currentTime={currentTime}
@@ -801,6 +846,41 @@ export function App() {
                   onTogglePlay={() => togglePlayRef.current?.()}
                   instantFrameThumb={instantVideoThumb}
                   sourceDurationSeconds={editorSourceDuration}
+                  onQuickAddTrack={(kind) => {
+                    if (kind === 'audio' && selectedClip) {
+                      const existingAudio = selectedClip.audioTracks || [];
+                      if (existingAudio.length === 0) {
+                        const dur = Math.max(1, (selectedClip.endTime || 30) - (selectedClip.startTime || 0));
+                        handleUpdateClipTransform({
+                          audioTracks: [
+                            {
+                              id: `aud-${Date.now()}`,
+                              name: 'Audio Klip',
+                              start: 0,
+                              end: dur,
+                            },
+                          ],
+                        });
+                      }
+                    } else if (kind === 'overlay' && selectedClip) {
+                      const existingMg = selectedClip.motionGraphics || [];
+                      if (existingMg.length === 0) {
+                        handleUpdateClipTransform({
+                          motionGraphics: [
+                            {
+                              id: `mg-${Date.now()}`,
+                              type: 'lower-third',
+                              title: selectedClip.title || 'Judul Overlay',
+                              subtitle: 'Klip Baru',
+                              accentColor: '#2563EB',
+                              startTime: Math.max(0, Math.round(currentTime * 10) / 10),
+                              duration: 3,
+                            },
+                          ],
+                        });
+                      }
+                    }
+                  }}
                   onScrubSourceTime={(sourceSec) => {
                     const vid = playerVideoRef.current;
                     if (!vid || vid.readyState < 1) return;
@@ -849,9 +929,11 @@ export function App() {
           <MyProjectsView
             projects={projects}
             onOpenProject={(proj) => {
+              if (proj.status === 'error') return;
               setActiveVideoData(proj.videoData);
               setViewMode('results');
             }}
+            onRetryProject={handleRetryProject}
             onDeleteProject={(id) =>
               setProjects((prev) => prev.filter((p) => p.id !== id))
             }
