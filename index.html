@@ -2211,6 +2211,84 @@
       transition: transform 0.08s ease-out, opacity 0.08s ease-out;
     }
 
+    .rt-tpl-quote-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .rt-tpl-quote-top-label {
+      display: block;
+      margin-bottom: 0.95em;
+      padding: 0 0.35em;
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.78em;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      text-align: center;
+      -webkit-text-stroke: 2.5px #0A192F;
+      paint-order: stroke fill;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .rt-tpl-quote-card {
+      position: relative;
+      width: 100%;
+      background: #FFFFFF;
+      color: #0A192F;
+      border-radius: 1rem;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 10px 25px -5px rgba(10, 25, 47, 0.28), 0 4px 10px -2px rgba(10, 25, 47, 0.16);
+      padding: 1.05em 0.95em 0.78em;
+      text-align: center;
+      overflow: visible;
+    }
+
+    .rt-tpl-quote-badge {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translate(-50%, -50%);
+      width: 1.85em;
+      height: 1.85em;
+      border-radius: 999px;
+      background: #000000;
+      border: 2px solid #FFFFFF;
+      color: #FFFFFF;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1em;
+      font-weight: 900;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0.48em;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.36);
+      pointer-events: none;
+    }
+
+    .rt-tpl-quote-text {
+      display: block;
+      color: #000000;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      line-height: 1.28;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .rt-tpl-quote-hl {
+      color: #000000;
+    }
+
     .rt-tpl-quote-icon {
       display: block;
       font-family: 'Playfair Display', Georgia, serif;
@@ -4461,16 +4539,15 @@
       pointer-events: none;
     }
 
-    /* Interactive Video Selection Frame (No Blue Border Line) */
+    /* Interactive Video Selection Frame with 4 Corner Resize Handles */
     .editor-video-bbox {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      border: none !important;
-      box-shadow: none !important;
-      outline: none !important;
-      background: transparent !important;
+      border: 1.5px solid rgba(59, 130, 246, 0.92);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.42);
+      background: transparent;
       pointer-events: none;
       z-index: 6;
       display: none;
@@ -4480,24 +4557,21 @@
       display: block;
     }
 
-    #editorVideoBBox,
     #editorVideoBBox.active {
-      border: none !important;
-      box-shadow: none !important;
-      outline: none !important;
+      border: 1.5px solid rgba(59, 130, 246, 0.92) !important;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.42) !important;
       background: transparent !important;
     }
 
-    #editorVideoBBox .editor-video-resize-handle,
-    #editorVideoBBox .editor-video-zoom-chip {
-      display: none !important;
+    #editorVideoBBox .editor-video-resize-handle {
+      display: flex !important;
     }
 
     .editor-video-resize-handle {
       position: absolute;
-      width: 13px;
-      height: 13px;
-      border-radius: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
       background-color: #FFFFFF;
       border: 2px solid #2563EB;
       box-shadow: 0 2px 6px rgba(10, 25, 47, 0.45);
@@ -4505,7 +4579,16 @@
       padding: 0;
       z-index: 7;
       touch-action: none;
+      align-items: center;
+      justify-content: center;
       transform: translate(-50%, -50%) scale(var(--inv-scale, 1));
+    }
+
+    .editor-video-resize-handle::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      background: transparent;
     }
 
     .editor-video-resize-handle.nw { left: 0%; top: 0%; cursor: nwse-resize; }
@@ -4522,17 +4605,18 @@
       position: absolute;
       bottom: 6px;
       right: 6px;
-      background: rgba(10, 25, 47, 0.78);
+      background: rgba(10, 25, 47, 0.85);
       color: #FFFFFF;
       font-size: 0.62rem;
       font-weight: 700;
       font-family: "JetBrains Mono", monospace;
       padding: 2px 6px;
       border-radius: 6px;
-      border: 1px solid rgba(59, 130, 246, 0.55);
+      border: 1px solid rgba(59, 130, 246, 0.62);
       pointer-events: none;
       transform-origin: bottom right;
       transform: scale(var(--inv-scale, 1));
+      align-items: center;
     }
 
     .editor-center-guide-v,
@@ -4865,13 +4949,16 @@
       width: 100%;
       height: 100%;
       gap: 0;
+      overflow: hidden;
       pointer-events: none;
       opacity: 1;
     }
 
     .timeline-filmstrip-img {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 0 0 48px;
+      width: 48px;
+      min-width: 48px;
+      max-width: 48px;
       height: 100%;
       display: block;
       object-fit: cover;
@@ -8218,12 +8305,16 @@
                       <div class="col">
                         <div class="card bg-white border rounded-3 p-1 h-100 auto-hook-tpl-card selected" data-hook-tpl="quote_white" onclick="selectAutoHookTemplate('quote_white')">
                           <div class="auto-hook-mini-stage">
-                            <div class="kl-tpl-quote" style="background:#FFFFFF;color:#0F172A;padding:2px 8px;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-size:0.58rem;font-weight:800;line-height:1.1;text-align:center;">
-                              <span style="display:block;font-family:'Playfair Display',serif;font-size:0.85rem;line-height:0.65;">“</span>Kutipan Putih
+                            <div class="kl-tpl-quote" style="width:90%;display:flex;flex-direction:column;align-items:center;">
+                              <span style="color:#FFFFFF;font-size:0.42rem;font-weight:900;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:5px;-webkit-text-stroke:1.2px #0A192F;paint-order:stroke fill;">SEBELUMNYA</span>
+                              <div style="position:relative;width:100%;background:#FFFFFF;color:#000000;padding:7px 6px 4px;border-radius:8px;font-family:'Plus Jakarta Sans',sans-serif;font-size:0.48rem;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 4px 10px rgba(10,25,47,0.25);">
+                                <span style="position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:999px;background:#000000;border:1.5px solid #FFFFFF;color:#FFFFFF;font-family:'Playfair Display',serif;font-size:0.75rem;line-height:1;display:flex;align-items:center;justify-content:center;padding-top:4px;">”</span>
+                                Momen paling gila
+                              </div>
                             </div>
                           </div>
                           <div class="d-flex justify-content-between align-items-center mt-1 px-1">
-                            <span class="fw-bold text-navy text-truncate" style="font-size: 0.64rem;">Kutipan Putih</span>
+                            <span class="fw-bold text-navy text-truncate" style="font-size: 0.64rem;">Kutip Putih</span>
                             <span class="badge bg-primary text-white hook-tpl-selected-badge" style="font-size: 0.55rem;">Dipilih</span>
                           </div>
                         </div>
@@ -9595,7 +9686,6 @@
                             <button type="button" class="editor-video-resize-handle ne" data-resize-corner="ne" title="Tarik sudut untuk ubah ukuran video"></button>
                             <button type="button" class="editor-video-resize-handle sw" data-resize-corner="sw" title="Tarik sudut untuk ubah ukuran video"></button>
                             <button type="button" class="editor-video-resize-handle se" data-resize-corner="se" title="Tarik sudut untuk ubah ukuran video"></button>
-                            <span id="editorVideoZoomChip" class="editor-video-zoom-chip">100%</span>
                           </div>
                         </div>
                       </div>
@@ -9606,28 +9696,6 @@
                       <!-- Snap Alignment Guides -->
                       <div id="editorCenterGuideV" class="editor-center-guide-v"><span class="editor-snap-badge">Tengah Horizontal</span></div>
                       <div id="editorCenterGuideH" class="editor-center-guide-h"><span class="editor-snap-badge">Tengah Vertikal</span></div>
-                    </div>
-
-                    <!-- Interactive 3x3 Rule-of-Thirds Crop Frame Overlay (Snapped strictly to Source Video Rect) -->
-                    <div id="editorCropGridOverlay" class="editor-crop-grid-overlay d-none">
-                      <div id="editorCropEditSurface" class="editor-crop-edit-surface">
-                        <div id="editorCropDimTop" class="editor-crop-dim-mask"></div>
-                        <div id="editorCropDimBottom" class="editor-crop-dim-mask"></div>
-                        <div id="editorCropDimLeft" class="editor-crop-dim-mask"></div>
-                        <div id="editorCropDimRight" class="editor-crop-dim-mask"></div>
-                        <div id="editorCropBox" class="editor-crop-box" data-crop-handle="move">
-                          <div class="editor-crop-thirds-v"></div>
-                          <div class="editor-crop-thirds-h"></div>
-                          <div class="editor-crop-handle corner nw" data-crop-handle="nw"></div>
-                          <div class="editor-crop-handle corner ne" data-crop-handle="ne"></div>
-                          <div class="editor-crop-handle corner sw" data-crop-handle="sw"></div>
-                          <div class="editor-crop-handle corner se" data-crop-handle="se"></div>
-                          <div class="editor-crop-handle edge n" data-crop-handle="n"></div>
-                          <div class="editor-crop-handle edge s" data-crop-handle="s"></div>
-                          <div class="editor-crop-handle edge w" data-crop-handle="w"></div>
-                          <div class="editor-crop-handle edge e" data-crop-handle="e"></div>
-                        </div>
-                      </div>
                     </div>
 
                     <!-- Multi-Layer Teks Overlays (Freely Draggable 0-100% X/Y + Corner Resize) -->
@@ -9996,96 +10064,28 @@
                     </div>
                   </div>
 
-                  <!-- Sub-Pane A: Pangkas (Crop) Klip Video Secara Spesifik (CropRect Ratio Grid + Zoom/Geser/Rotasi/Flip) -->
+                  <!-- Sub-Pane A: Pangkas (Crop) menuju halaman penuh khusus Pangkas + Transformasi Video -->
                   <div id="editorEditSubCrop" class="row g-2">
                     <div class="col-12 col-xl-7">
                       <div class="capcut-drawer-surface h-100 d-flex flex-column justify-content-between">
                         <div>
-                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                             <span class="small fw-bold text-navy">
-                              <i class="bi bi-crop text-primary me-1"></i>Rasio Potong Video
+                              <i class="bi bi-crop text-primary me-1"></i>Pangkas (Crop) Video
                               <span id="propCropRectReadout" class="badge bg-primary bg-opacity-10 text-primary font-mono-tabular ms-1" style="font-size: 0.64rem;">100% × 100%</span>
                             </span>
-                            <div class="d-flex align-items-center gap-1">
-                              <button type="button" class="btn btn-sm btn-primary fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="openFullScreenPangkasModal()" title="Buka layar khusus pangkas video">
-                                <i class="bi bi-crop me-1"></i>Layar Pangkas
-                              </button>
-                              <button type="button" class="btn btn-sm btn-capcut-ghost text-danger fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="resetClipCropOnly()" title="Reset area pangkas video">
-                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pangkas
-                              </button>
-                              <button type="button" class="btn btn-sm btn-capcut-cyan fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="confirmEditorPangkasCrop()" title="Terapkan &amp; Tutup Pangkas">
-                                <i class="bi bi-check-lg me-1"></i>Selesai
-                              </button>
-                            </div>
+                            <button type="button" class="btn btn-sm btn-capcut-ghost text-danger fw-bold py-0 px-2" style="height: 26px; font-size: 0.66rem;" onclick="resetClipCropOnly()" title="Reset area pangkas video">
+                              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pangkas
+                            </button>
                           </div>
 
-                          <div class="row row-cols-4 row-cols-sm-6 g-1 mb-2" id="editorCropPresetGrid">
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100 active" data-crop-preset="free" onclick="selectEditorCropBoxPreset('free')" title="Pangkas Bebas">
-                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
-                                <span>Bebas</span>
-                              </button>
+                          <div class="rounded-3 p-3 mb-2 d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2" style="background: linear-gradient(135deg, rgba(10, 25, 47, 0.06), rgba(37, 99, 235, 0.08)); border: 1px solid rgba(37, 99, 235, 0.18);">
+                            <div class="small text-secondary" style="font-size: 0.72rem; line-height: 1.4;">
+                              Atur area potong, rasio aspek, dan rotasi video di halaman penuh khusus <strong class="text-navy">Pangkas</strong>. Setelah selesai, ubah ukuran (25%–300%) dan geser video bebas langsung di layar pratinjau.
                             </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="asli" onclick="selectEditorCropBoxPreset('asli')" title="Ukuran Video Asli (100%)">
-                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
-                                <span>Asli</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="9:16" onclick="selectEditorCropBoxPreset('9:16')" title="Potong Klip 9:16">
-                                <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
-                                <span>9:16</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="16:9" onclick="selectEditorCropBoxPreset('16:9')" title="Potong Klip 16:9">
-                                <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
-                                <span>16:9</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="1:1" onclick="selectEditorCropBoxPreset('1:1')" title="Potong Klip 1:1">
-                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
-                                <span>1:1</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="4:3" onclick="selectEditorCropBoxPreset('4:3')" title="Potong Klip 4:3">
-                                <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
-                                <span>4:3</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="3:4" onclick="selectEditorCropBoxPreset('3:4')" title="Potong Klip 3:4">
-                                <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
-                                <span>3:4</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="5:8" onclick="selectEditorCropBoxPreset('5:8')" title="Potong Klip 5:8">
-                                <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
-                                <span>5:8</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="2:1" onclick="selectEditorCropBoxPreset('2:1')" title="Potong Klip 2:1">
-                                <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
-                                <span>2:1</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="2.35:1" onclick="selectEditorCropBoxPreset('2.35:1')" title="Potong Klip 2.35:1">
-                                <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
-                                <span>2.35:1</span>
-                              </button>
-                            </div>
-                            <div class="col">
-                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="1.85:1" onclick="selectEditorCropBoxPreset('1.85:1')" title="Potong Klip 1.85:1">
-                                <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
-                                <span>1.85:1</span>
-                              </button>
-                            </div>
+                            <button type="button" class="btn btn-sm btn-primary fw-bold px-3 py-2 flex-shrink-0" style="font-size: 0.74rem; border-radius: 0.65rem;" onclick="openFullScreenPangkasModal()">
+                              <i class="bi bi-crop me-1"></i>Buka Pangkas
+                            </button>
                           </div>
 
                           <div class="d-flex gap-1 mb-1">
@@ -10105,7 +10105,7 @@
                               <i class="bi bi-arrows-fullscreen me-1"></i>Isi Penuh
                             </button>
                           </div>
-                          <input type="range" id="propVideoZoom" class="form-range mb-1" min="20" max="300" step="1" value="100" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Skala Video 20 hingga 300 persen" />
+                          <input type="range" id="propVideoZoom" class="form-range mb-1" min="25" max="300" step="1" value="100" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Skala Video 25 hingga 300 persen" />
 
                           <div class="row g-2 mb-1">
                             <div class="col-6">
@@ -10135,14 +10135,6 @@
                           <button type="button" id="btnVideoFlipX" class="btn btn-sm btn-capcut-ghost flex-grow-1 fw-bold py-1" style="font-size: 0.68rem;" onclick="toggleEditorVideoFlipX()">
                             <i class="bi bi-symmetry-vertical me-1"></i>Flip H
                           </button>
-                          <div class="d-flex align-items-center gap-1 px-2 py-1 rounded-2 neu-well">
-                            <span class="small fw-semibold text-navy" style="font-size: 0.68rem;">
-                              <i class="bi bi-grid-3x3 text-primary me-1"></i>Grid
-                            </span>
-                            <label class="form-check form-switch m-0" style="cursor: pointer;">
-                              <input class="form-check-input m-0" type="checkbox" id="propCropGridToggle" checked onchange="toggleEditorCropGrid(this.checked)" aria-label="Grid 3x3" />
-                            </label>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -10562,11 +10554,14 @@
 
                     <div class="row g-2 align-items-end">
                       <div class="col-12 col-xl-6">
-                        <label for="propHookTextInput" class="form-label mb-1">Teks Overlay Aktif</label>
-                        <textarea id="propHookTextInput" rows="2" class="form-control form-control-sm fw-bold" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" placeholder="Ketik teks overlay..."></textarea>
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                          <label for="propHookTextInput" class="form-label mb-0">Teks Overlay Aktif</label>
+                          <span id="propHookSelectionBadge" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-none text-truncate" style="font-size: 0.58rem; max-width: 185px;" title="Warna/font di tab Gaya & Font hanya diterapkan ke kata yang diblok"></span>
+                        </div>
+                        <textarea id="propHookTextInput" rows="2" class="form-control form-control-sm fw-bold" onselect="saveHookTextSelection()" onmouseup="saveHookTextSelection()" onkeyup="saveHookTextSelection()" ontouchend="saveHookTextSelection()" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" placeholder="Ketik teks overlay... (blok sebagian kata lalu pilih warna/font)"></textarea>
                         <div id="propHookSubLabelRow" class="mt-1 d-none">
-                          <label for="propHookSubLabelInput" class="form-label mb-1" style="font-size: 0.64rem;">Label Atas / Badge</label>
-                          <input type="text" id="propHookSubLabelInput" class="form-control form-control-sm fw-semibold" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" placeholder="Contoh: INFORMATION, Presenter, Judul..." />
+                          <label for="propHookSubLabelInput" class="form-label mb-1" style="font-size: 0.64rem;">Label Atas / Badge (Opsional)</label>
+                          <input type="text" id="propHookSubLabelInput" class="form-control form-control-sm fw-semibold" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" placeholder="Contoh: SEBELUMNYA (kosongkan jika tidak perlu)" />
                         </div>
                       </div>
                       <div class="col-12 col-xl-6">
@@ -13109,26 +13104,27 @@
       },
       {
         id: "quote_white",
-        label: "Kutipan Putih",
+        label: "Kutip Putih",
         cat: "kartu",
         fontFamily: "'Plus Jakarta Sans', sans-serif",
         fontSize: 18,
         opacity: 100,
-        color: "#0F172A",
+        color: "#000000",
         highlightColor: "none",
         strokeColor: "#FFFFFF",
         strokeWidth: 0,
         glowColor: "#000000",
         glowBlur: 0,
         bgColor: "#FFFFFF",
-        bgRadius: 14,
+        bgRadius: 16,
         bgPadding: 14,
         textEffect: "none",
         animation: "none",
-        emphasisMode: "color_highlight",
+        emphasisMode: "none",
         uppercase: false,
         accentType: "quote_card",
-        hasSubLabel: false
+        hasSubLabel: true,
+        defaultSubLabel: ""
       },
       {
         id: "red_tag_quote",
@@ -14229,7 +14225,8 @@
         subLabel: subLbl,
         hasSubLabel: Boolean(tpl && tpl.hasSubLabel),
         badgeColor: String(obj.badgeColor || (tpl && tpl.badgeColor) || "#991B1B").trim(),
-        highlightWord: String(obj.highlightWord || obj.highlight || "").trim()
+        highlightWord: String(obj.highlightWord || obj.highlight || "").trim(),
+        richSpans: (Array.isArray(obj.richSpans) && obj.richSpans.length > 0) ? obj.richSpans : null
       };
     }
 
@@ -14274,6 +14271,252 @@
       if (words.length === 0) return "";
       if (words.length <= 2) return words[words.length - 1];
       return words.slice(-2).join(" ");
+    }
+
+    function mergeAdjacentRichSpans(spans) {
+      const merged = [];
+      (Array.isArray(spans) ? spans : []).forEach(function (sp) {
+        const txt = String(sp && sp.text !== undefined ? sp.text : "");
+        if (!txt) return;
+        const norm = { text: txt };
+        if (sp.color) norm.color = sp.color;
+        if (sp.fontFamily) norm.fontFamily = sp.fontFamily;
+        if (sp.fontWeight !== undefined && sp.fontWeight !== null && sp.fontWeight !== "") norm.fontWeight = sp.fontWeight;
+        const prev = merged.length > 0 ? merged[merged.length - 1] : null;
+        if (
+          prev &&
+          (prev.color || "") === (norm.color || "") &&
+          (prev.fontFamily || "") === (norm.fontFamily || "") &&
+          String(prev.fontWeight || "") === String(norm.fontWeight || "")
+        ) {
+          prev.text += norm.text;
+        } else {
+          merged.push(norm);
+        }
+      });
+      return merged;
+    }
+
+    function hasAnyRichSpanOverride(spans) {
+      return Array.isArray(spans) && spans.some(function (sp) {
+        return Boolean(sp && (sp.color || sp.fontFamily || (sp.fontWeight !== undefined && sp.fontWeight !== null && sp.fontWeight !== "")));
+      });
+    }
+
+    function normalizeRichSpans(rawText, rawSpans) {
+      const text = String(rawText || "");
+      if (!text) return [];
+      if (!Array.isArray(rawSpans) || rawSpans.length === 0) return [{ text: text }];
+      const merged = mergeAdjacentRichSpans(rawSpans);
+      const joined = merged.map(function (s) { return s.text; }).join("");
+      if (joined !== text) return [{ text: text }];
+      return merged;
+    }
+
+    function applyRichSpanStyleRange(rawText, existingSpans, rawStart, rawEnd, patch) {
+      const text = String(rawText || "");
+      const start = Math.max(0, Math.min(text.length, Number(rawStart) || 0));
+      const end = Math.max(start, Math.min(text.length, Number(rawEnd) || 0));
+      if (!text || end <= start) return existingSpans || null;
+      const base = normalizeRichSpans(text, existingSpans);
+      const out = [];
+      let cursor = 0;
+      base.forEach(function (sp) {
+        const spStart = cursor;
+        const spEnd = cursor + sp.text.length;
+        cursor = spEnd;
+        if (spEnd <= start || spStart >= end) {
+          out.push(Object.assign({}, sp));
+          return;
+        }
+        if (spStart < start) {
+          out.push(Object.assign({}, sp, { text: sp.text.slice(0, start - spStart) }));
+        }
+        const ovStart = Math.max(spStart, start);
+        const ovEnd = Math.min(spEnd, end);
+        if (ovEnd > ovStart) {
+          const mid = Object.assign({}, sp, { text: sp.text.slice(ovStart - spStart, ovEnd - spStart) });
+          if (patch.color !== undefined) {
+            if (patch.color) mid.color = patch.color;
+            else delete mid.color;
+          }
+          if (patch.fontFamily !== undefined) {
+            if (patch.fontFamily) mid.fontFamily = patch.fontFamily;
+            else delete mid.fontFamily;
+          }
+          if (patch.fontWeight !== undefined) {
+            if (patch.fontWeight !== null && patch.fontWeight !== "") mid.fontWeight = patch.fontWeight;
+            else delete mid.fontWeight;
+          }
+          out.push(mid);
+        }
+        if (spEnd > end) {
+          out.push(Object.assign({}, sp, { text: sp.text.slice(end - spStart) }));
+        }
+      });
+      const merged = mergeAdjacentRichSpans(out);
+      return hasAnyRichSpanOverride(merged) ? merged : null;
+    }
+
+    function stripRichSpanProperty(existingSpans, propKey) {
+      if (!Array.isArray(existingSpans) || existingSpans.length === 0) return null;
+      const stripped = existingSpans.map(function (sp) {
+        const next = Object.assign({}, sp);
+        delete next[propKey];
+        return next;
+      });
+      const merged = mergeAdjacentRichSpans(stripped);
+      return hasAnyRichSpanOverride(merged) ? merged : null;
+    }
+
+    function syncRichSpansAfterTextEdit(prevText, nextText, prevSpans) {
+      if (!Array.isArray(prevSpans) || prevSpans.length === 0 || !hasAnyRichSpanOverride(prevSpans)) return null;
+      const oldStr = String(prevText || "");
+      const newStr = String(nextText || "");
+      if (oldStr === newStr) return prevSpans;
+      if (!newStr) return null;
+      const base = normalizeRichSpans(oldStr, prevSpans);
+      let prefix = 0;
+      const minLen = Math.min(oldStr.length, newStr.length);
+      while (prefix < minLen && oldStr.charCodeAt(prefix) === newStr.charCodeAt(prefix)) prefix++;
+      let suffix = 0;
+      while (
+        suffix < minLen - prefix &&
+        oldStr.charCodeAt(oldStr.length - 1 - suffix) === newStr.charCodeAt(newStr.length - 1 - suffix)
+      ) suffix++;
+      const oldMidEnd = oldStr.length - suffix;
+      const newMid = newStr.slice(prefix, newStr.length - suffix);
+      const out = [];
+      let cursor = 0;
+      let midInserted = false;
+      base.forEach(function (sp) {
+        const spStart = cursor;
+        const spEnd = cursor + sp.text.length;
+        cursor = spEnd;
+        if (spEnd <= prefix) {
+          out.push(Object.assign({}, sp));
+        } else if (spStart >= oldMidEnd) {
+          if (!midInserted) {
+            if (newMid) {
+              const carry = Object.assign({}, sp, { text: newMid });
+              out.push(carry);
+            }
+            midInserted = true;
+          }
+          out.push(Object.assign({}, sp));
+        } else {
+          if (spStart < prefix) {
+            out.push(Object.assign({}, sp, { text: sp.text.slice(0, prefix - spStart) }));
+          }
+          if (!midInserted) {
+            if (newMid) {
+              out.push(Object.assign({}, sp, { text: newMid }));
+            }
+            midInserted = true;
+          }
+          if (spEnd > oldMidEnd) {
+            out.push(Object.assign({}, sp, { text: sp.text.slice(oldMidEnd - spStart) }));
+          }
+        }
+      });
+      if (!midInserted && newMid) {
+        out.push({ text: newMid });
+      }
+      const merged = mergeAdjacentRichSpans(out);
+      return hasAnyRichSpanOverride(merged) ? merged : null;
+    }
+
+    function getRichSpansKey(spans) {
+      if (!Array.isArray(spans) || spans.length === 0) return "";
+      return spans.map(function (s) {
+        return (s.color || "") + "~" + (s.fontFamily || "") + "~" + (s.fontWeight || "") + "~" + (s.text || "");
+      }).join("^");
+    }
+
+    function transformRichSpansForDisplay(rawText, rawSpans, style) {
+      const normalized = normalizeRichSpans(rawText, rawSpans);
+      const tf = style && style.textTransform ? String(style.textTransform).toLowerCase() : (style && style.uppercase ? "uppercase" : "none");
+      if (tf === "uppercase" || (tf !== "capitalize" && style && style.uppercase)) {
+        return normalized.map(function (sp) {
+          return Object.assign({}, sp, { text: sp.text.toUpperCase() });
+        });
+      }
+      if (tf === "capitalize") {
+        let prevIsSpace = true;
+        return normalized.map(function (sp) {
+          let nextTxt = "";
+          for (let i = 0; i < sp.text.length; i++) {
+            const ch = sp.text[i];
+            if (/\s/.test(ch)) {
+              nextTxt += ch;
+              prevIsSpace = true;
+            } else {
+              nextTxt += prevIsSpace ? ch.toUpperCase() : ch.toLowerCase();
+              prevIsSpace = false;
+            }
+          }
+          return Object.assign({}, sp, { text: nextTxt });
+        });
+      }
+      return normalized;
+    }
+
+    function buildRichSpansHtml(spans, fallbackColor, fallbackFont, fallbackWeight) {
+      return (Array.isArray(spans) ? spans : []).map(function (sp) {
+        const cssParts = [];
+        const col = sp.color || fallbackColor;
+        if (col) cssParts.push("color:" + escapeHtml(col));
+        if (sp.fontFamily) cssParts.push("font-family:" + escapeHtml(sp.fontFamily));
+        else if (fallbackFont) cssParts.push("font-family:" + escapeHtml(fallbackFont));
+        if (sp.fontWeight !== undefined && sp.fontWeight !== null && sp.fontWeight !== "") cssParts.push("font-weight:" + escapeHtml(String(sp.fontWeight)));
+        else if (fallbackWeight) cssParts.push("font-weight:" + escapeHtml(String(fallbackWeight)));
+        const safeTxt = escapeHtml(sp.text).replace(/\n/g, "<br/>");
+        return '<span style="' + cssParts.join(";") + ';">' + safeTxt + '</span>';
+      }).join("");
+    }
+
+    function buildRichSpanWordChunks(spans, fallbackColor, fallbackFont, fallbackWeight) {
+      const lines = [[]];
+      let curWord = [];
+      const flushWord = function () {
+        if (curWord.length > 0) {
+          lines[lines.length - 1].push(curWord);
+          curWord = [];
+        }
+      };
+      (Array.isArray(spans) ? spans : []).forEach(function (sp) {
+        const rawTxt = String(sp && sp.text !== undefined ? sp.text : "");
+        const pieceStyle = {
+          color: sp.color || fallbackColor || "#000000",
+          fontFamily: sp.fontFamily || fallbackFont || "'Plus Jakarta Sans', sans-serif",
+          fontWeight: (sp.fontWeight !== undefined && sp.fontWeight !== null && sp.fontWeight !== "") ? sp.fontWeight : (fallbackWeight || 800)
+        };
+        const tokens = rawTxt.split(/(\r?\n|\s+)/);
+        tokens.forEach(function (tk) {
+          if (!tk) return;
+          if (/^\r?\n$/.test(tk)) {
+            flushWord();
+            lines.push([]);
+          } else if (/^\s+$/.test(tk)) {
+            flushWord();
+          } else {
+            curWord.push(Object.assign({ text: tk }, pieceStyle));
+          }
+        });
+      });
+      flushWord();
+      return lines.filter(function (ln, idx) { return ln.length > 0 || idx === 0; });
+    }
+
+    function parseQuoteCardWords(rawText) {
+      const cleaned = String(rawText || "").trim();
+      if (!cleaned) return [];
+      const withoutStars = cleaned.replace(/\*([^*\n]+)\*/g, "$1");
+      const words = withoutStars.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return [];
+      return words.map(function (w) {
+        return { text: w, highlight: false };
+      });
     }
 
     function getClipCornerBadge(clipOrRecipe) {
@@ -16344,7 +16587,27 @@
       }
 
       if (style.accentType === "quote_card") {
-        return '<span class="rt-tpl-quote-icon">“</span><span>' + buildRichTextAnimatedInnerHtml(displayStr, style, activeWordIdx, motion) + '</span>';
+        const topLabel = String(style.subLabel || "").trim().toUpperCase();
+        const cardBg = (style.bgColor && style.bgColor !== "transparent") ? style.bgColor : "#FFFFFF";
+        const baseCol = (style.color && style.color !== "#0A192F") ? style.color : "#000000";
+        const hasSpans = hasAnyRichSpanOverride(style.richSpans);
+        const quoteBodyHtml = hasSpans
+          ? buildRichSpansHtml(
+              transformRichSpansForDisplay(rawText, style.richSpans, style),
+              baseCol,
+              style.fontFamily,
+              style.fontWeight || 800
+            )
+          : parseQuoteCardWords(displayStr).map(function (tok) {
+              return '<span style="color:' + escapeHtml(baseCol) + ';">' + escapeHtml(tok.text) + '</span>';
+            }).join(" ");
+        return '<div class="rt-tpl-quote-wrap">' +
+          (topLabel ? '<span class="rt-tpl-quote-top-label">' + escapeHtml(topLabel) + '</span>' : '') +
+          '<div class="rt-tpl-quote-card" style="background:' + escapeHtml(cardBg) + ';border-radius:' + Math.max(12, Number(style.bgRadius) || 16) + 'px;">' +
+            '<span class="rt-tpl-quote-badge" aria-hidden="true">”</span>' +
+            '<span class="rt-tpl-quote-text" style="color:' + escapeHtml(baseCol) + ';font-family:' + escapeHtml(style.fontFamily) + ';">' + quoteBodyHtml + '</span>' +
+          '</div>' +
+        '</div>';
       }
 
       if (style.accentType === "editorial_news_card") {
@@ -16435,6 +16698,15 @@
 
       if (isSpecialCharMotion) {
         return buildRichTextAnimatedInnerHtml(displayStr, style, activeWordIdx, motion);
+      }
+
+      if (hasAnyRichSpanOverride(style.richSpans)) {
+        return buildRichSpansHtml(
+          transformRichSpansForDisplay(rawText, style.richSpans, style),
+          style.color || "#FFFFFF",
+          style.fontFamily,
+          style.fontWeight || 800
+        );
       }
 
       const words = displayStr.split(/\s+/).filter(Boolean);
@@ -16694,6 +16966,7 @@
       const style = resolveRichTextStyle(itemObj, kind, styleKey);
       const isCompositeSelfBox = (
         style.accentType === "live_stream" ||
+        style.accentType === "quote_card" ||
         style.accentType === "red_tag_quote" ||
         style.accentType === "red_tag_box" ||
         style.accentType === "editorial_news_card" ||
@@ -17512,7 +17785,7 @@
     ];
 
     const AUTO_HOOK_TEMPLATE_LABELS = {
-      quote_white: "Kutipan Putih",
+      quote_white: "Kutip Putih",
       default: "Default Bold",
       modern_titles: "MODERN TITLES",
       simple_caption: "Simple Caption",
@@ -20705,7 +20978,8 @@
     }
 
     function isPangkasModeActive() {
-      return false;
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      return Boolean(modalEl && !modalEl.classList.contains("d-none"));
     }
 
     function getEditorSourceVideoDims(clip, videoEl) {
@@ -20778,11 +21052,14 @@
         return;
       }
 
-      const effectiveCrop = typeof getEffectiveClipCropRectAtTime === "function"
+      const rawEffectiveCrop = typeof getEffectiveClipCropRectAtTime === "function"
         ? getEffectiveClipCropRectAtTime(activeClip, relSec !== undefined ? relSec : editorCurrentTime, 0, isEditorPlaying)
         : m.cropRect;
+      const effectiveCrop = normalizeClipCropRect(rawEffectiveCrop);
+      const safeCropW = Math.max(1, effectiveCrop.width);
+      const safeCropH = Math.max(1, effectiveCrop.height);
       const stageAspect = m.stageW / Math.max(1, m.stageH);
-      const croppedAspect = (m.vw * (effectiveCrop.width / 100)) / Math.max(1, m.vh * (effectiveCrop.height / 100));
+      const croppedAspect = Math.max(0.05, (m.vw * (safeCropW / 100)) / Math.max(1, m.vh * (safeCropH / 100)));
       const croppedBox = isNormalOrBlurMode
         ? (croppedAspect > stageAspect
           ? { w: m.stageW, h: m.stageW / croppedAspect }
@@ -20796,10 +21073,10 @@
         cropFrame.style.height = croppedBox.h.toFixed(2) + "px";
       }
       videoEl.style.position = "absolute";
-      videoEl.style.left = (-(effectiveCrop.x / effectiveCrop.width) * croppedBox.w).toFixed(2) + "px";
-      videoEl.style.top = (-(effectiveCrop.y / effectiveCrop.height) * croppedBox.h).toFixed(2) + "px";
-      videoEl.style.width = ((100 / effectiveCrop.width) * croppedBox.w).toFixed(2) + "px";
-      videoEl.style.height = ((100 / effectiveCrop.height) * croppedBox.h).toFixed(2) + "px";
+      videoEl.style.left = (-(effectiveCrop.x / safeCropW) * croppedBox.w).toFixed(2) + "px";
+      videoEl.style.top = (-(effectiveCrop.y / safeCropH) * croppedBox.h).toFixed(2) + "px";
+      videoEl.style.width = ((100 / safeCropW) * croppedBox.w).toFixed(2) + "px";
+      videoEl.style.height = ((100 / safeCropH) * croppedBox.h).toFixed(2) + "px";
       videoEl.style.maxWidth = "none";
       videoEl.style.maxHeight = "none";
       videoEl.style.objectFit = "fill";
@@ -21231,7 +21508,7 @@
               hStyle.fontFamily, hStyle.fontSize, hStyle.opacity, hStyle.color, hStyle.textAlign,
               hStyle.bgColor, hStyle.bgRadius, hStyle.bgPadding,
               hStyle.animationIn, hStyle.animationOut, hStyle.inDuration, hStyle.outDuration,
-              hStyle.uppercase ? "U" : "n", charBucket
+              hStyle.uppercase ? "U" : "n", getRichSpansKey(hStyle.richSpans), charBucket
             ].join("|");
             return { hook: activeHook, style: hStyle, motion: hMotion, wordIdx: hWordIdx, key: structKey };
           });
@@ -21246,20 +21523,23 @@
               const wrap = document.createElement("div");
               wrap.className = "hook-banner-overlay";
               wrap.setAttribute("data-card-hook-id", String(h.id || "hk"));
+              const isQuoteCardEntry = entry.style && entry.style.accentType === "quote_card";
               wrap.style.left = (h.posX !== undefined ? h.posX : 50) + "%";
               wrap.style.top = (h.posY !== undefined ? h.posY : (clip.hookYPercent !== undefined ? clip.hookYPercent : 76)) + "%";
-              wrap.style.width = "max-content";
-              wrap.style.maxWidth = "88%";
-              wrap.style.maxHeight = "36%";
-              wrap.style.overflow = "hidden";
+              wrap.style.width = isQuoteCardEntry ? "90%" : "max-content";
+              wrap.style.maxWidth = isQuoteCardEntry ? "92%" : "88%";
+              wrap.style.maxHeight = isQuoteCardEntry ? "none" : "36%";
+              wrap.style.overflow = isQuoteCardEntry ? "visible" : "hidden";
               wrap.style.transform = "translate(-50%, -50%) scale(" + hScale.toFixed(3) + ")";
               const boxEl = document.createElement("div");
               const textSpan = document.createElement("span");
-              textSpan.style.display = "-webkit-box";
-              textSpan.style.webkitLineClamp = "3";
-              textSpan.style.webkitBoxOrient = "vertical";
-              textSpan.style.overflow = "hidden";
-              textSpan.style.textOverflow = "ellipsis";
+              textSpan.style.display = isQuoteCardEntry ? "block" : "-webkit-box";
+              if (!isQuoteCardEntry) {
+                textSpan.style.webkitLineClamp = "3";
+                textSpan.style.webkitBoxOrient = "vertical";
+              }
+              textSpan.style.overflow = isQuoteCardEntry ? "visible" : "hidden";
+              textSpan.style.textOverflow = isQuoteCardEntry ? "clip" : "ellipsis";
               textSpan.style.textAlign = "center";
               textSpan.style.whiteSpace = "normal";
               textSpan.style.overflowWrap = "break-word";
@@ -21309,10 +21589,10 @@
             return relElapsed >= (Number(fx.start) || 0) - 0.02 && relElapsed <= (Number(fx.end) || 0) + 0.02;
           });
           const dynamicZoom = computeDynamicZoomScale(relElapsed, effects.autoZoom, clipVfxList);
-          const baseZoom = Math.max(20, Math.min(300, Number(clip.videoZoomPercent) || 100)) / 100;
+          const baseZoom = Math.max(25, Math.min(300, Number.isFinite(Number(clip.scale)) ? Number(clip.scale) * 100 : (Number(clip.videoZoomPercent) || 100))) / 100;
           const totalZoom = baseZoom * dynamicZoom;
-          let panX = Number(clip.panX) || 0;
-          let panY = Number(clip.panY) || 0;
+          let panX = Number.isFinite(Number(clip.offsetX)) ? Number(clip.offsetX) : (Number(clip.panX) || 0);
+          let panY = Number.isFinite(Number(clip.offsetY)) ? Number(clip.offsetY) : (Number(clip.panY) || 0);
           if (clip.autoReframe && clip.autoReframe.enabled && Array.isArray(clip.autoReframe.keyframes) && clip.autoReframe.keyframes.length > 0 && isPlayableMp4 && videoEl && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
             const kf = evaluateAutoReframeAtTime(clip, relElapsed);
             if (kf) {
@@ -22062,6 +22342,252 @@
       const posY = itemObj.posY !== undefined
         ? Math.max(5, Math.min(95, Number(itemObj.posY)))
         : (fallbackPosY !== undefined ? Math.max(5, Math.min(95, Number(fallbackPosY))) : (isHook ? 76 : 54));
+
+      // Dedicated modern editorial "Kutip Putih" card canvas renderer (1:1 parity with preview)
+      if (style.accentType === "quote_card") {
+        const hasSpans = hasAnyRichSpanOverride(style.richSpans);
+        const baseCol = (style.color && style.color !== "#0A192F") ? style.color : "#000000";
+        const baseWeight = style.fontWeight || 800;
+        const rawChunkLines = hasSpans
+          ? buildRichSpanWordChunks(transformRichSpansForDisplay(itemObj.text || "", style.richSpans, style), baseCol, style.fontFamily, baseWeight)
+          : [parseQuoteCardWords(displayText).map(function (tok) { return [{ text: tok.text, color: baseCol, fontFamily: style.fontFamily, fontWeight: baseWeight }]; })];
+        const flatChunks = [];
+        rawChunkLines.forEach(function (ln) { ln.forEach(function (c) { flatChunks.push(c); }); });
+        if (flatChunks.length > 0) {
+          const s = (canvas.width / 720) * itemScalePct;
+          const topLabel = String(style.subLabel || "").trim().toUpperCase();
+          const cardBg = (style.bgColor && style.bgColor !== "transparent") ? style.bgColor : "#FFFFFF";
+          const cardW = Math.min(Math.round(canvas.width * 0.92), Math.max(Math.round(canvas.width * 0.56), Math.round(canvas.width * 0.90 * Math.min(1.02, Math.max(0.65, itemScalePct)))));
+          const padX = Math.round(28 * s);
+          const padTop = Math.round(30 * s);
+          const padBottom = Math.round(22 * s);
+          const maxTextW = Math.max(120, cardW - padX * 2);
+
+          const measurePieceW = function (pc, fs) {
+            ctx.font = (pc.fontWeight || baseWeight) + " " + fs + "px " + (pc.fontFamily || style.fontFamily);
+            return ctx.measureText(pc.text).width;
+          };
+          const measureChunkW = function (ch, fs) {
+            return ch.reduce(function (acc, pc) { return acc + measurePieceW(pc, fs); }, 0);
+          };
+
+          let qFontPx = Math.max(14, Math.round(31 * s));
+          const wrapQ = function (fs) {
+            ctx.font = baseWeight + " " + fs + "px " + style.fontFamily;
+            const spW = ctx.measureText(" ").width;
+            const outLines = [];
+            let curLine = [];
+            let curW = 0;
+            flatChunks.forEach(function (chunk) {
+              const chW = measureChunkW(chunk, fs);
+              const nextW = curLine.length === 0 ? chW : (curW + spW + chW);
+              if (nextW <= maxTextW || curLine.length === 0) {
+                curLine.push(chunk);
+                curW = nextW;
+              } else {
+                outLines.push(curLine);
+                curLine = [chunk];
+                curW = chW;
+              }
+            });
+            if (curLine.length > 0) outLines.push(curLine);
+            return outLines;
+          };
+
+          let qLines = wrapQ(qFontPx);
+          while (qLines.length > 3 && qFontPx > 14) {
+            qFontPx = Math.max(14, Math.round(qFontPx * 0.9));
+            qLines = wrapQ(qFontPx);
+          }
+          if (qLines.length > 3) qLines = qLines.slice(0, 3);
+
+          const qLineH = Math.round(qFontPx * 1.28);
+          const cardH = Math.max(Math.round(78 * s), qLines.length * qLineH + padTop + padBottom);
+          const badgeR = Math.max(14, Math.round(23 * s));
+          const lblFontPx = Math.max(11, Math.round(20 * s));
+          const centerX = canvas.width * (posX / 100);
+          const centerY = canvas.height * (posY / 100);
+          const cardX = Math.max(12, Math.min(canvas.width - cardW - 12, centerX - cardW / 2));
+          const minCardY = 16 + badgeR + (topLabel ? lblFontPx + 14 : 0);
+          const maxCardY = Math.max(minCardY, canvas.height - cardH - 16);
+          const cardY = Math.max(minCardY, Math.min(maxCardY, centerY - cardH / 2));
+          const cardMidX = cardX + cardW / 2;
+          const cardRad = Math.round(Math.max(14, Number(style.bgRadius) || 16) * 1.25 * (canvas.width / 720));
+
+          const qAlpha = Math.max(0.02, Math.min(1, (style.opacity / 100) * motion.alpha));
+          ctx.globalAlpha = qAlpha;
+          ctx.translate(cardMidX, cardY + cardH / 2 + motion.slideYCanvas);
+          ctx.scale(motion.scale, motion.scale);
+          ctx.translate(-cardMidX, -(cardY + cardH / 2));
+
+          if (topLabel) {
+            const lblY = cardY - badgeR - Math.round(14 * s);
+            ctx.save();
+            ctx.font = "900 " + lblFontPx + "px " + style.fontFamily;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.lineJoin = "round";
+            ctx.lineWidth = Math.max(3, Math.round(5.5 * s));
+            ctx.strokeStyle = "#0A192F";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+            ctx.shadowBlur = Math.round(8 * s);
+            ctx.strokeText(topLabel, cardMidX, lblY, cardW);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillText(topLabel, cardMidX, lblY, cardW);
+            ctx.restore();
+          }
+
+          // White editorial card
+          ctx.save();
+          ctx.shadowColor = "rgba(10, 25, 47, 0.28)";
+          ctx.shadowBlur = Math.round(24 * s);
+          ctx.shadowOffsetY = Math.round(8 * s);
+          ctx.fillStyle = cardBg;
+          drawCanvasRoundRect(ctx, cardX, cardY, cardW, cardH, cardRad);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.lineWidth = Math.max(1, Math.round(1.5 * s));
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.95)";
+          drawCanvasRoundRect(ctx, cardX, cardY, cardW, cardH, cardRad);
+          ctx.stroke();
+          ctx.restore();
+
+          // Overlapping black circle badge with white border and closing quote glyph
+          ctx.save();
+          ctx.shadowColor = "rgba(10, 25, 47, 0.35)";
+          ctx.shadowBlur = Math.round(12 * s);
+          ctx.shadowOffsetY = Math.round(4 * s);
+          ctx.fillStyle = "#000000";
+          ctx.beginPath();
+          ctx.arc(cardMidX, cardY, badgeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.lineWidth = Math.max(2, Math.round(3 * s));
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.beginPath();
+          ctx.arc(cardMidX, cardY, badgeR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.font = "900 " + Math.round(badgeR * 1.95) + "px 'Playfair Display', Georgia, serif";
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("”", cardMidX, cardY + Math.round(badgeR * 0.38));
+          ctx.restore();
+
+          // Centered bold solid black (#000000) text by default, honoring per-span color/font/weight overrides
+          ctx.font = baseWeight + " " + qFontPx + "px " + style.fontFamily;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          const qSpaceW = ctx.measureText(" ").width;
+          const firstLineY = cardY + padTop + qLineH / 2;
+          qLines.forEach(function (lineChunks, lIdx) {
+            const ws = lineChunks.map(function (ch) { return measureChunkW(ch, qFontPx); });
+            const tW = ws.reduce(function (a, b) { return a + b; }, 0) + Math.max(0, lineChunks.length - 1) * qSpaceW;
+            let cx = cardMidX - tW / 2;
+            const ly = firstLineY + lIdx * qLineH;
+            lineChunks.forEach(function (chunk, chIdx) {
+              chunk.forEach(function (pc) {
+                ctx.font = (pc.fontWeight || baseWeight) + " " + qFontPx + "px " + (pc.fontFamily || style.fontFamily);
+                ctx.fillStyle = pc.color || baseCol;
+                ctx.fillText(pc.text, cx, ly);
+                cx += ctx.measureText(pc.text).width;
+              });
+              if (chIdx < lineChunks.length - 1) cx += qSpaceW;
+            });
+          });
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Per-selection rich-span renderer for regular hook text overlays (1:1 parity with preview)
+      if (isHook && hasAnyRichSpanOverride(style.richSpans)) {
+        const baseCol = style.color || "#FFFFFF";
+        const baseWeight = style.fontWeight || 800;
+        const maxWidthSpan = Math.round(canvas.width * 0.82);
+        const spanMeasurePiece = function (pc) {
+          ctx.font = (pc.fontWeight || baseWeight) + " " + fontPx + "px " + (pc.fontFamily || style.fontFamily);
+          return ctx.measureText(pc.text).width;
+        };
+        const spanMeasureChunk = function (ch) {
+          return ch.reduce(function (acc, pc) { return acc + spanMeasurePiece(pc); }, 0);
+        };
+        ctx.font = baseWeight + " " + fontPx + "px " + style.fontFamily;
+        const spSpaceW = Math.max(ctx.measureText(" ").width, Math.round(fontPx * 0.3));
+        const rawParagraphs = buildRichSpanWordChunks(transformRichSpansForDisplay(itemObj.text || "", style.richSpans, style), baseCol, style.fontFamily, baseWeight);
+        const wrappedLines = [];
+        rawParagraphs.forEach(function (paraChunks) {
+          let curLine = [];
+          let curW = 0;
+          paraChunks.forEach(function (chunk) {
+            const chW = spanMeasureChunk(chunk);
+            const nextW = curLine.length === 0 ? chW : (curW + spSpaceW + chW);
+            if (nextW <= maxWidthSpan || curLine.length === 0) {
+              curLine.push(chunk);
+              curW = nextW;
+            } else {
+              wrappedLines.push({ chunks: curLine, width: curW });
+              curLine = [chunk];
+              curW = chW;
+            }
+          });
+          if (curLine.length > 0) wrappedLines.push({ chunks: curLine, width: curW });
+        });
+        const spLineH = Math.round(fontPx * 1.32);
+        const spTotalH = wrappedLines.length * spLineH;
+        const spWidest = wrappedLines.reduce(function (m, l) { return Math.max(m, l.width); }, 0);
+        const spPadCanvas = Math.max(0, Math.round(style.bgPadding * (canvas.width / 380)));
+        const spHasBg = (style.bgColor && style.bgColor !== "transparent") || Boolean(style.bgGradient);
+        const spBoxW = Math.min(canvas.width * 0.92, spWidest + (spHasBg ? spPadCanvas * 2.2 : 24));
+        const spBoxH = spTotalH + (spHasBg ? spPadCanvas * 1.4 : 14);
+        const cxMid = canvas.width * (posX / 100);
+        const cyMid = canvas.height * (posY / 100);
+        ctx.globalAlpha = Math.max(0.02, Math.min(1, (style.opacity / 100) * motion.alpha));
+        ctx.translate(cxMid, cyMid + motion.slideYCanvas);
+        ctx.scale(motion.scale, motion.scale);
+        if (spHasBg) {
+          ctx.save();
+          ctx.fillStyle = style.bgColor || "rgba(10,25,47,0.85)";
+          ctx.shadowColor = "rgba(2, 6, 23, 0.36)";
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 6;
+          drawCanvasRoundRect(ctx, -spBoxW / 2, -spBoxH / 2, spBoxW, spBoxH, Math.round(Math.max(0, Number(style.bgRadius) || 10) * (canvas.width / 340)));
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const spStartY = -spTotalH / 2 + spLineH / 2;
+        wrappedLines.forEach(function (ln, lIdx) {
+          const ly = spStartY + lIdx * spLineH;
+          let lx = style.textAlign === "left"
+            ? (-spWidest / 2)
+            : (style.textAlign === "right" ? (spWidest / 2 - ln.width) : (-ln.width / 2));
+          ln.chunks.forEach(function (chunk, chIdx) {
+            chunk.forEach(function (pc) {
+              ctx.font = (pc.fontWeight || baseWeight) + " " + fontPx + "px " + (pc.fontFamily || style.fontFamily);
+              ctx.fillStyle = pc.color || baseCol;
+              if (!spHasBg) {
+                ctx.shadowColor = "rgba(0,0,0,0.82)";
+                ctx.shadowBlur = 12;
+                ctx.shadowOffsetY = 4;
+              }
+              ctx.fillText(pc.text, lx, ly);
+              ctx.shadowBlur = 0;
+              ctx.shadowOffsetY = 0;
+              lx += ctx.measureText(pc.text).width;
+            });
+            if (chIdx < ln.chunks.length - 1) lx += spSpaceW;
+          });
+        });
+        ctx.restore();
+        return;
+      }
 
       const sideRoomPx = (Math.min(posX, 100 - posX) / 100) * canvas.width * 2 - 48;
       const maxWidthRatio = isHook ? 0.82 : 0.88;
@@ -23473,12 +23999,15 @@
             return relElapsed >= (Number(fx.start) || 0) - 0.02 && relElapsed <= (Number(fx.end) || 0) + 0.02;
           });
           const dynamicZoom = computeDynamicZoomScale(relElapsed, effects.autoZoom, clipVfxList);
-          const baseZoom = Math.max(20, Math.min(300, Number(clip.videoZoomPercent) || 100)) / 100;
+          const rawZoomPct = (Number.isFinite(Number(clip.scale)) && Number(clip.scale) > 0)
+            ? Number(clip.scale) * 100
+            : (Number(clip.videoZoomPercent) || 100);
+          const baseZoom = Math.max(25, Math.min(300, rawZoomPct)) / 100;
           const totalZoom = baseZoom * dynamicZoom;
           const flipSign = clip.flipX ? -1 : 1;
           const baseRotRad = ((Number(clip.rotationDeg) || 0) * Math.PI) / 180;
-          let panPctX = Number(clip.panX) || 0;
-          let panPctY = Number(clip.panY) || 0;
+          let panPctX = Number(clip.offsetX !== undefined ? clip.offsetX : clip.panX) || 0;
+          let panPctY = Number(clip.offsetY !== undefined ? clip.offsetY : clip.panY) || 0;
           let shakeRad = 0;
           const handheldFx = activeVfx.find(function (fx) { return fx.type === "handheld"; });
           if (handheldFx) {
@@ -24231,76 +24760,22 @@
     let editorCropGridEnabled = true;
 
     function renderCropOverlayBoxDOM() {
-      const gridEl = document.getElementById("editorCropGridOverlay");
-      const surfaceEl = document.getElementById("editorCropEditSurface");
-      const boxEl = document.getElementById("editorCropBox");
-      const dimTop = document.getElementById("editorCropDimTop");
-      const dimBot = document.getElementById("editorCropDimBottom");
-      const dimLeft = document.getElementById("editorCropDimLeft");
-      const dimRight = document.getElementById("editorCropDimRight");
-      const videoEl = document.getElementById("editorVideoPlayer");
-      if (!gridEl || !surfaceEl || !boxEl || !activeClip) return;
-
-      const m = getEditorStageMetrics(activeClip, videoEl, true);
-      const cr = m.cropRect;
-      const surfLeft = (m.stageW - m.sourceFitBox.w) / 2;
-      const surfTop = (m.stageH - m.sourceFitBox.h) / 2;
-
-      surfaceEl.style.left = surfLeft.toFixed(2) + "px";
-      surfaceEl.style.top = surfTop.toFixed(2) + "px";
-      surfaceEl.style.width = m.sourceFitBox.w.toFixed(2) + "px";
-      surfaceEl.style.height = m.sourceFitBox.h.toFixed(2) + "px";
-
-      boxEl.style.left = cr.x + "%";
-      boxEl.style.top = cr.y + "%";
-      boxEl.style.width = cr.width + "%";
-      boxEl.style.height = cr.height + "%";
-
-      const rightGap = Math.max(0, 100 - cr.x - cr.width);
-      const bottomGap = Math.max(0, 100 - cr.y - cr.height);
-      if (dimTop) {
-        dimTop.style.left = "0%";
-        dimTop.style.right = "0%";
-        dimTop.style.top = "0%";
-        dimTop.style.height = cr.y + "%";
-      }
-      if (dimBot) {
-        dimBot.style.left = "0%";
-        dimBot.style.right = "0%";
-        dimBot.style.bottom = "0%";
-        dimBot.style.height = bottomGap + "%";
-      }
-      if (dimLeft) {
-        dimLeft.style.left = "0%";
-        dimLeft.style.top = cr.y + "%";
-        dimLeft.style.height = cr.height + "%";
-        dimLeft.style.width = cr.x + "%";
-      }
-      if (dimRight) {
-        dimRight.style.right = "0%";
-        dimRight.style.top = cr.y + "%";
-        dimRight.style.height = cr.height + "%";
-        dimRight.style.width = rightGap + "%";
-      }
-
+      if (!activeClip) return;
+      const cr = getActiveClipCropRect(activeClip);
       const readout = document.getElementById("propCropRectReadout");
       if (readout) {
         readout.textContent = Math.round(cr.width) + "% × " + Math.round(cr.height) + "%";
       }
-      const presetKey = activeClip.cropPreset || "free";
-      document.querySelectorAll("#editorCropPresetGrid .aspect-ratio-card[data-crop-preset]").forEach(function (btn) {
-        btn.classList.toggle("active", btn.getAttribute("data-crop-preset") === presetKey);
-      });
     }
 
     function updateCropGridOverlayVisibility() {
-      const gridEl = document.getElementById("editorCropGridOverlay");
-      if (!gridEl) return;
-      const shouldShow = isPangkasModeActive();
-      gridEl.classList.toggle("d-none", !shouldShow);
-      gridEl.classList.toggle("hide-thirds", !editorCropGridEnabled);
-      if (shouldShow && activeClip) {
-        renderCropOverlayBoxDOM();
+      // Inline preview crop overlay removed; full-screen Pangkas modal handles all cropping.
+      if (activeClip) {
+        const cr = getActiveClipCropRect(activeClip);
+        const readout = document.getElementById("propCropRectReadout");
+        if (readout) {
+          readout.textContent = Math.round(cr.width) + "% × " + Math.round(cr.height) + "%";
+        }
       }
     }
 
@@ -24334,6 +24809,14 @@
         });
       }
 
+      document.querySelectorAll("#editorCropPresetGrid .aspect-ratio-card[data-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-crop-preset") === normKey);
+      });
+      const crRead = getActiveClipCropRect(activeClip);
+      const readoutEl = document.getElementById("propCropRectReadout");
+      if (readoutEl) {
+        readoutEl.textContent = Math.round(crRead.width) + "% × " + Math.round(crRead.height) + "%";
+      }
       updateCropGridOverlayVisibility();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
@@ -24552,6 +25035,12 @@
           height: hPct
         });
       }
+      document.querySelectorAll("#fsCropPresetStrip .editor-fs-crop-preset-btn[data-fs-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-fs-crop-preset") === normKey);
+      });
+      document.querySelectorAll("#editorCropPresetGrid .aspect-ratio-card[data-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-crop-preset") === normKey);
+      });
       renderFullScreenCropBoxDOM();
     }
 
@@ -24604,15 +25093,21 @@
         try { fsVid.pause(); } catch (e) {}
       }
       if (fullScreenCropSnapshot && activeClip) {
-        activeClip.cropRect = Object.assign({}, fullScreenCropSnapshot.cropRect);
+        activeClip.cropRect = normalizeClipCropRect(fullScreenCropSnapshot.cropRect);
         activeClip.cropPreset = fullScreenCropSnapshot.cropPreset;
         activeClip.rotationDeg = fullScreenCropSnapshot.rotationDeg;
       }
       fullScreenCropSnapshot = null;
       if (modalEl) modalEl.classList.add("d-none");
-      if (typeof syncAllEditorControlsFromActiveClip === "function") {
-        syncAllEditorControlsFromActiveClip();
-      } else if (activeClip) {
+      if (activeClip) {
+        const videoEl = document.getElementById("editorVideoPlayer");
+        const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
+        applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli", editorCurrentTime);
+        applyVideoPanTransform(editorCurrentTime);
+        if (typeof syncReframeBlueGuide === "function") syncReframeBlueGuide();
+        if (typeof syncAllEditorControlsFromActiveClip === "function") {
+          syncAllEditorControlsFromActiveClip();
+        }
         updateEditorPreviewAtTime(editorCurrentTime);
       }
     }
@@ -24626,6 +25121,12 @@
       fullScreenCropSnapshot = null;
       if (modalEl) modalEl.classList.add("d-none");
       if (!activeClip) return;
+      activeClip.cropRect = normalizeClipCropRect(activeClip.cropRect);
+      const videoEl = document.getElementById("editorVideoPlayer");
+      const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
+      applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli", editorCurrentTime);
+      applyVideoPanTransform(editorCurrentTime);
+      if (typeof syncReframeBlueGuide === "function") syncReframeBlueGuide();
       if (typeof syncAllEditorControlsFromActiveClip === "function") {
         syncAllEditorControlsFromActiveClip();
       }
@@ -24642,20 +25143,7 @@
     });
 
     function confirmEditorPangkasCrop() {
-      const modalEl = document.getElementById("editorFullScreenCropModal");
-      if (modalEl && !modalEl.classList.contains("d-none")) {
-        confirmFullScreenPangkasModal();
-        return;
-      }
-      if (!activeClip) return;
-      if (window.innerWidth < 768) {
-        closeEditorBottomDrawer();
-      } else {
-        openEditorDockTab("captions", false, false);
-      }
-      updateEditorPreviewAtTime(editorCurrentTime);
-      pushEditorHistorySnapshot();
-      showToast("Area pangkas video diterapkan ke bingkai kanvas.");
+      confirmFullScreenPangkasModal();
     }
 
     function handleMobileDrawerConfirmClick() {
@@ -25328,6 +25816,8 @@
         editorSelectedTarget = "subtitle";
       }
       updateCropGridOverlayVisibility();
+      if (typeof syncReframeBlueGuide === "function") syncReframeBlueGuide();
+      if (activeClip) applyVideoPanTransform(editorCurrentTime);
       refreshContextualPropertiesPanel();
     }
 
@@ -25344,6 +25834,8 @@
       document.body.classList.remove("editor-mobile-sheet-open");
       document.body.classList.remove("editor-mobile-hide-dock");
       updateCropGridOverlayVisibility();
+      if (typeof syncReframeBlueGuide === "function") syncReframeBlueGuide();
+      if (activeClip) applyVideoPanTransform(editorCurrentTime);
       renderMobileBottomDock();
     }
 
@@ -25634,22 +26126,16 @@
 
     function syncVideoBBoxOverlay(totalZoom) {
       const bbox = document.getElementById("editorVideoBBox");
-      const chip = document.getElementById("editorVideoZoomChip");
       const stageBox = document.getElementById("editorStageBox");
       const videoEl = document.getElementById("editorVideoPlayer");
       if (!bbox || !stageBox) return;
 
-      const canDeleteVideoSeg = Boolean(
+      const showBox = Boolean(
         editorSelectedTarget === "video" &&
         activeClip &&
-        Array.isArray(activeClip.videoSegments) &&
-        activeClip.videoSegments.length > 1
+        !isPangkasModeActive()
       );
-      const showBox = canDeleteVideoSeg && (typeof window === "undefined" || window.innerWidth < 768);
       bbox.classList.toggle("active", showBox);
-
-      const zoomPct = Math.round(Math.max(20, Math.min(300, Number(activeClip && activeClip.videoZoomPercent) || 100)));
-      if (chip) chip.textContent = zoomPct + "%";
 
       const stageW = Math.max(1, stageBox.clientWidth);
       const stageH = Math.max(1, stageBox.clientHeight);
@@ -25662,23 +26148,38 @@
       const natH = (videoEl && videoEl.videoHeight > 0)
         ? videoEl.videoHeight
         : (activeClip && activeClip.nativeHeight > 0 ? activeClip.nativeHeight : stageH);
-      const natRatio = natW / Math.max(1, natH);
+      const rawCrop = activeClip && typeof getEffectiveClipCropRectAtTime === "function"
+        ? getEffectiveClipCropRectAtTime(activeClip, editorCurrentTime, 0, isEditorPlaying)
+        : (activeClip ? getActiveClipCropRect(activeClip) : { x: 0, y: 0, width: 100, height: 100 });
+      const effCrop = normalizeClipCropRect(rawCrop);
+      const croppedRatio = Math.max(
+        0.05,
+        (natW * (Math.max(1, effCrop.width) / 100)) / Math.max(1, natH * (Math.max(1, effCrop.height) / 100))
+      );
       const stageRatio = stageW / Math.max(1, stageH);
 
       let boxW = stageW;
       let boxH = stageH;
       if (useContain) {
-        if (natRatio > stageRatio) {
+        if (croppedRatio > stageRatio) {
           boxW = stageW;
-          boxH = stageW / Math.max(0.1, natRatio);
+          boxH = stageW / croppedRatio;
         } else {
           boxH = stageH;
-          boxW = stageH * natRatio;
+          boxW = stageH * croppedRatio;
+        }
+      } else {
+        if (croppedRatio > stageRatio) {
+          boxH = stageH;
+          boxW = stageH * croppedRatio;
+        } else {
+          boxW = stageW;
+          boxH = stageW / croppedRatio;
         }
       }
-      bbox.style.width = Math.max(20, Math.round(boxW)) + "px";
-      bbox.style.height = Math.max(20, Math.round(boxH)) + "px";
-      bbox.style.setProperty("--inv-scale", (1 / Math.max(0.2, totalZoom || 1)).toFixed(4));
+      bbox.style.width = Math.max(24, Math.round(boxW)) + "px";
+      bbox.style.height = Math.max(24, Math.round(boxH)) + "px";
+      bbox.style.setProperty("--inv-scale", (1 / Math.max(0.25, totalZoom || 1)).toFixed(4));
     }
 
     function applyVideoPanTransform(relSec, dtSec) {
@@ -25687,12 +26188,15 @@
       const effects = activeClip.effects || { autoZoom: true, autoColor: true };
       const clipVfxList = Array.isArray(activeClip.videoEffects) ? activeClip.videoEffects : [];
       const dynamicZoom = computeDynamicZoomScale(t, effects.autoZoom, clipVfxList);
-      const baseZoom = Math.max(20, Math.min(300, Number(activeClip.videoZoomPercent) || 100)) / 100;
+      const rawZoomPct = (Number.isFinite(Number(activeClip.scale)) && Number(activeClip.scale) > 0)
+        ? Number(activeClip.scale) * 100
+        : (Number(activeClip.videoZoomPercent) || 100);
+      const baseZoom = Math.max(25, Math.min(300, rawZoomPct)) / 100;
       const totalZoom = baseZoom * dynamicZoom;
       const flipSign = activeClip.flipX ? -1 : 1;
       const baseRotDeg = Number(activeClip.rotationDeg) || 0;
-      let panX = Math.max(-65, Math.min(65, Number(activeClip.panX) || 0));
-      let panY = Math.max(-65, Math.min(65, Number(activeClip.panY) || 0));
+      let panX = Math.max(-65, Math.min(65, Number(activeClip.offsetX !== undefined ? activeClip.offsetX : activeClip.panX) || 0));
+      let panY = Math.max(-65, Math.min(65, Number(activeClip.offsetY !== undefined ? activeClip.offsetY : activeClip.panY) || 0));
       let shakeRot = 0;
       const activeHandheld = clipVfxList.find(function (fx) {
         return fx.type === "handheld" && t >= (Number(fx.start) || 0) - 0.02 && t <= (Number(fx.end) || 0) + 0.02;
@@ -25788,7 +26292,10 @@
       if (!activeClip) return;
       activeClip.panX = 0;
       activeClip.panY = 0;
+      activeClip.offsetX = 0;
+      activeClip.offsetY = 0;
       activeClip.videoZoomPercent = 100;
+      activeClip.scale = 1;
       activeClip.rotationDeg = 0;
       activeClip.flipX = false;
       activeClip.fitMode = "normal";
@@ -25831,8 +26338,11 @@
         targetZoom = Math.min(300, Math.max(100, Math.round(fillFactor * 100)));
       }
       activeClip.videoZoomPercent = targetZoom;
+      activeClip.scale = Math.round((targetZoom / 100) * 100) / 100;
       activeClip.panX = 0;
       activeClip.panY = 0;
+      activeClip.offsetX = 0;
+      activeClip.offsetY = 0;
       refreshContextualPropertiesPanel();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
@@ -25842,8 +26352,11 @@
     function resetVideoScaleAndPos() {
       if (!activeClip) return;
       activeClip.videoZoomPercent = 100;
+      activeClip.scale = 1;
       activeClip.panX = 0;
       activeClip.panY = 0;
+      activeClip.offsetX = 0;
+      activeClip.offsetY = 0;
       refreshContextualPropertiesPanel();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
@@ -25935,14 +26448,17 @@
       const zmVal = document.getElementById("propVideoZoomVal");
       if (pxEl) {
         activeClip.panX = Math.max(-65, Math.min(65, Number(pxEl.value) || 0));
+        activeClip.offsetX = activeClip.panX;
         if (pxVal) pxVal.textContent = Math.round(activeClip.panX) + "%";
       }
       if (pyEl) {
         activeClip.panY = Math.max(-65, Math.min(65, Number(pyEl.value) || 0));
+        activeClip.offsetY = activeClip.panY;
         if (pyVal) pyVal.textContent = Math.round(activeClip.panY) + "%";
       }
       if (zmEl) {
-        activeClip.videoZoomPercent = Math.max(20, Math.min(300, Number(zmEl.value) || 100));
+        activeClip.videoZoomPercent = Math.max(25, Math.min(300, Number(zmEl.value) || 100));
+        activeClip.scale = Math.round((activeClip.videoZoomPercent / 100) * 100) / 100;
         if (zmVal) zmVal.textContent = Math.round(activeClip.videoZoomPercent) + "%";
       }
       applyVideoPanTransform(editorCurrentTime);
@@ -25976,7 +26492,10 @@
       if (!activeClip) return;
       activeClip.panX = 0;
       activeClip.panY = 0;
+      activeClip.offsetX = 0;
+      activeClip.offsetY = 0;
       activeClip.videoZoomPercent = 100;
+      activeClip.scale = 1;
       activeClip.rotationDeg = 0;
       activeClip.flipX = false;
       activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
@@ -26163,9 +26682,12 @@
           found.bgMode = "normal";
         }
         found.videoZoomPercent = 100;
+        found.scale = 1;
         found.rotationDeg = 0;
         found.panX = 0;
         found.panY = 0;
+        found.offsetX = 0;
+        found.offsetY = 0;
         found.flipX = false;
         found.cropRect = normalizeClipCropRect(found.cropRect);
         if (!found.cropPreset) found.cropPreset = "free";
@@ -28866,8 +29388,7 @@
       }
       const ar = ensureAutoReframeState(activeClip);
       const isGuideActive = !isPangkasModeActive() && Boolean(
-        (ar.enabled && ar.cropApplied) ||
-        (activeEditorDockTab === "edit" && activeEditSubTab === "reframe" && ar.enabled)
+        activeEditorDockTab === "edit" && activeEditSubTab === "reframe" && ar.enabled
       );
       if (guideEl) {
         guideEl.classList.toggle("d-none", !isGuideActive || !activeClip.videoUrl);
@@ -29398,6 +29919,49 @@
       return item;
     }
 
+    let hookTextSelectionRange = { start: 0, end: 0, itemId: null };
+
+    function updateHookSelectionBadgeUI() {
+      const badge = document.getElementById("propHookSelectionBadge");
+      const ta = document.getElementById("propHookTextInput");
+      if (!badge) return;
+      const item = activeClip && Array.isArray(activeClip.hookOverlays)
+        ? activeClip.hookOverlays.find(function (h) { return h.id === selectedHookId; })
+        : null;
+      const hasRange = Boolean(
+        item &&
+        hookTextSelectionRange.itemId === item.id &&
+        hookTextSelectionRange.end > hookTextSelectionRange.start &&
+        hookTextSelectionRange.end <= String(item.text || "").length
+      );
+      if (hasRange) {
+        const snippet = String(item.text || "").slice(hookTextSelectionRange.start, hookTextSelectionRange.end).trim();
+        if (snippet) {
+          badge.textContent = 'Seleksi: "' + (snippet.length > 18 ? snippet.slice(0, 18) + '…' : snippet) + '"';
+          badge.classList.remove("d-none");
+          return;
+        }
+      }
+      badge.classList.add("d-none");
+      badge.textContent = "";
+      if (ta && !hasRange && hookTextSelectionRange.itemId !== (item ? item.id : null)) {
+        hookTextSelectionRange = { start: 0, end: 0, itemId: item ? item.id : null };
+      }
+    }
+
+    function saveHookTextSelection() {
+      const ta = document.getElementById("propHookTextInput");
+      if (!ta || !selectedHookId) return;
+      const s = Number(ta.selectionStart) || 0;
+      const e = Number(ta.selectionEnd) || 0;
+      if (e > s) {
+        hookTextSelectionRange = { start: s, end: e, itemId: selectedHookId };
+      } else {
+        hookTextSelectionRange = { start: 0, end: 0, itemId: selectedHookId };
+      }
+      updateHookSelectionBadgeUI();
+    }
+
     function applyTextStudioPatch(kind, patch, options) {
       const target = getTextStudioTargetItem(kind, true);
       if (!activeClip) return;
@@ -29417,6 +29981,62 @@
         }
         return;
       }
+
+      // Per-selection rich-text styling for Teks Overlay Aktif (color / fontFamily / fontWeight)
+      if (
+        kind === "hook" &&
+        target &&
+        hookTextSelectionRange.itemId === target.id &&
+        hookTextSelectionRange.end > hookTextSelectionRange.start &&
+        hookTextSelectionRange.end <= String(target.text || "").length
+      ) {
+        const spanKeys = {};
+        let hasSpanKey = false;
+        ["color", "fontFamily", "fontWeight"].forEach(function (k) {
+          if (patch[k] !== undefined) {
+            spanKeys[k] = patch[k];
+            hasSpanKey = true;
+          }
+        });
+        if (hasSpanKey) {
+          const nextSpans = applyRichSpanStyleRange(
+            target.text || "",
+            target.richSpans,
+            hookTextSelectionRange.start,
+            hookTextSelectionRange.end,
+            spanKeys
+          );
+          if (nextSpans) target.richSpans = nextSpans;
+          else delete target.richSpans;
+
+          const nonSpanPatch = {};
+          let hasNonSpan = false;
+          Object.keys(patch).forEach(function (k) {
+            if (k !== "color" && k !== "fontFamily" && k !== "fontWeight") {
+              nonSpanPatch[k] = patch[k];
+              hasNonSpan = true;
+            }
+          });
+          if (hasNonSpan) {
+            Object.keys(nonSpanPatch).forEach(function (k) {
+              if (nonSpanPatch[k] === undefined) delete target[k];
+              else target[k] = nonSpanPatch[k];
+            });
+          }
+          editorLastRenderedHookKey = "";
+          if (options && options.renderTimeline) renderTimelineSubtitles();
+          updateEditorPreviewAtTime(editorCurrentTime);
+          if (!(options && options.skipStudioRerender)) {
+            renderUnifiedTextStudio("hook");
+          }
+          if (!(options && options.skipHistory)) {
+            pushEditorHistorySnapshot();
+          }
+          updateHookSelectionBadgeUI();
+          return;
+        }
+      }
+
       const list = kind === "hook" ? activeClip.hookOverlays : activeClip.subtitles;
       const applyAll = Boolean(TEXT_STUDIO_UI_STATE[kind] && TEXT_STUDIO_UI_STATE[kind].applyAll);
       const targets = applyAll ? list : [target];
@@ -29426,6 +30046,18 @@
           if (patch[k] === undefined) delete entry[k];
           else entry[k] = patch[k];
         });
+        if (kind === "hook" && Array.isArray(entry.richSpans) && entry.richSpans.length > 0) {
+          let nextSpans = entry.richSpans;
+          if (patch.templateId !== undefined) {
+            nextSpans = null;
+          } else {
+            if (patch.color !== undefined) nextSpans = stripRichSpanProperty(nextSpans, "color");
+            if (patch.fontFamily !== undefined) nextSpans = stripRichSpanProperty(nextSpans, "fontFamily");
+            if (patch.fontWeight !== undefined) nextSpans = stripRichSpanProperty(nextSpans, "fontWeight");
+          }
+          if (nextSpans) entry.richSpans = nextSpans;
+          else delete entry.richSpans;
+        }
         if (kind !== "hook") {
           if (patch.animation === "kinetic_scale") {
             entry.emphasisMode = "kinetic_scale";
@@ -29758,7 +30390,7 @@
     function buildStudioTemplateCardPreviewHtml(tpl, kind) {
       if (kind === "hook") {
         if (tpl.accentType === "quote_card") {
-          return '<div class="kl-tpl-quote" style="background:#FFFFFF;color:#0F172A;padding:2px 8px;border-radius:7px;font-family:' + tpl.fontFamily + ';font-size:0.56rem;font-weight:800;line-height:1.1;text-align:center;"><span style="display:block;font-family:Playfair Display,serif;font-size:0.85rem;line-height:0.7;">“</span>Kutipan Putih</div>';
+          return '<div class="kl-tpl-quote" style="width:90%;display:flex;flex-direction:column;align-items:center;"><span style="color:#FFFFFF;font-size:0.38rem;font-weight:900;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:4px;-webkit-text-stroke:1.1px #0A192F;paint-order:stroke fill;">SEBELUMNYA</span><div style="position:relative;width:100%;background:#FFFFFF;color:#000000;padding:6px 5px 4px;border-radius:7px;font-family:' + tpl.fontFamily + ';font-size:0.46rem;font-weight:800;line-height:1.15;text-align:center;box-shadow:0 3px 8px rgba(10,25,47,0.25);"><span style="position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:999px;background:#000000;border:1.5px solid #FFFFFF;color:#FFFFFF;font-family:Playfair Display,serif;font-size:0.7rem;line-height:1;display:flex;align-items:center;justify-content:center;padding-top:3px;">”</span>Teks Kutip Putih</div></div>';
         }
         if (tpl.accentType === "red_tag_quote") {
           return '<div class="d-flex flex-column align-items-start"><span class="kl-tpl-tag" style="background:#DC2626;color:#FFF;font-size:0.46rem;font-weight:800;padding:1px 5px;border-radius:999px;margin-bottom:-4px;z-index:1;">Judul</span><span class="kl-tpl-body" style="background:#FFF;color:#0F172A;font-size:0.56rem;font-weight:800;padding:4px 7px 2px;border-radius:6px;">Kutipan Teks</span></div>';
@@ -30364,6 +30996,10 @@
       if (xEl && document.activeElement !== xEl) xEl.value = Math.round(item.posX !== undefined ? Number(item.posX) : 50);
       if (yEl && document.activeElement !== yEl) yEl.value = yNum;
 
+      if (hookTextSelectionRange.itemId !== item.id) {
+        hookTextSelectionRange = { start: 0, end: 0, itemId: item.id };
+      }
+      updateHookSelectionBadgeUI();
       renderUnifiedTextStudio("hook");
     }
 
@@ -30646,7 +31282,14 @@
       const newPosX = Math.max(0, Math.min(100, Number.isFinite(rawPosX) ? rawPosX : 50));
       const newPosY = Math.max(0, Math.min(100, Number.isFinite(rawPosY) ? rawPosY : 18));
 
+      const prevHookText = String(item.text || "");
       item.text = txtVal;
+      if (Array.isArray(item.richSpans) && item.richSpans.length > 0 && prevHookText !== txtVal) {
+        const syncedSpans = syncRichSpansAfterTextEdit(prevHookText, txtVal, item.richSpans);
+        if (syncedSpans) item.richSpans = syncedSpans;
+        else delete item.richSpans;
+      }
+      saveHookTextSelection();
       if (subEl && !subEl.closest(".d-none")) {
         item.subLabel = subEl.value || "";
       }
@@ -31091,9 +31734,12 @@
           infoEl.textContent = "Segmen aktif: " + formatSeconds(seg.start) + " – " + formatSeconds(seg.end) + " (" + seg.label + ")";
         }
       }
-      const px = Math.round(Number(activeClip.panX) || 0);
-      const py = Math.round(Number(activeClip.panY) || 0);
-      const zm = Math.max(20, Math.min(300, Math.round(Number(activeClip.videoZoomPercent) || 100)));
+      const px = Math.round(Number(activeClip.offsetX !== undefined ? activeClip.offsetX : activeClip.panX) || 0);
+      const py = Math.round(Number(activeClip.offsetY !== undefined ? activeClip.offsetY : activeClip.panY) || 0);
+      const rawZm = (Number.isFinite(Number(activeClip.scale)) && Number(activeClip.scale) > 0)
+        ? Number(activeClip.scale) * 100
+        : (Number(activeClip.videoZoomPercent) || 100);
+      const zm = Math.max(25, Math.min(300, Math.round(rawZm)));
       const rot = Math.max(-180, Math.min(180, Math.round(Number(activeClip.rotationDeg) || 0)));
       const pxEl = document.getElementById("propVideoPanX");
       const pyEl = document.getElementById("propVideoPanY");
@@ -32104,8 +32750,11 @@
           : (Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
             ? activeClip._filmstripFrames
             : (activeClip.thumbnailUrl ? [activeClip.thumbnailUrl] : [INSTANT_FILMSTRIP_PLACEHOLDER_URI]));
-        const frames = Array.from({ length: 12 }, function (_, idx) {
-          return baseFrames[Math.min(baseFrames.length - 1, Math.floor((idx / 12) * baseFrames.length))];
+        const trackWidthPx = Math.max(48, container.clientWidth || (container.parentElement ? container.parentElement.clientWidth : 0) || (window.innerWidth < 768 ? Math.max(480, Math.round(activeSegmentDuration * 24) * (editorTimelineZoom / 100)) : 640));
+        const segmentWidthPx = Math.max(24, (widthPct / 100) * trackWidthPx);
+        const thumbCount = Math.max(1, Math.ceil(segmentWidthPx / 48));
+        const frames = Array.from({ length: thumbCount }, function (_, idx) {
+          return baseFrames[Math.min(baseFrames.length - 1, Math.floor((idx / thumbCount) * baseFrames.length))];
         });
 
         const block = document.createElement("div");
@@ -32835,6 +33484,9 @@
         }
       }
       if (badge) badge.textContent = editorTimelineZoom + "%";
+      if (activeClip && typeof renderTimelineVideoSegments === "function") {
+        renderTimelineVideoSegments();
+      }
     }
 
     let editorLastSfxBucket = -1;
@@ -33501,62 +34153,131 @@
         if (guideH) guideH.classList.toggle("visible", Boolean(snapY));
       }
 
-      // 1) Drag Video Framing & Interactive 4-Corner Resize + Wheel Zoom Directly on Stage
+      // 1) Drag Video Framing & Interactive 4-Corner Resize + 2-Finger Pinch-to-Zoom (0.3x-3.0x) + Wheel Zoom Directly on Stage
       const panStage = document.getElementById("editorVideoPanStage");
       const aspectViewport = document.getElementById("editorVideoAspectViewport");
       if (panStage && stage) {
+        let videoPinchState = { active: false, startDist: 0, startZoom: 100, changed: false };
+        let activeVideoPanCancel = null;
+
+        function getTouchDist(touches) {
+          const dx = touches[1].clientX - touches[0].clientX;
+          const dy = touches[1].clientY - touches[0].clientY;
+          return Math.max(12, Math.hypot(dx, dy));
+        }
+
+        function setVideoZoomSynced(nextZoomPct) {
+          if (!activeClip) return 100;
+          const safeNext = Number.isFinite(Number(nextZoomPct)) ? Number(nextZoomPct) : 100;
+          const clamped = Math.max(25, Math.min(300, Math.round(safeNext)));
+          activeClip.videoZoomPercent = clamped;
+          activeClip.scale = Math.round((clamped / 100) * 100) / 100;
+          applyVideoPanTransform(editorCurrentTime);
+          const zmEl = document.getElementById("propVideoZoom");
+          const zmVal = document.getElementById("propVideoZoomVal");
+          if (zmEl) zmEl.value = clamped;
+          if (zmVal) zmVal.textContent = clamped + "%";
+          return clamped;
+        }
+
+        panStage.addEventListener("touchstart", function (ev) {
+          if (!activeClip || isPangkasModeActive()) return;
+          if (ev.touches && ev.touches.length === 2) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (activeVideoPanCancel) activeVideoPanCancel();
+            selectEditorTarget("video", selectedVideoSegmentId);
+            const curZoom = (Number.isFinite(Number(activeClip.scale)) && Number(activeClip.scale) > 0)
+              ? Number(activeClip.scale) * 100
+              : (Number(activeClip.videoZoomPercent) || 100);
+            videoPinchState = {
+              active: true,
+              startDist: Math.max(12, getTouchDist(ev.touches)),
+              startZoom: Math.max(25, Math.min(300, curZoom)),
+              changed: false
+            };
+            showPinchScaleBadge(videoPinchState.startZoom);
+          }
+        }, { passive: false });
+
+        panStage.addEventListener("touchmove", function (ev) {
+          if (!videoPinchState.active || !activeClip || !ev.touches || ev.touches.length !== 2) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const dist = Math.max(12, getTouchDist(ev.touches));
+          const safeStartDist = Math.max(12, Number(videoPinchState.startDist) || 12);
+          const nextZoom = setVideoZoomSynced(videoPinchState.startZoom * (dist / safeStartDist));
+          videoPinchState.changed = true;
+          showPinchScaleBadge(nextZoom);
+        }, { passive: false });
+
+        function endVideoPinch(ev) {
+          if (videoPinchState.active && (!ev.touches || ev.touches.length < 2)) {
+            const didChange = videoPinchState.changed;
+            videoPinchState = { active: false, startDist: 0, startZoom: 100, changed: false };
+            hidePinchScaleBadge();
+            if (didChange) pushEditorHistorySnapshot();
+          }
+        }
+        panStage.addEventListener("touchend", endVideoPinch);
+        panStage.addEventListener("touchcancel", endVideoPinch);
+
         panStage.addEventListener("pointerdown", function (ev) {
-          if (!activeClip) return;
-          if (ev.target && ev.target.closest("#editorYtPosterOverlay")) return;
+          if (!activeClip || videoPinchState.active || isPangkasModeActive()) return;
+          if (ev.target && ev.target.closest && ev.target.closest("#editorYtPosterOverlay")) return;
           const cornerBtn = ev.target && ev.target.closest ? ev.target.closest(".editor-video-resize-handle[data-resize-corner]") : null;
           ev.preventDefault();
           selectEditorTarget("video", selectedVideoSegmentId);
 
           const rect = stage.getBoundingClientRect();
+          if (!rect || rect.width <= 0 || rect.height <= 0) return;
           const startClientX = ev.clientX;
           const startClientY = ev.clientY;
 
           if (cornerBtn) {
             ev.stopPropagation();
+            try { cornerBtn.setPointerCapture(ev.pointerId); } catch (e) {}
             const corner = cornerBtn.getAttribute("data-resize-corner") || "se";
             const sx = corner.indexOf("w") !== -1 ? -1 : 1;
             const sy = corner.indexOf("n") !== -1 ? -1 : 1;
-            const origZoom = Math.max(20, Math.min(300, Number(activeClip.videoZoomPercent) || 100));
-            const baseRadius = Math.max(60, Math.hypot(rect.width, rect.height) * 0.42);
+            const origZoomRaw = (Number.isFinite(Number(activeClip.scale)) && Number(activeClip.scale) > 0)
+              ? Number(activeClip.scale) * 100
+              : (Number(activeClip.videoZoomPercent) || 100);
+            const origZoom = Math.max(25, Math.min(300, origZoomRaw));
+            const baseRadius = Math.max(60, Math.hypot(Math.max(1, rect.width), Math.max(1, rect.height)) * 0.42);
             let resized = false;
 
             function onCornerMove(moveEv) {
+              if (!activeClip || videoPinchState.active) return;
               const dx = (moveEv.clientX - startClientX) * sx;
               const dy = (moveEv.clientY - startClientY) * sy;
               const diagDelta = (dx + dy) * 0.72;
               if (Math.abs(diagDelta) > 2) resized = true;
-              const nextZoom = Math.max(20, Math.min(300, Math.round(origZoom * (1 + diagDelta / baseRadius))));
-              activeClip.videoZoomPercent = nextZoom;
-              applyVideoPanTransform(editorCurrentTime);
-
-              const zmEl = document.getElementById("propVideoZoom");
-              const zmVal = document.getElementById("propVideoZoomVal");
-              if (zmEl) zmEl.value = nextZoom;
-              if (zmVal) zmVal.textContent = nextZoom + "%";
+              const nextZoom = setVideoZoomSynced(origZoom * (1 + diagDelta / baseRadius));
+              showPinchScaleBadge(nextZoom);
             }
 
             function onCornerUp() {
               window.removeEventListener("pointermove", onCornerMove);
               window.removeEventListener("pointerup", onCornerUp);
+              window.removeEventListener("pointercancel", onCornerUp);
+              hidePinchScaleBadge();
               if (resized) pushEditorHistorySnapshot();
             }
 
             window.addEventListener("pointermove", onCornerMove);
             window.addEventListener("pointerup", onCornerUp);
+            window.addEventListener("pointercancel", onCornerUp);
             return;
           }
 
           panStage.classList.add("is-dragging");
-          const origPanX = Number(activeClip.panX) || 0;
-          const origPanY = Number(activeClip.panY) || 0;
+          const origPanX = Number(activeClip.offsetX !== undefined ? activeClip.offsetX : activeClip.panX) || 0;
+          const origPanY = Number(activeClip.offsetY !== undefined ? activeClip.offsetY : activeClip.panY) || 0;
           let moved = false;
 
           function onMove(moveEv) {
+            if (!activeClip || videoPinchState.active) return;
             const dx = moveEv.clientX - startClientX;
             const dy = moveEv.clientY - startClientY;
             if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
@@ -33569,6 +34290,8 @@
 
             activeClip.panX = nextX;
             activeClip.panY = nextY;
+            activeClip.offsetX = nextX;
+            activeClip.offsetY = nextY;
             showCenterGuides(snapX, snapY);
             applyVideoPanTransform(editorCurrentTime);
 
@@ -33583,29 +34306,45 @@
           }
 
           function onUp() {
+            activeVideoPanCancel = null;
             panStage.classList.remove("is-dragging");
             showCenterGuides(false, false);
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
             if (moved) pushEditorHistorySnapshot();
           }
 
+          activeVideoPanCancel = function () {
+            panStage.classList.remove("is-dragging");
+            showCenterGuides(false, false);
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            activeVideoPanCancel = null;
+          };
+
           window.addEventListener("pointermove", onMove);
           window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         });
       }
 
       if (aspectViewport && stage) {
         let wheelSnapTimer = null;
         aspectViewport.addEventListener("wheel", function (ev) {
-          if (!activeClip) return;
+          if (!activeClip || isPangkasModeActive()) return;
           ev.preventDefault();
           selectEditorTarget("video", selectedVideoSegmentId);
           const step = ev.deltaY < 0 ? 4 : -4;
-          const curZoom = Math.max(20, Math.min(300, Number(activeClip.videoZoomPercent) || 100));
-          const nextZoom = Math.max(20, Math.min(300, Math.round(curZoom + step)));
+          const curZoomRaw = (Number.isFinite(Number(activeClip.scale)) && Number(activeClip.scale) > 0)
+            ? Number(activeClip.scale) * 100
+            : (Number(activeClip.videoZoomPercent) || 100);
+          const curZoom = Math.max(25, Math.min(300, curZoomRaw));
+          const nextZoom = Math.max(25, Math.min(300, Math.round(curZoom + step)));
           if (nextZoom !== curZoom) {
             activeClip.videoZoomPercent = nextZoom;
+            activeClip.scale = Math.round((nextZoom / 100) * 100) / 100;
             applyVideoPanTransform(editorCurrentTime);
             const zmEl = document.getElementById("propVideoZoom");
             const zmVal = document.getElementById("propVideoZoomVal");
@@ -34168,134 +34907,7 @@
           || activeClip.subtitles[0];
       });
 
-      // 4) Interactive 3x3 Dashed Crop Box Drag (Move + Corner/Edge Resize inside Source Video Rect)
-      const cropBoxEl = document.getElementById("editorCropBox");
-      if (cropBoxEl && stage) {
-        cropBoxEl.addEventListener("pointerdown", function (ev) {
-          if (!activeClip || !isPangkasModeActive()) return;
-          const handleEl = ev.target && ev.target.closest ? ev.target.closest("[data-crop-handle]") : cropBoxEl;
-          const handle = (handleEl && handleEl.getAttribute("data-crop-handle")) || "move";
-          ev.stopPropagation();
-          ev.preventDefault();
-          try {
-            if (handleEl && typeof handleEl.setPointerCapture === "function") {
-              handleEl.setPointerCapture(ev.pointerId);
-            }
-          } catch (e) {}
-
-          const videoEl = document.getElementById("editorVideoPlayer");
-          const m = getEditorStageMetrics(activeClip, videoEl, true);
-          const fitW = Math.max(40, m.sourceFitBox.w);
-          const fitH = Math.max(40, m.sourceFitBox.h);
-          const startRect = getActiveClipCropRect(activeClip);
-          const startX = ev.clientX;
-          const startY = ev.clientY;
-          const presetKey = activeClip.cropPreset || "free";
-          const ratioSpec = CROP_PRESET_RATIOS[presetKey];
-          const lockedAspect = handle === "move"
-            ? null
-            : (ratioSpec === "original" ? (m.vw / m.vh) : (typeof ratioSpec === "number" ? ratioSpec : null));
-          let changed = false;
-
-          function onCropMove(moveEv) {
-            const dxPx = moveEv.clientX - startX;
-            const dyPx = moveEv.clientY - startY;
-            if (Math.abs(dxPx) > 1 || Math.abs(dyPx) > 1) changed = true;
-
-            const minW = Math.max(24, fitW * 0.12);
-            const minH = Math.max(24, fitH * 0.12);
-            let px = (startRect.x / 100) * fitW;
-            let py = (startRect.y / 100) * fitH;
-            let pw = (startRect.width / 100) * fitW;
-            let ph = (startRect.height / 100) * fitH;
-            const right0 = px + pw;
-            const bottom0 = py + ph;
-
-            if (handle === "move") {
-              px = Math.max(0, Math.min(fitW - pw, px + dxPx));
-              py = Math.max(0, Math.min(fitH - ph, py + dyPx));
-            } else {
-              let nextLeft = px;
-              let nextTop = py;
-              let nextRight = right0;
-              let nextBottom = bottom0;
-
-              if (handle.indexOf("w") !== -1) {
-                nextLeft = Math.max(0, Math.min(right0 - minW, px + dxPx));
-              }
-              if (handle.indexOf("e") !== -1) {
-                nextRight = Math.min(fitW, Math.max(px + minW, right0 + dxPx));
-              }
-              if (handle.indexOf("n") !== -1) {
-                nextTop = Math.max(0, Math.min(bottom0 - minH, py + dyPx));
-              }
-              if (handle.indexOf("s") !== -1) {
-                nextBottom = Math.min(fitH, Math.max(py + minH, bottom0 + dyPx));
-              }
-
-              pw = nextRight - nextLeft;
-              ph = nextBottom - nextTop;
-              px = nextLeft;
-              py = nextTop;
-
-              if (lockedAspect && lockedAspect > 0) {
-                if (handle === "n" || handle === "s") {
-                  const targetW = Math.max(minW, ph * lockedAspect);
-                  const cx = nextLeft + pw / 2;
-                  const clampedW = Math.min(fitW, targetW);
-                  const clampedH = clampedW / lockedAspect;
-                  px = Math.max(0, Math.min(fitW - clampedW, cx - clampedW / 2));
-                  pw = clampedW;
-                  ph = Math.min(fitH, clampedH);
-                  py = handle === "n" ? Math.max(0, bottom0 - ph) : Math.min(fitH - ph, nextTop);
-                } else {
-                  let targetH = Math.max(minH, pw / lockedAspect);
-                  if (handle.indexOf("n") !== -1) {
-                    const maxAvailH = bottom0;
-                    if (targetH > maxAvailH) {
-                      targetH = maxAvailH;
-                      pw = targetH * lockedAspect;
-                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
-                    }
-                    ph = targetH;
-                    py = bottom0 - ph;
-                  } else {
-                    const maxAvailH = fitH - nextTop;
-                    if (targetH > maxAvailH) {
-                      targetH = maxAvailH;
-                      pw = targetH * lockedAspect;
-                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
-                    }
-                    ph = targetH;
-                    py = nextTop;
-                  }
-                }
-              }
-            }
-
-            activeClip.cropRect = normalizeClipCropRect({
-              x: (px / fitW) * 100,
-              y: (py / fitH) * 100,
-              width: (pw / fitW) * 100,
-              height: (ph / fitH) * 100
-            });
-            renderCropOverlayBoxDOM();
-          }
-
-          function onCropUp() {
-            window.removeEventListener("pointermove", onCropMove);
-            window.removeEventListener("pointerup", onCropUp);
-            window.removeEventListener("pointercancel", onCropUp);
-            if (changed) pushEditorHistorySnapshot();
-          }
-
-          window.addEventListener("pointermove", onCropMove);
-          window.addEventListener("pointerup", onCropUp);
-          window.addEventListener("pointercancel", onCropUp);
-        });
-      }
-
-      // 5) Dedicated Full-Screen Pangkas 3x3 Dashed Crop Box Drag & Corner/Edge Resize
+      // 4) Dedicated Full-Screen Pangkas 3x3 Dashed Crop Box Drag & Corner/Edge Resize
       const fsCropBoxEl = document.getElementById("fsCropBox");
       const fsCropSurfaceEl = document.getElementById("fsCropSurface");
       if (fsCropBoxEl && fsCropSurfaceEl) {
@@ -34321,11 +34933,13 @@
           const startY = ev.clientY;
           const presetKey = activeClip.cropPreset || "free";
           const ratioSpec = CROP_PRESET_RATIOS[presetKey];
-          const lockedAspect = handle === "move"
+          const rawAspect = handle === "move"
             ? null
             : (ratioSpec === "original" ? (dims.vw / Math.max(1, dims.vh)) : (typeof ratioSpec === "number" ? ratioSpec : null));
+          const lockedAspect = (rawAspect !== null && Number.isFinite(rawAspect) && rawAspect > 0) ? rawAspect : null;
 
           function onFsCropMove(moveEv) {
+            if (!activeClip) return;
             const dxPx = moveEv.clientX - startX;
             const dyPx = moveEv.clientY - startY;
 
@@ -34554,7 +35168,7 @@
               hStyle.fontFamily, hStyle.fontSize, hStyle.opacity, hStyle.color, hStyle.textAlign,
               hStyle.bgColor, hStyle.bgRadius, hStyle.bgPadding,
               hStyle.animationIn, hStyle.animationOut, hStyle.inDuration, hStyle.outDuration,
-              hStyle.uppercase ? "U" : "n", activeHook.posX, activeHook.posY, activeHook.scalePercent, charBucket
+              hStyle.uppercase ? "U" : "n", getRichSpansKey(hStyle.richSpans), activeHook.posX, activeHook.posY, activeHook.scalePercent, charBucket
             ].join("|");
             return { hook: activeHook, style: hStyle, motion: hMotion, wordIdx: hWordIdx, isSel: isSel, key: key };
           });
@@ -34569,22 +35183,25 @@
               const layerDiv = document.createElement("div");
               layerDiv.className = "hook-banner-overlay stage-draggable-overlay editor-text-layer" + (entry.isSel ? " is-selected" : "");
               layerDiv.setAttribute("data-hook-id", String(h.id));
+              const isQuoteCardLayer = entry.style && entry.style.accentType === "quote_card";
               layerDiv.style.left = (h.posX !== undefined ? h.posX : 50) + "%";
               layerDiv.style.top = (h.posY !== undefined ? h.posY : (activeClip.hookYPercent !== undefined ? activeClip.hookYPercent : 76)) + "%";
-              layerDiv.style.width = "max-content";
-              layerDiv.style.maxWidth = "88%";
-              layerDiv.style.maxHeight = "36%";
+              layerDiv.style.width = isQuoteCardLayer ? "90%" : "max-content";
+              layerDiv.style.maxWidth = isQuoteCardLayer ? "92%" : "88%";
+              layerDiv.style.maxHeight = isQuoteCardLayer ? "none" : "36%";
               layerDiv.style.overflow = "visible";
               layerDiv.style.transform = "translate(-50%, -50%) scale(" + hScale.toFixed(3) + ")";
               layerDiv.title = "Seret bebas 2D di kanvas";
 
               const boxDiv = document.createElement("div");
               const textSpan = document.createElement("span");
-              textSpan.style.display = "-webkit-box";
-              textSpan.style.webkitLineClamp = "3";
-              textSpan.style.webkitBoxOrient = "vertical";
-              textSpan.style.overflow = "hidden";
-              textSpan.style.textOverflow = "ellipsis";
+              textSpan.style.display = isQuoteCardLayer ? "block" : "-webkit-box";
+              if (!isQuoteCardLayer) {
+                textSpan.style.webkitLineClamp = "3";
+                textSpan.style.webkitBoxOrient = "vertical";
+              }
+              textSpan.style.overflow = isQuoteCardLayer ? "visible" : "hidden";
+              textSpan.style.textOverflow = isQuoteCardLayer ? "clip" : "ellipsis";
               textSpan.style.textAlign = "center";
               textSpan.style.whiteSpace = "normal";
               textSpan.style.overflowWrap = "break-word";

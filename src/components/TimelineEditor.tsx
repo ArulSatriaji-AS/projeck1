@@ -163,6 +163,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   onQuickAddTrack,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [desktopTrackWidthPx, setDesktopTrackWidthPx] = useState(640);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [showCaptionsTrack, setShowCaptionsTrack] = useState(true);
   const [isVideoSelected, setIsVideoSelected] = useState(true);
@@ -491,6 +492,23 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, [dragState, clip.captions, totalDurationSeconds, getSecondsFromClientX, setCurrentTime, onExplicitSeek, onUpdateCaptions]);
+
+  useEffect(() => {
+    const el = timelineTrackContainerRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const nextW = Math.round(el.getBoundingClientRect().width || el.clientWidth || 0);
+      if (nextW > 40) setDesktopTrackWidthPx(nextW);
+    };
+    updateWidth();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [zoomLevel]);
 
   const mobileTrackWidthPx = Math.max(480, Math.round(totalDurationSeconds * 24)) * zoomLevel;
   const mobilePixelsPerSecond = mobileTrackWidthPx / Math.max(0.5, totalDurationSeconds);
@@ -931,6 +949,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
               const previewDur = videoTrimPreview
                 ? Math.max(0.5, videoTrimPreview.previewEndTime - videoTrimPreview.previewStartTime)
                 : origDur;
+              const mobileSegmentWidthPx = Math.max(24, (trimWidthPct / 100) * mobileTrackWidthPx);
+              const mobileThumbCount = Math.max(1, Math.ceil(mobileSegmentWidthPx / 48));
               const activeSelection = isVideoSelected || Boolean(videoTrimPreview);
 
               return (
@@ -965,23 +985,28 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
                       <span className="w-1 h-7 rounded-full bg-[#0A192F]/85" />
                     </div>
 
-                    <div className="w-full h-full flex flex-nowrap pointer-events-none">
-                      {Array.from({ length: 12 }).map((_, idx) => {
+                    <div className="w-full h-full flex flex-nowrap overflow-hidden pointer-events-none">
+                      {Array.from({ length: mobileThumbCount }).map((_, idx) => {
                         const frameSrc =
                           filmstripFrames.length > 0
-                            ? filmstripFrames[idx % filmstripFrames.length]
+                            ? filmstripFrames[
+                                Math.min(
+                                  filmstripFrames.length - 1,
+                                  Math.floor((idx / Math.max(1, mobileThumbCount)) * filmstripFrames.length)
+                                )
+                              ]
                             : instantFrameThumb || clip.thumbnailUrl || '';
                         return frameSrc ? (
                           <img
                             key={idx}
                             src={frameSrc}
                             alt=""
-                            className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
+                            className="w-12 h-full shrink-0 object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
                           />
                         ) : (
                           <div
                             key={idx}
-                            className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
+                            className="w-12 h-full shrink-0 bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
                           />
                         );
                       })}
@@ -1166,6 +1191,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
               const previewDur = videoTrimPreview
                 ? Math.max(0.5, videoTrimPreview.previewEndTime - videoTrimPreview.previewStartTime)
                 : origDur;
+              const desktopSegmentWidthPx = Math.max(24, (trimWidthPct / 100) * desktopTrackWidthPx);
+              const desktopThumbCount = Math.max(1, Math.ceil(desktopSegmentWidthPx / 48));
               const activeSelection = isVideoSelected || Boolean(videoTrimPreview);
 
               return (
@@ -1203,23 +1230,28 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
                       <span className="w-1 h-6 rounded-full bg-[#0A192F]/85" />
                     </div>
 
-                    <div className="w-full h-full flex flex-nowrap">
-                      {Array.from({ length: 12 }).map((_, idx) => {
+                    <div className="w-full h-full flex flex-nowrap overflow-hidden">
+                      {Array.from({ length: desktopThumbCount }).map((_, idx) => {
                         const frameSrc =
                           filmstripFrames.length > 0
-                            ? filmstripFrames[idx % filmstripFrames.length]
+                            ? filmstripFrames[
+                                Math.min(
+                                  filmstripFrames.length - 1,
+                                  Math.floor((idx / Math.max(1, desktopThumbCount)) * filmstripFrames.length)
+                                )
+                              ]
                             : instantFrameThumb || clip.thumbnailUrl || '';
                         return frameSrc ? (
                           <img
                             key={idx}
                             src={frameSrc}
                             alt=""
-                            className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
+                            className="w-12 h-full shrink-0 object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
                           />
                         ) : (
                           <div
                             key={idx}
-                            className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
+                            className="w-12 h-full shrink-0 bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
                           />
                         );
                       })}

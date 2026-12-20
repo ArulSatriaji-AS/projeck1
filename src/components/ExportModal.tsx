@@ -16,6 +16,7 @@ import {
   splitGoldActiveTwoRows,
   splitStackedKineticRows,
 } from '../utils/subtitleHelpers';
+import { drawQuoteWhiteCardOnCanvas } from '../utils/quoteWhiteCard';
 import { X, Download, FileText, CheckCircle2, Sparkles, Copy, Check } from 'lucide-react';
 
 interface ExportModalProps {
@@ -157,9 +158,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       const framingMode = clip.framingLayout || clip.styleRecipe?.framingLayout || 'full-bleed';
       const bgMode = clip.canvasBgMode || 'blur';
       const bgColor = clip.canvasBgColor || '#FFFFFF';
-      const cropZoom = Math.max(0.5, Math.min(2.5, (Number(clip.clipCropZoom) || 100) / 100));
-      const cropPanX = Math.max(-0.5, Math.min(0.5, (Number(clip.clipCropPanX) || 0) / 100));
-      const cropPanY = Math.max(-0.5, Math.min(0.5, (Number(clip.clipCropPanY) || 0) / 100));
+      const rawScale =
+        Number.isFinite(Number(clip.scale)) && Number(clip.scale) > 0
+          ? Number(clip.scale)
+          : (Number(clip.clipCropZoom) || 100) / 100;
+      const cropZoom = Math.max(0.25, Math.min(3.0, rawScale));
+      const cropPanX = Math.max(-0.65, Math.min(0.65, Number(clip.offsetX ?? clip.clipCropPanX ?? 0) / 100));
+      const cropPanY = Math.max(-0.65, Math.min(0.65, Number(clip.offsetY ?? clip.clipCropPanY ?? 0) / 100));
       const rawCrop = clip.cropRect || { x: 0, y: 0, width: 100, height: 100 };
       const cropW = Math.max(10, Math.min(100, Number(rawCrop.width ?? 100)));
       const cropH = Math.max(10, Math.min(100, Number(rawCrop.height ?? 100)));
@@ -233,71 +238,86 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         // Draw active Remotion Motion Graphics synchronized to tSec
         drawMotionGraphicsOnCanvas(ctx, clip.motionGraphics || [], tSec, w, h);
 
-        // Draw active Hook Heading overlay (Kutipan Putih / dark fallback)
+        // Draw active Hook Heading overlay (Kutip Putih editorial card / dark fallback)
         if (
           clip.hook &&
           clip.hook.trim().length > 0 &&
           (!clip.hookDuration || tSec <= clip.hookDuration)
         ) {
-          ctx.save();
-          const scaleFactor = (w / 720) * hookScaleMult;
-          const fontSize = Math.max(12, Math.round(28 * scaleFactor));
-          ctx.font = `800 ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-
-          const maxTextW = Math.round(w * Math.min(0.9, 0.78 * hookScaleMult));
-          const words = clip.hook.trim().split(/\s+/).filter(Boolean);
-          const lines: string[] = [];
-          let currentLine = '';
-          for (const word of words) {
-            const candidate = currentLine ? `${currentLine} ${word}` : word;
-            if (ctx.measureText(candidate).width <= maxTextW || !currentLine) {
-              currentLine = candidate;
-            } else {
-              lines.push(currentLine);
-              currentLine = word;
-              if (lines.length >= 3) break;
-            }
-          }
-          if (currentLine && lines.length < 3) lines.push(currentLine);
-
-          const lineHeight = Math.round(fontSize * 1.32);
-          const padX = Math.round(28 * scaleFactor);
-          const padY = Math.round(18 * scaleFactor);
-          const widestLine = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
-          const boxW = Math.min(
-            Math.round(w * 0.94),
-            Math.max(Math.round(w * 0.36 * hookScaleMult), widestLine + padX * 2)
-          );
-          const boxH = lines.length * lineHeight + padY * 2;
+          const isWhiteCard = clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white';
           const centerX = w * (hookPosXPct / 100);
           const centerY = h * (hookPosYPct / 100);
-          const boxX = Math.max(8, Math.min(w - boxW - 8, centerX - boxW / 2));
-          const boxY = Math.max(8, Math.min(h - boxH - 8, centerY - boxH / 2));
-          const radius = Math.round(18 * scaleFactor);
 
-          const isWhiteCard = clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white';
-          ctx.shadowColor = 'rgba(10, 25, 47, 0.25)';
-          ctx.shadowBlur = Math.round(18 * scaleFactor);
-          ctx.shadowOffsetY = Math.round(6 * scaleFactor);
-          ctx.fillStyle = isWhiteCard ? 'rgba(255, 255, 255, 0.96)' : 'rgba(10, 25, 47, 0.86)';
-          ctx.beginPath();
-          ctx.roundRect(boxX, boxY, boxW, boxH, radius);
-          ctx.fill();
+          if (isWhiteCard) {
+            drawQuoteWhiteCardOnCanvas({
+              ctx,
+              canvasWidth: w,
+              canvasHeight: h,
+              text: clip.hook,
+              topLabel: clip.hookSubLabel,
+              richSpans: clip.hookTextSpans,
+              centerX,
+              centerY,
+              scaleMult: hookScaleMult,
+            });
+          } else {
+            ctx.save();
+            const scaleFactor = (w / 720) * hookScaleMult;
+            const fontSize = Math.max(12, Math.round(28 * scaleFactor));
+            ctx.font = `800 ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
 
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.lineWidth = Math.max(1.5, Math.round(2 * scaleFactor));
-          ctx.strokeStyle = isWhiteCard ? 'rgba(226, 232, 240, 0.95)' : 'rgba(255, 255, 255, 0.2)';
-          ctx.stroke();
+            const maxTextW = Math.round(w * Math.min(0.9, 0.78 * hookScaleMult));
+            const words = clip.hook.trim().split(/\s+/).filter(Boolean);
+            const lines: string[] = [];
+            let currentLine = '';
+            for (const word of words) {
+              const candidate = currentLine ? `${currentLine} ${word}` : word;
+              if (ctx.measureText(candidate).width <= maxTextW || !currentLine) {
+                currentLine = candidate;
+              } else {
+                lines.push(currentLine);
+                currentLine = word;
+                if (lines.length >= 3) break;
+              }
+            }
+            if (currentLine && lines.length < 3) lines.push(currentLine);
 
-          ctx.fillStyle = isWhiteCard ? '#0F172A' : '#FFFFFF';
-          const firstLineY = boxY + padY + lineHeight / 2;
-          lines.forEach((line, idx) => {
-            ctx.fillText(line, boxX + boxW / 2, firstLineY + idx * lineHeight, boxW - padX * 1.4);
-          });
-          ctx.restore();
+            const lineHeight = Math.round(fontSize * 1.32);
+            const padX = Math.round(28 * scaleFactor);
+            const padY = Math.round(18 * scaleFactor);
+            const widestLine = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+            const boxW = Math.min(
+              Math.round(w * 0.94),
+              Math.max(Math.round(w * 0.36 * hookScaleMult), widestLine + padX * 2)
+            );
+            const boxH = lines.length * lineHeight + padY * 2;
+            const boxX = Math.max(8, Math.min(w - boxW - 8, centerX - boxW / 2));
+            const boxY = Math.max(8, Math.min(h - boxH - 8, centerY - boxH / 2));
+            const radius = Math.round(18 * scaleFactor);
+
+            ctx.shadowColor = 'rgba(10, 25, 47, 0.25)';
+            ctx.shadowBlur = Math.round(18 * scaleFactor);
+            ctx.shadowOffsetY = Math.round(6 * scaleFactor);
+            ctx.fillStyle = 'rgba(10, 25, 47, 0.86)';
+            ctx.beginPath();
+            ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.lineWidth = Math.max(1.5, Math.round(2 * scaleFactor));
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            const firstLineY = boxY + padY + lineHeight / 2;
+            lines.forEach((line, idx) => {
+              ctx.fillText(line, boxX + boxW / 2, firstLineY + idx * lineHeight, boxW - padX * 1.4);
+            });
+            ctx.restore();
+          }
         }
 
         // Draw burned-in subtitle if enabled

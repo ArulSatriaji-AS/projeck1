@@ -41,6 +41,7 @@ import {
   resolveClipFraming,
   resolveClipSubtitleRenderSpec,
 } from '../utils/subtitleStyleMatcher';
+import { parseQuoteWhiteWords } from '../utils/quoteWhiteCard';
 import {
   Play,
   Pause,
@@ -243,9 +244,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [cropModalSize, setCropModalSize] = useState<{ w: number; h: number }>({ w: 320, h: 480 });
   const [cropDraft, setCropDraft] = useState<CropRectBox | null>(null);
   const [isCropModalPlaying, setIsCropModalPlaying] = useState(false);
-  const [selectedStageOverlay, setSelectedStageOverlay] = useState<'subtitle' | 'hook' | null>(null);
+  const [selectedStageOverlay, setSelectedStageOverlay] = useState<'video' | 'subtitle' | 'hook' | null>(null);
   const [liveSubPos, setLiveSubPos] = useState<{ x: number; y: number } | null>(null);
   const [liveHookPos, setLiveHookPos] = useState<{ x: number; y: number } | null>(null);
+  const [liveVideoTransform, setLiveVideoTransform] = useState<{
+    scale: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+  const [videoSnapGuides, setVideoSnapGuides] = useState<{ x: boolean; y: boolean }>({
+    x: false,
+    y: false,
+  });
   const [reframeProcessState, setReframeProcessState] = useState<'idle' | 'processing' | 'done'>('idle');
   const [reframeProgressPct, setReframeProgressPct] = useState<number>(0);
   const [internalSelectedCaptionId, setInternalSelectedCaptionId] = useState<string | null>(null);
@@ -307,6 +317,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     origX: number;
     origY: number;
     origScale: number;
+    stageW: number;
+    stageH: number;
+    moved: boolean;
+  } | null>(null);
+  const videoPinchRef = useRef<{
+    startDist: number;
+    startScale: number;
+    moved: boolean;
+  } | null>(null);
+  const videoDragRef = useRef<{
+    mode: 'move' | 'resize';
+    corner?: 'nw' | 'ne' | 'sw' | 'se';
+    startX: number;
+    startY: number;
+    origScale: number;
+    origOffsetX: number;
+    origOffsetY: number;
     stageW: number;
     stageH: number;
     moved: boolean;
@@ -417,9 +444,38 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const subSpec = resolveClipSubtitleRenderSpec(clip.styleRecipe, captionStyle);
   const canvasBgMode = clip.canvasBgMode || 'blur';
   const canvasBgColor = clip.canvasBgColor || '#FFFFFF';
-  const clipCropZoom = Math.max(50, Math.min(250, Number(clip.clipCropZoom) || 100));
-  const clipCropPanX = Math.max(-50, Math.min(50, Number(clip.clipCropPanX) || 0));
-  const clipCropPanY = Math.max(-50, Math.min(50, Number(clip.clipCropPanY) || 0));
+  const persistedVideoScale = Math.max(
+    0.25,
+    Math.min(
+      3.0,
+      Number.isFinite(Number(clip.scale)) && Number(clip.scale) > 0
+        ? Number(clip.scale)
+        : (Number(clip.clipCropZoom) || 100) / 100
+    )
+  );
+  const persistedVideoOffsetX = Math.max(
+    -65,
+    Math.min(65, Number(clip.offsetX ?? clip.clipCropPanX ?? 0) || 0)
+  );
+  const persistedVideoOffsetY = Math.max(
+    -65,
+    Math.min(65, Number(clip.offsetY ?? clip.clipCropPanY ?? 0) || 0)
+  );
+  const activeVideoScale = Math.max(
+    0.25,
+    Math.min(3.0, liveVideoTransform ? liveVideoTransform.scale : persistedVideoScale)
+  );
+  const activeVideoOffsetX = Math.max(
+    -65,
+    Math.min(65, liveVideoTransform ? liveVideoTransform.offsetX : persistedVideoOffsetX)
+  );
+  const activeVideoOffsetY = Math.max(
+    -65,
+    Math.min(65, liveVideoTransform ? liveVideoTransform.offsetY : persistedVideoOffsetY)
+  );
+  const clipCropZoom = Math.round(activeVideoScale * 100);
+  const clipCropPanX = activeVideoOffsetX;
+  const clipCropPanY = activeVideoOffsetY;
 
   const normalizeCropRect = (raw?: Partial<CropRectBox> | null): CropRectBox => {
     if (!raw) return DEFAULT_CROP_RECT;
@@ -479,7 +535,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
   const clipCssFilter = buildClipCssFilter(clip);
   const clipTransformStyle: React.CSSProperties = {
-    transform: `scale(${(clipCropZoom / 100).toFixed(3)}) translate(${clipCropPanX}%, ${clipCropPanY}%) rotate(${cropRotation}deg)`,
+    transform: `translate(${clipCropPanX}%, ${clipCropPanY}%) scale(${activeVideoScale.toFixed(3)}) rotate(${cropRotation}deg)`,
     transformOrigin: 'center center',
     filter: clipCssFilter !== 'none' ? clipCssFilter : undefined,
   };
@@ -904,6 +960,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       cropPreset: matchedPreset,
       clipCropPanX: 0,
       clipCropPanY: 0,
+      offsetX: 0,
+      offsetY: 0,
     });
 
     setReframeProgressPct(100);
@@ -934,6 +992,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       clipCropZoom: clip.clipCropZoom ?? 100,
       clipCropPanX: clip.clipCropPanX ?? 0,
       clipCropPanY: clip.clipCropPanY ?? 0,
+      scale: activeVideoScale,
+      offsetX: activeVideoOffsetX,
+      offsetY: activeVideoOffsetY,
       framingLayout: clip.framingLayout,
     };
     setCropDraft(null);
@@ -962,6 +1023,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       clipCropZoom: 100,
       clipCropPanX: 0,
       clipCropPanY: 0,
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
     });
   };
 
@@ -1255,6 +1319,170 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       window.removeEventListener('pointercancel', onUp);
     };
   }, [onUpdateClipTransform, stageW, stageH]);
+
+  const commitVideoTransform = useCallback(
+    (scale: number, offsetX: number, offsetY: number) => {
+      const safeScale = Math.max(0.25, Math.min(3.0, Math.round(scale * 100) / 100));
+      const safeX = Math.max(-65, Math.min(65, Math.round(offsetX * 10) / 10));
+      const safeY = Math.max(-65, Math.min(65, Math.round(offsetY * 10) / 10));
+      onUpdateClipTransform?.({
+        scale: safeScale,
+        offsetX: safeX,
+        offsetY: safeY,
+        clipCropZoom: Math.round(safeScale * 100),
+        clipCropPanX: safeX,
+        clipCropPanY: safeY,
+      });
+    },
+    [onUpdateClipTransform]
+  );
+
+  const startVideoTransformPointer = (
+    mode: 'move' | 'resize',
+    e: React.PointerEvent<HTMLElement>,
+    corner?: 'nw' | 'ne' | 'sw' | 'se'
+  ) => {
+    if (isPangkasOpen || videoPinchRef.current) return;
+    e.stopPropagation();
+    if (mode === 'resize') {
+      e.preventDefault();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
+    }
+    setSelectedStageOverlay('video');
+    const rect = stageFrameRef.current?.getBoundingClientRect();
+    videoDragRef.current = {
+      mode,
+      corner,
+      startX: e.clientX,
+      startY: e.clientY,
+      origScale: activeVideoScale,
+      origOffsetX: activeVideoOffsetX,
+      origOffsetY: activeVideoOffsetY,
+      stageW: Math.max(80, rect?.width || stageW),
+      stageH: Math.max(80, rect?.height || stageH),
+      moved: false,
+    };
+  };
+
+  const handleVideoStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (isPangkasOpen) return;
+    if (e.touches.length === 2) {
+      e.stopPropagation();
+      e.preventDefault();
+      videoDragRef.current = null;
+      setSelectedStageOverlay('video');
+      const startDist = Math.max(12, getTouchDistance(e.touches));
+      videoPinchRef.current = {
+        startDist,
+        startScale: activeVideoScale,
+        moved: false,
+      };
+      justPinchedUntilRef.current = Date.now() + 450;
+      showPinchPercentageBadge(Math.round(activeVideoScale * 100));
+    }
+  };
+
+  const handleVideoStageTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const pinch = videoPinchRef.current;
+    if (!pinch || e.touches.length !== 2) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const dist = Math.max(12, getTouchDistance(e.touches));
+    const nextScale = Math.max(
+      0.25,
+      Math.min(3.0, Math.round(pinch.startScale * (dist / Math.max(12, pinch.startDist)) * 100) / 100)
+    );
+    pinch.moved = true;
+    justPinchedUntilRef.current = Date.now() + 450;
+    setLiveVideoTransform({
+      scale: nextScale,
+      offsetX: activeVideoOffsetX,
+      offsetY: activeVideoOffsetY,
+    });
+    showPinchPercentageBadge(Math.round(nextScale * 100));
+  };
+
+  const handleVideoStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const pinch = videoPinchRef.current;
+    if (pinch && e.touches.length < 2) {
+      videoPinchRef.current = null;
+      justPinchedUntilRef.current = Date.now() + 350;
+      if (pinch.moved) {
+        setLiveVideoTransform((cur) => {
+          if (cur) commitVideoTransform(cur.scale, cur.offsetX, cur.offsetY);
+          return null;
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onMove = (ev: PointerEvent) => {
+      const drag = videoDragRef.current;
+      if (!drag || videoPinchRef.current) return;
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true;
+      if (!drag.moved) return;
+
+      if (drag.mode === 'resize') {
+        const corner = drag.corner || 'se';
+        const sx = corner.includes('w') ? -1 : 1;
+        const sy = corner.includes('n') ? -1 : 1;
+        const baseRadius = Math.max(60, Math.hypot(drag.stageW, drag.stageH) * 0.42);
+        const diagDelta = (dx * sx + dy * sy) * 0.72;
+        const nextScale = Math.max(
+          0.25,
+          Math.min(3.0, Math.round(drag.origScale * (1 + diagDelta / baseRadius) * 100) / 100)
+        );
+        setLiveVideoTransform({
+          scale: nextScale,
+          offsetX: drag.origOffsetX,
+          offsetY: drag.origOffsetY,
+        });
+        showPinchPercentageBadge(Math.round(nextScale * 100));
+      } else {
+        let nextX = Math.max(-65, Math.min(65, Math.round((drag.origOffsetX + (dx / drag.stageW) * 100) * 10) / 10));
+        let nextY = Math.max(-65, Math.min(65, Math.round((drag.origOffsetY + (dy / drag.stageH) * 100) * 10) / 10));
+        const snapX = Math.abs(nextX) <= 2;
+        const snapY = Math.abs(nextY) <= 2;
+        if (snapX) nextX = 0;
+        if (snapY) nextY = 0;
+        setVideoSnapGuides({ x: snapX, y: snapY });
+        setLiveVideoTransform({
+          scale: drag.origScale,
+          offsetX: nextX,
+          offsetY: nextY,
+        });
+      }
+    };
+
+    const onUp = () => {
+      const drag = videoDragRef.current;
+      if (!drag) return;
+      videoDragRef.current = null;
+      setVideoSnapGuides({ x: false, y: false });
+      if (drag.moved) {
+        setLiveVideoTransform((cur) => {
+          if (cur) commitVideoTransform(cur.scale, cur.offsetX, cur.offsetY);
+          return null;
+        });
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [commitVideoTransform]);
 
   const directCandidate = clip.mp4Url || clip.videoSrc || videoSrc || '';
   const hasDirectVideo = isDirectPlayableMediaUrl(directCandidate);
@@ -2747,6 +2975,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                     cropPreset: 'free',
                     clipCropPanX: 0,
                     clipCropPanY: 0,
+                    offsetX: 0,
+                    offsetY: 0,
                   });
                 }}
                 className="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold cursor-pointer"
@@ -3416,7 +3646,27 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         <div
           ref={stageFrameRef}
           style={stageInlineStyle}
-          className={`relative ${getAspectRatioDimensions()} rounded-2xl overflow-hidden border border-slate-800 shadow-lg flex flex-col items-center justify-center group ${
+          onPointerDown={(e) => {
+            if (isPangkasOpen) return;
+            const target = e.target as HTMLElement;
+            if (target.closest('[data-stage-overlay="true"]') || target.closest('button[data-play-btn="true"]')) return;
+            startVideoTransformPointer('move', e);
+          }}
+          onTouchStart={handleVideoStageTouchStart}
+          onTouchMove={handleVideoStageTouchMove}
+          onTouchEnd={handleVideoStageTouchEnd}
+          onTouchCancel={handleVideoStageTouchEnd}
+          onWheel={(e) => {
+            if (isPangkasOpen) return;
+            if (!e.ctrlKey && !e.metaKey && selectedStageOverlay !== 'video') return;
+            e.preventDefault();
+            const step = e.deltaY < 0 ? 0.05 : -0.05;
+            const nextScale = Math.max(0.25, Math.min(3.0, Math.round((activeVideoScale + step) * 100) / 100));
+            setSelectedStageOverlay('video');
+            commitVideoTransform(nextScale, activeVideoOffsetX, activeVideoOffsetY);
+            showPinchPercentageBadge(Math.round(nextScale * 100));
+          }}
+          className={`relative ${getAspectRatioDimensions()} rounded-2xl overflow-hidden border border-slate-800 shadow-lg flex flex-col items-center justify-center group touch-none ${
             framingLayout === 'blur-backdrop-center' && canvasBgMode === 'white'
               ? 'bg-white'
               : 'bg-black'
@@ -3472,7 +3722,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       : 'scale-100'
                   }`}
                 />
-                {!isPangkasOpen && (isAutoReframeOpen || clip.autoReframeEnabled) && (
+                {!isPangkasOpen && isAutoReframeOpen && (
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 z-[5] pointer-events-none border-2 border-[#2563EB] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]"
@@ -3577,16 +3827,16 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                     }}
                     style={{
                       position: 'absolute',
-                      left: `${-(activeCropRect.x / activeCropRect.width) * croppedBox.w}px`,
-                      top: `${-(activeCropRect.y / activeCropRect.height) * croppedBox.h}px`,
-                      width: `${(100 / activeCropRect.width) * croppedBox.w}px`,
-                      height: `${(100 / activeCropRect.height) * croppedBox.h}px`,
+                      left: `${-(activeCropRect.x / Math.max(1, activeCropRect.width)) * croppedBox.w}px`,
+                      top: `${-(activeCropRect.y / Math.max(1, activeCropRect.height)) * croppedBox.h}px`,
+                      width: `${(100 / Math.max(1, activeCropRect.width)) * croppedBox.w}px`,
+                      height: `${(100 / Math.max(1, activeCropRect.height)) * croppedBox.h}px`,
                       maxWidth: 'none',
                       maxHeight: 'none',
                       objectFit: 'fill',
                     }}
                   />
-                  {!isPangkasOpen && (isAutoReframeOpen || clip.autoReframeEnabled) && (
+                  {!isPangkasOpen && isAutoReframeOpen && (
                     <div
                       aria-hidden="true"
                       className="absolute inset-0 z-[5] pointer-events-none border-2 border-[#2563EB] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]"
@@ -3595,6 +3845,69 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                 </div>
               </div>
             </>
+          )}
+
+          {/* Interactive Video Selection Frame with 4 Corner Resize Handles (Desktop & Mobile) */}
+          {!isPangkasOpen && selectedStageOverlay === 'video' && (
+            <div
+              data-stage-overlay="true"
+              className="pointer-events-none absolute z-[16] flex items-center justify-center"
+              style={{
+                left: '50%',
+                top: '50%',
+                width: `${Math.max(40, croppedBox.w)}px`,
+                height: `${Math.max(40, croppedBox.h)}px`,
+                transform: `translate(calc(-50% + ${clipCropPanX}%), calc(-50% + ${clipCropPanY}%)) scale(${activeVideoScale.toFixed(3)}) rotate(${cropRotation}deg)`,
+                transformOrigin: 'center center',
+              }}
+            >
+              <div className="relative w-full h-full border-[1.5px] border-blue-400/95 shadow-[0_0_0_1px_rgba(255,255,255,0.45)]">
+                {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => {
+                  const posCls =
+                    corner === 'nw'
+                      ? 'top-0 left-0 cursor-nwse-resize'
+                      : corner === 'ne'
+                      ? 'top-0 right-0 cursor-nesw-resize'
+                      : corner === 'sw'
+                      ? 'bottom-0 left-0 cursor-nesw-resize'
+                      : 'bottom-0 right-0 cursor-nwse-resize';
+                  const translateCls =
+                    corner === 'nw'
+                      ? '-translate-x-1/2 -translate-y-1/2'
+                      : corner === 'ne'
+                      ? 'translate-x-1/2 -translate-y-1/2'
+                      : corner === 'sw'
+                      ? '-translate-x-1/2 translate-y-1/2'
+                      : 'translate-x-1/2 translate-y-1/2';
+                  const invScale = 1 / Math.max(0.25, activeVideoScale);
+                  return (
+                    <button
+                      key={corner}
+                      type="button"
+                      data-stage-overlay="true"
+                      aria-label={`Ubah skala video sudut ${corner.toUpperCase()}`}
+                      title="Tarik sudut untuk ubah ukuran video (0.25x–3.0x)"
+                      onPointerDown={(e) => startVideoTransformPointer('resize', e, corner)}
+                      style={{
+                        touchAction: 'none',
+                        transform: `scale(${invScale.toFixed(3)})`,
+                      }}
+                      className={`pointer-events-auto absolute ${posCls} ${translateCls} w-7 h-7 rounded-full flex items-center justify-center z-30 bg-transparent`}
+                    >
+                      <span className="w-3.5 h-3.5 rounded-[4px] bg-white border-2 border-[#2563EB] shadow-md block" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Center Snap Guides for Video Dragging */}
+          {videoSnapGuides.x && (
+            <div className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-[1.5px] bg-blue-400 z-[25] shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
+          )}
+          {videoSnapGuides.y && (
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1.5px] bg-blue-400 z-[25] shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
           )}
 
           {pinchBadgeText && (
@@ -3720,49 +4033,101 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           ) : (
             clip.hook &&
             clip.hook.trim().length > 0 &&
-            (!clip.hookDuration || currentTime <= clip.hookDuration) && (
-              <div
-                style={{
-                  left: `${activeHookPosX}%`,
-                  top: `${activeHookPosY}%`,
-                  transform: `translate(-50%, -50%) scale(${(effectiveHookScale / 100).toFixed(3)})`,
-                  transformOrigin: 'center center',
-                  touchAction: 'none',
-                }}
-                onPointerDown={(e) => startOverlayPointer('hook', 'move', e)}
-                onTouchStart={(e) => handleOverlayPinchStart('hook', e)}
-                onTouchMove={(e) => handleOverlayPinchMove('hook', e)}
-                onTouchEnd={handleOverlayPinchEnd}
-                onTouchCancel={handleOverlayPinchEnd}
-                className={`group/hookbox absolute max-w-[88%] w-max z-20 pointer-events-auto touch-none select-none text-center cursor-move p-0.5 rounded-xl ${
-                  selectedStageOverlay === 'hook'
-                    ? 'border-2 border-dashed border-blue-500 bg-blue-500/10'
-                    : 'border-2 border-dashed border-transparent hover:border-blue-400/70'
-                }`}
-              >
+            (!clip.hookDuration || currentTime <= clip.hookDuration) && (() => {
+              const isWhiteQuoteCard =
+                clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white';
+              const quoteSegments = isWhiteQuoteCard
+                ? parseQuoteWhiteWords(clip.hook, clip.hookTextSpans)
+                : [];
+              const topLabelText = String(clip.hookSubLabel || '').trim().toUpperCase();
+              return (
                 <div
-                  className={
-                    clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white'
-                      ? 'bg-white/95 text-[#0F172A] font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-xl border border-slate-200/90 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden'
-                      : 'bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden'
-                  }
-                >
-                  {clip.hook}
-                </div>
-                <button
-                  type="button"
-                  aria-label="Ubah ukuran teks overlay"
-                  title="Tarik sudut untuk ubah ukuran teks"
-                  onPointerDown={(e) => startOverlayPointer('hook', 'resize', e)}
-                  style={{ touchAction: 'none' }}
-                  className={`absolute -bottom-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#2563EB] text-white border-2 border-white shadow-md items-center justify-center cursor-nwse-resize z-30 ${
-                    selectedStageOverlay === 'hook' ? 'flex' : 'hidden group-hover/hookbox:flex'
+                  data-stage-overlay="true"
+                  style={{
+                    left: `${activeHookPosX}%`,
+                    top: `${activeHookPosY}%`,
+                    transform: `translate(-50%, -50%) scale(${(effectiveHookScale / 100).toFixed(3)})`,
+                    transformOrigin: 'center center',
+                    touchAction: 'none',
+                  }}
+                  onPointerDown={(e) => startOverlayPointer('hook', 'move', e)}
+                  onTouchStart={(e) => handleOverlayPinchStart('hook', e)}
+                  onTouchMove={(e) => handleOverlayPinchMove('hook', e)}
+                  onTouchEnd={handleOverlayPinchEnd}
+                  onTouchCancel={handleOverlayPinchEnd}
+                  className={`group/hookbox absolute z-20 pointer-events-auto touch-none select-none text-center cursor-move p-0.5 rounded-2xl ${
+                    isWhiteQuoteCard ? 'w-[90%] max-w-[92%]' : 'max-w-[88%] w-max'
+                  } ${
+                    selectedStageOverlay === 'hook'
+                      ? 'border-2 border-dashed border-blue-500 bg-blue-500/10'
+                      : 'border-2 border-dashed border-transparent hover:border-blue-400/70'
                   }`}
                 >
-                  <Maximize2 className="w-3 h-3" />
-                </button>
-              </div>
-            )
+                  {isWhiteQuoteCard ? (
+                    <div className="relative w-full flex flex-col items-center overflow-visible">
+                      {topLabelText && (
+                        <div
+                          className="mb-3.5 px-2 text-white text-[12px] sm:text-[13px] font-black uppercase tracking-wide leading-tight text-center pointer-events-none"
+                          style={{
+                            WebkitTextStroke: '3px #0A192F',
+                            paintOrder: 'stroke fill',
+                            textShadow: '0 2px 6px rgba(0, 0, 0, 0.55)',
+                          }}
+                        >
+                          {topLabelText}
+                        </div>
+                      )}
+                      <div className="relative w-full bg-white rounded-2xl shadow-lg px-4 pt-5 pb-3.5 border border-slate-200/90 overflow-visible">
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black border-2 border-white shadow-md flex items-center justify-center text-white font-serif text-[26px] font-black leading-none pt-2.5 select-none pointer-events-none"
+                        >
+                          ”
+                        </span>
+                        <p className="text-black font-extrabold text-[13px] sm:text-[14px] leading-snug text-center whitespace-normal break-words">
+                          {clip.hookTextSpans && clip.hookTextSpans.length > 0
+                            ? clip.hookTextSpans.map((sp, idx) => (
+                                <span
+                                  key={idx}
+                                  style={{
+                                    color: sp.color || '#000000',
+                                    fontFamily: sp.fontFamily || undefined,
+                                    fontWeight: sp.fontWeight || undefined,
+                                  }}
+                                >
+                                  {sp.text}
+                                </span>
+                              ))
+                            : quoteSegments.map((seg, idx) => (
+                                <React.Fragment key={idx}>
+                                  {idx > 0 ? ' ' : ''}
+                                  <span style={{ color: seg.color || '#000000' }}>{seg.text}</span>
+                                </React.Fragment>
+                              ))}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden">
+                      {clip.hook}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    data-stage-overlay="true"
+                    aria-label="Ubah ukuran teks overlay"
+                    title="Tarik sudut untuk ubah ukuran teks"
+                    onPointerDown={(e) => startOverlayPointer('hook', 'resize', e)}
+                    style={{ touchAction: 'none' }}
+                    className={`absolute -bottom-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#2563EB] text-white border-2 border-white shadow-md items-center justify-center cursor-nwse-resize z-30 ${
+                      selectedStageOverlay === 'hook' ? 'flex' : 'hidden group-hover/hookbox:flex'
+                    }`}
+                  >
+                    <Maximize2 className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })()
           )}
 
           {(isAutoMutedByPolicy || isMuted) && (
@@ -3788,18 +4153,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           {!isPangkasOpen && (
             <button
               type="button"
+              data-play-btn="true"
               onClick={() => {
-                setSelectedStageOverlay(null);
+                if (Date.now() < justPinchedUntilRef.current) return;
+                setSelectedStageOverlay('video');
                 void handleTogglePlayGesture();
               }}
               aria-label={isPlaying ? 'Jeda video' : 'Putar video'}
-              className={`absolute inset-0 z-10 pointer-events-auto flex items-center justify-center transition-opacity cursor-pointer ${
+              className={`absolute inset-0 z-10 pointer-events-none flex items-center justify-center transition-opacity ${
                 isYoutubeMode && !isPlaying
                   ? 'bg-black/35 opacity-100'
-                  : 'bg-black/25 opacity-0 group-hover:opacity-100'
+                  : 'bg-black/15 opacity-0 group-hover:opacity-100'
               }`}
             >
-              <div className="w-14 h-14 rounded-full bg-white text-gray-950 flex items-center justify-center shadow-xl">
+              <div
+                data-play-btn="true"
+                className="pointer-events-auto cursor-pointer w-14 h-14 rounded-full bg-white text-gray-950 flex items-center justify-center shadow-xl"
+              >
                 {isPlaying ? (
                   <Pause className="w-6 h-6 fill-current" />
                 ) : (

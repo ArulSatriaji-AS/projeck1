@@ -163,11 +163,21 @@ export interface ClipItem {
   hookPosition?: 'top' | 'bottom';
   hookDuration?: number;
   hookTemplate?: string;
+  hookSubLabel?: string;
   canvasBgMode?: 'black' | 'blur' | 'white';
   canvasBgColor?: string;
   clipCropZoom?: number;
   clipCropPanX?: number;
   clipCropPanY?: number;
+  scale?: number;
+  offsetX?: number;
+  offsetY?: number;
+  hookTextSpans?: Array<{
+    text: string;
+    color?: string;
+    fontFamily?: string;
+    fontWeight?: number | string;
+  }>;
   cropRect?: {
     x: number;
     y: number;
