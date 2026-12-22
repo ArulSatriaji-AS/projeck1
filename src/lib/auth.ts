@@ -77,14 +77,31 @@ export function parseCookies(cookieHeader?: string): Record<string, string> {
   return out;
 }
 
+function appendSetCookieHeader(res: any, cookie: string): void {
+  if (typeof res?.setHeader === "function" && typeof res?.getHeader === "function") {
+    const prev = res.getHeader("Set-Cookie");
+    if (!prev) {
+      res.setHeader("Set-Cookie", cookie);
+    } else if (Array.isArray(prev)) {
+      res.setHeader("Set-Cookie", [...prev, cookie]);
+    } else {
+      res.setHeader("Set-Cookie", [String(prev), cookie]);
+    }
+    return;
+  }
+  if (typeof res?.append === "function") {
+    res.append("Set-Cookie", cookie);
+  }
+}
+
 export function setSessionCookie(res: Response, token: string): void {
   const cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_MAX_AGE_SEC}; HttpOnly; Secure; SameSite=None; Partitioned`;
-  res.append("Set-Cookie", cookie);
+  appendSetCookieHeader(res, cookie);
 }
 
 export function clearSessionCookie(res: Response): void {
   const cookie = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`;
-  res.append("Set-Cookie", cookie);
+  appendSetCookieHeader(res, cookie);
 }
 
 export function extractBearerToken(req: Request): string | null {

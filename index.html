@@ -7915,6 +7915,17 @@
       color: #DC2626;
       border-color: #FECACA;
     }
+    #authModal .btn-clipa-modal-close {
+      color: #475569;
+      background-color: rgba(226, 232, 240, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+    #authModal .btn-clipa-modal-close:hover,
+    #authModal .btn-clipa-modal-close:focus-visible {
+      background-color: #FEE2E2;
+      color: #B91C1C;
+      border-color: #FCA5A5;
+    }
   </style>
 </head>
 <body>
@@ -47270,6 +47281,115 @@
       toggleAuthPasswordVisibility(true);
     }
 
+    const CLIPA_LOCAL_USERS_KEY = "clipa_local_users_v1";
+    const CLIPA_LOCAL_ACTIVE_KEY = "clipa_local_active_email_v1";
+
+    async function hashLocalFallbackPassword(password, salt) {
+      const text = String(salt) + ":" + String(password);
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode(text);
+        const digest = await window.crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      }
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return ("00000000" + (h >>> 0).toString(16)).slice(-8);
+    }
+
+    function loadLocalFallbackUsers() {
+      try {
+        const raw = localStorage.getItem(CLIPA_LOCAL_USERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalFallbackUsers(users) {
+      try {
+        localStorage.setItem(CLIPA_LOCAL_USERS_KEY, JSON.stringify(users));
+      } catch (e) {}
+    }
+
+    function sanitizeLocalFallbackUser(rec) {
+      return {
+        id: rec.id,
+        email: rec.email,
+        name: rec.name,
+        plan: "Lokal",
+        storageUsedMb: 0,
+        storageLimitMb: 500,
+        dailyAiCredits: 0,
+        dailyAiLimit: 15,
+        creditsResetAt: rec.createdAt,
+        hasMcpToken: false,
+        createdAt: rec.createdAt,
+        isLocalFallback: true
+      };
+    }
+
+    function restoreLocalFallbackSession() {
+      try {
+        const activeEmail = String(localStorage.getItem(CLIPA_LOCAL_ACTIVE_KEY) || "").trim().toLowerCase();
+        if (!activeEmail) return null;
+        const users = loadLocalFallbackUsers();
+        const found = users.find(function (u) { return u && u.email === activeEmail; });
+        return found ? sanitizeLocalFallbackUser(found) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function handleLocalFallbackAuth(mode, email, password, name) {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
+        throw new Error("Format alamat email tidak valid.");
+      }
+      if (String(password || "").length < 6) {
+        throw new Error("Kata sandi minimal 6 karakter.");
+      }
+      const users = loadLocalFallbackUsers();
+      if (mode === "register") {
+        if (users.some(function (u) { return u && u.email === normalizedEmail; })) {
+          throw new Error("Email sudah terdaftar. Silakan masuk.");
+        }
+        const saltBytes = new Uint8Array(12);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(saltBytes);
+        }
+        const salt = Array.from(saltBytes).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        const passHash = await hashLocalFallbackPassword(password, salt);
+        const displayName = name && name.length >= 2 ? name.slice(0, 60) : normalizedEmail.split("@")[0].slice(0, 40);
+        const rec = {
+          id: "local_" + Date.now(),
+          email: normalizedEmail,
+          name: displayName,
+          salt: salt,
+          passHash: passHash,
+          createdAt: new Date().toISOString()
+        };
+        users.push(rec);
+        saveLocalFallbackUsers(users);
+        try { localStorage.setItem(CLIPA_LOCAL_ACTIVE_KEY, normalizedEmail); } catch (e) {}
+        return sanitizeLocalFallbackUser(rec);
+      }
+
+      const existing = users.find(function (u) { return u && u.email === normalizedEmail; });
+      if (!existing) {
+        throw new Error("Email atau kata sandi salah.");
+      }
+      const checkHash = await hashLocalFallbackPassword(password, existing.salt || "");
+      if (checkHash !== existing.passHash) {
+        throw new Error("Email atau kata sandi salah.");
+      }
+      try { localStorage.setItem(CLIPA_LOCAL_ACTIVE_KEY, normalizedEmail); } catch (e) {}
+      return sanitizeLocalFallbackUser(existing);
+    }
+
     async function handleAuthFormSubmit(event) {
       if (event) event.preventDefault();
       const alertEl = document.getElementById("authModalAlert");
@@ -47281,6 +47401,10 @@
       if (alertEl) { alertEl.classList.add("d-none"); alertEl.textContent = ""; }
       if (!email || !password) {
         if (alertEl) { alertEl.textContent = "Masukkan email dan kata sandi Anda."; alertEl.classList.remove("d-none"); }
+        return;
+      }
+      if (password.length < 6) {
+        if (alertEl) { alertEl.textContent = "Kata sandi minimal 6 karakter."; alertEl.classList.remove("d-none"); }
         return;
       }
 
@@ -47297,13 +47421,40 @@
           headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ email: email, password: password, name: name })
         });
-        const data = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || !data.success) {
-          throw new Error(data.error || "Gagal masuk ke akun.");
+        const rawText = await resp.text();
+        let data = {};
+        try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) { data = {}; }
+
+        const shouldUseLocalFallback =
+          resp.status === 503 ||
+          (data && data.code === "TURSO_NOT_CONFIGURED");
+
+        if (shouldUseLocalFallback) {
+          const localUser = await handleLocalFallbackAuth(clipaAuthMode, email, password, name);
+          clipaAuthUser = localUser;
+          clipaAuthToken = "";
+          clipaDbMode = "local-fallback";
+          renderClipaAuthUi();
+          const modalEl = document.getElementById("authModal");
+          if (modalEl && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+          }
+          document.getElementById("authPasswordInput").value = "";
+          showToast("Mode akun lokal aktif. Selamat datang, " + localUser.name + "!");
+          return;
         }
+
+        if (!resp.ok || !data.success) {
+          const serverMsg = (data && typeof data.error === "string" && data.error.trim())
+            ? data.error.trim()
+            : ("Permintaan gagal (HTTP " + resp.status + "). Silakan coba lagi.");
+          throw new Error(serverMsg);
+        }
+
         clipaAuthUser = data.user || null;
         clipaAuthToken = data.token || "";
         clipaDbMode = data.dbMode || clipaDbMode;
+        try { localStorage.removeItem(CLIPA_LOCAL_ACTIVE_KEY); } catch (e) {}
         renderClipaAuthUi();
         const modalEl = document.getElementById("authModal");
         if (modalEl && window.bootstrap) {
@@ -47315,7 +47466,7 @@
         if (activeClip) scheduleProjectAutoSync();
       } catch (err) {
         if (alertEl) {
-          alertEl.textContent = err.message || "Gagal memproses akun.";
+          alertEl.textContent = (err && err.message) ? err.message : "Terjadi kendala saat memproses akun. Coba lagi.";
           alertEl.classList.remove("d-none");
         }
       } finally {
@@ -47334,6 +47485,7 @@
           headers: getClipaAuthHeaders()
         });
       } catch (e) {}
+      try { localStorage.removeItem(CLIPA_LOCAL_ACTIVE_KEY); } catch (e) {}
       clipaAuthUser = null;
       clipaAuthToken = "";
       clipaActiveCloudProjectId = null;
@@ -47829,16 +47981,27 @@
     (function initClipaAuthSession() {
       renderClipaAuthUi();
       fetch("/api/auth/me", { credentials: "include", headers: getClipaAuthHeaders() })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (data && data.dbMode) clipaDbMode = data.dbMode;
-          if (data && data.authenticated && data.user) {
+        .then(async function (r) {
+          const d = await r.json().catch(function () { return {}; });
+          return { status: r.status, data: d };
+        })
+        .then(function (resObj) {
+          const data = resObj && resObj.data ? resObj.data : {};
+          if (data.dbMode) clipaDbMode = data.dbMode;
+          if (data.authenticated && data.user) {
             clipaAuthUser = data.user;
             renderClipaAuthUi();
             syncProjectsFromCloud(false);
-          } else {
-            renderClipaAuthUi();
+            return;
           }
+          if (resObj.status === 503 || data.tursoConfigured === false || data.dbMode === "local-fallback") {
+            const localUser = restoreLocalFallbackSession();
+            if (localUser) {
+              clipaAuthUser = localUser;
+              clipaDbMode = "local-fallback";
+            }
+          }
+          renderClipaAuthUi();
         })
         .catch(function () {
           renderClipaAuthUi();

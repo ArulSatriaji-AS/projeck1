@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
 import {
   createSession,
   createUser,
@@ -13,18 +13,22 @@ import {
   sanitizeUser,
 } from "../src/lib/turso";
 import {
+  SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SEC,
-  clearSessionCookie,
   extractSessionToken,
   generateSessionToken,
-  hashPassword,
   hashSessionToken,
   isValidEmail,
   resolveAuthSession,
-  setSessionCookie,
   verifyMutationOrigin,
-  verifyPassword,
 } from "../src/lib/auth";
+import {
+  ensureDatabaseSchema,
+  hashPasswordNode,
+  parseRequestBody,
+  setCookieCompat,
+  verifyPasswordNode,
+} from "./_lib/db";
 
 function isValidCandidateKey(val: unknown): val is string {
   if (typeof val !== "string") return false;
@@ -57,6 +61,16 @@ function buildPublicMcpUrl(req: any, token: string): string {
   return `${origin}/api/mcp?token=${encodeURIComponent(token)}`;
 }
 
+function writeSessionCookie(res: any, token: string): void {
+  const cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_MAX_AGE_SEC}; HttpOnly; Secure; SameSite=None; Partitioned`;
+  setCookieCompat(res, cookie);
+}
+
+function writeClearSessionCookie(res: any): void {
+  const cookie = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`;
+  setCookieCompat(res, cookie);
+}
+
 async function issueSessionForUser(res: any, userId: string): Promise<string> {
   const token = generateSessionToken();
   const tokenHash = hashSessionToken(token);
@@ -68,7 +82,7 @@ async function issueSessionForUser(res: any, userId: string): Promise<string> {
     expires_at: expiresAt.toISOString(),
     created_at: now.toISOString(),
   });
-  setSessionCookie(res, token);
+  writeSessionCookie(res, token);
   return token;
 }
 
@@ -114,18 +128,67 @@ export default async function handler(req: any, res: any) {
       });
     }
 
+    // POST /api/auth/logout always clears cookie cleanly even without DB
+    if (action === "logout") {
+      if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
+      try {
+        const schema = await ensureDatabaseSchema();
+        if (schema.ok) {
+          const { token } = extractSessionToken(req);
+          if (token) {
+            await deleteSession(hashSessionToken(token)).catch(() => {});
+          }
+        }
+      } finally {
+        writeClearSessionCookie(res);
+      }
+      return res.json({ success: true });
+    }
+
+    // Ensure Turso tables exist before any SELECT/INSERT query
+    const schema = await ensureDatabaseSchema();
+    if (!schema.configured) {
+      if (action === "me") {
+        return res.status(200).json({
+          success: true,
+          authenticated: false,
+          user: null,
+          dbMode: "local-fallback",
+          tursoConfigured: false,
+        });
+      }
+      return res.status(503).json({
+        success: false,
+        code: "TURSO_NOT_CONFIGURED",
+        error: schema.error || "Database cloud (TURSO_DATABASE_URL) belum terpasang di server.",
+        dbMode: "local-fallback",
+      });
+    }
+    if (!schema.ok) {
+      return res.status(503).json({
+        success: false,
+        code: "DB_SCHEMA_ERROR",
+        error: schema.error || "Gagal menyiapkan database akun di server. Coba lagi sebentar.",
+        dbMode: schema.mode,
+      });
+    }
+
     // POST /api/auth/register
     if (action === "register") {
       if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
       if (!verifyMutationOrigin(req)) {
         return res.status(403).json({ success: false, error: "Permintaan ditolak karena asal halaman tidak valid." });
       }
-      const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-      const password = typeof req.body?.password === "string" ? req.body.password : "";
-      const rawName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+      const body = await parseRequestBody(req);
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const password = typeof body.password === "string" ? body.password : "";
+      const rawName = typeof body.name === "string" ? body.name.trim() : "";
 
+      if (!email) {
+        return res.status(400).json({ success: false, error: "Masukkan alamat email Anda." });
+      }
       if (!isValidEmail(email)) {
-        return res.status(400).json({ success: false, error: "Masukkan alamat email yang valid." });
+        return res.status(400).json({ success: false, error: "Format alamat email tidak valid." });
       }
       if (password.length < 6) {
         return res.status(400).json({ success: false, error: "Kata sandi minimal 6 karakter." });
@@ -134,11 +197,11 @@ export default async function handler(req: any, res: any) {
 
       const existing = await getUserByEmail(email);
       if (existing) {
-        return res.status(409).json({ success: false, error: "Email tersebut sudah terdaftar. Silakan masuk." });
+        return res.status(400).json({ success: false, code: "EMAIL_EXISTS", error: "Email sudah terdaftar. Silakan masuk." });
       }
 
-      const passwordHash = await hashPassword(password);
-      const userId = `usr_${crypto.randomBytes(12).toString("hex")}`;
+      const passwordHash = hashPasswordNode(password);
+      const userId = `usr_${randomBytes(12).toString("hex")}`;
       const created = await createUser({
         id: userId,
         email,
@@ -163,19 +226,27 @@ export default async function handler(req: any, res: any) {
       if (!verifyMutationOrigin(req)) {
         return res.status(403).json({ success: false, error: "Permintaan ditolak karena asal halaman tidak valid." });
       }
-      const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-      const password = typeof req.body?.password === "string" ? req.body.password : "";
+      const body = await parseRequestBody(req);
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const password = typeof body.password === "string" ? body.password : "";
 
-      if (!isValidEmail(email) || !password) {
+      if (!email || !password) {
         return res.status(400).json({ success: false, error: "Masukkan email dan kata sandi Anda." });
       }
+      if (!isValidEmail(email)) {
+        return res.status(400).json({ success: false, error: "Format alamat email tidak valid." });
+      }
+      if (password.length < 6) {
+        return res.status(400).json({ success: false, error: "Kata sandi minimal 6 karakter." });
+      }
+
       const user = await getUserByEmail(email);
       if (!user) {
-        return res.status(401).json({ success: false, error: "Email atau kata sandi tidak cocok." });
+        return res.status(401).json({ success: false, error: "Email atau kata sandi salah." });
       }
-      const ok = await verifyPassword(password, user.password_hash);
+      const ok = verifyPasswordNode(password, user.password_hash);
       if (!ok) {
-        return res.status(401).json({ success: false, error: "Email atau kata sandi tidak cocok." });
+        return res.status(401).json({ success: false, error: "Email atau kata sandi salah." });
       }
       const freshUser = await resetDailyCreditsIfNeeded(user);
       const token = await issueSessionForUser(res, freshUser.id);
@@ -185,20 +256,6 @@ export default async function handler(req: any, res: any) {
         token,
         dbMode: getDbMode(),
       });
-    }
-
-    // POST /api/auth/logout
-    if (action === "logout") {
-      if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
-      try {
-        const { token } = extractSessionToken(req);
-        if (token) {
-          await deleteSession(hashSessionToken(token)).catch(() => {});
-        }
-      } finally {
-        clearSessionCookie(res);
-      }
-      return res.json({ success: true });
     }
 
     // GET /api/auth/me
@@ -212,6 +269,7 @@ export default async function handler(req: any, res: any) {
             authenticated: false,
             user: null,
             dbMode: getDbMode(),
+            tursoConfigured: true,
           });
         }
         return res.json({
@@ -219,6 +277,7 @@ export default async function handler(req: any, res: any) {
           authenticated: true,
           user: resolved.user,
           dbMode: getDbMode(),
+          tursoConfigured: true,
         });
       } catch {
         return res.json({
@@ -226,6 +285,7 @@ export default async function handler(req: any, res: any) {
           authenticated: false,
           user: null,
           dbMode: getDbMode(),
+          tursoConfigured: true,
         });
       }
     }
@@ -301,9 +361,12 @@ export default async function handler(req: any, res: any) {
     return res.status(404).json({ success: false, error: "Aksi autentikasi tidak dikenal." });
   } catch (err: any) {
     if (err?.code === "EMAIL_EXISTS") {
-      return res.status(409).json({ success: false, error: "Email tersebut sudah terdaftar. Silakan masuk." });
+      return res.status(400).json({ success: false, code: "EMAIL_EXISTS", error: "Email sudah terdaftar. Silakan masuk." });
     }
     console.error("[Auth API] Error:", err);
-    return res.status(500).json({ success: false, error: "Terjadi kesalahan layanan autentikasi. Coba lagi." });
+    return res.status(500).json({
+      success: false,
+      error: "Terjadi kendala pada layanan autentikasi server. Silakan coba lagi.",
+    });
   }
 }
