@@ -47427,6 +47427,8 @@
 
         const shouldUseLocalFallback =
           resp.status === 503 ||
+          resp.status === 500 ||
+          Boolean(data && data.fallbackLocal) ||
           (data && data.code === "TURSO_NOT_CONFIGURED");
 
         if (shouldUseLocalFallback) {

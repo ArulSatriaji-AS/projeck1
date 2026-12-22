@@ -3,16 +3,18 @@ import {
   deleteProjectById,
   deleteReference,
   getAllReferences,
+  getDb,
   getDbMode,
   getProjectById,
   getUserById,
   insertReference,
   listProjectsByUser,
   recomputeUserStorage,
+  resolveAuthSession,
   sanitizeUser,
   upsertProject,
-} from "../src/lib/turso";
-import { resolveAuthSession, verifyMutationOrigin } from "../src/lib/auth";
+  verifyMutationOrigin,
+} from "./_lib/db.js";
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{3,120}$/;
 
@@ -62,6 +64,14 @@ export default async function handler(req: any, res: any) {
   const { resource, id } = extractResourceAndId(req);
 
   try {
+    if (!getDb()) {
+      return res.status(503).json({
+        success: false,
+        fallbackLocal: true,
+        code: "TURSO_NOT_CONFIGURED",
+        error: "Database cloud belum aktif",
+      });
+    }
     // References resource (preserves /api/references CRUD on Vercel)
     if (resource === "references") {
       if (method === "GET") {

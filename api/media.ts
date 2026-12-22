@@ -8,10 +8,11 @@ import {
   insertTtsAsset,
   recomputeUserStorage,
   resetDailyCreditsIfNeeded,
+  resolveAuthSession,
   sanitizeUser,
-} from "../src/lib/turso";
-import { resolveAuthSession, verifyMutationOrigin } from "../src/lib/auth";
-import uploadHandler, { serveLocalUpload } from "./_lib/upload";
+  verifyMutationOrigin,
+} from "./_lib/db.js";
+import uploadHandler, { serveLocalUpload } from "./_lib/upload.js";
 import geminiFilesUploadHandler from "./_lib/gemini-files-upload.js";
 import geminiFilesDeleteHandler from "./_lib/gemini-files-delete.js";
 import photoAiEditHandler from "./_lib/photo-ai-edit.js";

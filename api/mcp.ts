@@ -11,7 +11,7 @@ import {
   upsertProject,
   type ProjectStatus,
   type UserRecord,
-} from "../src/lib/turso";
+} from "./_lib/db.js";
 import { safeJsonParse } from "../lib/safeJsonParse.js";
 
 const VALID_ASPECT_RATIOS = ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"] as const;

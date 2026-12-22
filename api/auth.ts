@@ -1,34 +1,32 @@
 import { randomBytes } from "node:crypto";
 import {
+  SESSION_MAX_AGE_SEC,
+  clearSessionCookieCompat,
   createSession,
   createUser,
   deleteSession,
+  ensureDatabaseSchema,
   ensureUserMcpToken,
+  extractSessionToken,
+  generateSessionToken,
+  getDb,
   getDbMode,
+  getQueryParam,
   getUserByEmail,
   getUserById,
+  hashPasswordNode,
+  hashSessionToken,
+  isValidEmail,
+  parseRequestBody,
   recomputeUserStorage,
   regenerateUserMcpToken,
   resetDailyCreditsIfNeeded,
-  sanitizeUser,
-} from "../src/lib/turso";
-import {
-  SESSION_COOKIE_NAME,
-  SESSION_MAX_AGE_SEC,
-  extractSessionToken,
-  generateSessionToken,
-  hashSessionToken,
-  isValidEmail,
   resolveAuthSession,
+  sanitizeUser,
+  setSessionCookieCompat,
   verifyMutationOrigin,
-} from "../src/lib/auth";
-import {
-  ensureDatabaseSchema,
-  hashPasswordNode,
-  parseRequestBody,
-  setCookieCompat,
   verifyPasswordNode,
-} from "./_lib/db";
+} from "./_lib/db.js";
 
 function isValidCandidateKey(val: unknown): val is string {
   if (typeof val !== "string") return false;
@@ -53,22 +51,12 @@ function buildPublicMcpUrl(req: any, token: string): string {
   if (configured && /^https?:\/\//i.test(configured) && !configured.includes("MY_APP_URL")) {
     origin = configured.replace(/\/+$/, "");
   } else {
-    const protoRaw = String(req.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
+    const protoRaw = String(req?.headers?.["x-forwarded-proto"] || "https").split(",")[0].trim();
     const proto = protoRaw === "http" ? "http" : "https";
-    const host = String(req.headers?.["x-forwarded-host"] || req.headers?.host || "").split(",")[0].trim();
+    const host = String(req?.headers?.["x-forwarded-host"] || req?.headers?.host || "").split(",")[0].trim();
     origin = host ? `${proto}://${host}` : "";
   }
   return `${origin}/api/mcp?token=${encodeURIComponent(token)}`;
-}
-
-function writeSessionCookie(res: any, token: string): void {
-  const cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_MAX_AGE_SEC}; HttpOnly; Secure; SameSite=None; Partitioned`;
-  setCookieCompat(res, cookie);
-}
-
-function writeClearSessionCookie(res: any): void {
-  const cookie = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`;
-  setCookieCompat(res, cookie);
 }
 
 async function issueSessionForUser(res: any, userId: string): Promise<string> {
@@ -82,15 +70,15 @@ async function issueSessionForUser(res: any, userId: string): Promise<string> {
     expires_at: expiresAt.toISOString(),
     created_at: now.toISOString(),
   });
-  writeSessionCookie(res, token);
+  setSessionCookieCompat(res, token);
   return token;
 }
 
 function resolveAuthAction(req: any): string {
-  const qAction = typeof req.query?.action === "string" ? req.query.action.trim().toLowerCase() : "";
+  const qAction = getQueryParam(req, "action").toLowerCase();
   if (qAction) return qAction;
 
-  const rawUrl = String(req.url || "").split("?")[0].replace(/\/+$/, "");
+  const rawUrl = String(req?.url || "").split("?")[0].replace(/\/+$/, "");
   if (rawUrl.endsWith("/api/env-status")) return "env-status";
   if (rawUrl.endsWith("/api/config/keys")) return "config-keys";
   if (rawUrl.endsWith("/api/auth/register")) return "register";
@@ -104,76 +92,87 @@ function resolveAuthAction(req: any): string {
 }
 
 export default async function handler(req: any, res: any) {
-  const action = resolveAuthAction(req);
-  const method = String(req.method || "GET").toUpperCase();
-
   try {
-    // Public boolean environment status (never leaks secret values)
+    const action = resolveAuthAction(req);
+    const method = String(req?.method || "GET").toUpperCase();
+
+    // 1) Status endpoints ALWAYS return safe JSON 200 without touching database
     if (action === "env-status") {
-      if (method !== "GET") return res.status(405).json({ success: false, error: "Method tidak diizinkan." });
-      return res.json({
+      return res.status(200).json({
+        success: true,
         hasGeminiKey: getOrderedGeminiApiKeys().length > 0,
         hasPixabayKey: Boolean(getServerPixabayApiKey()),
+        hasDatabase: Boolean(getDb()),
       });
     }
 
-    // Config keys status for client-side B-Roll fetching
     if (action === "config-keys") {
-      if (method !== "GET") return res.status(405).json({ success: false, error: "Method tidak diizinkan." });
       const pixabayApiKey = getServerPixabayApiKey();
-      return res.json({
+      return res.status(200).json({
+        success: true,
         pixabayApiKey,
         hasPixabayKey: Boolean(pixabayApiKey),
         hasGeminiKey: getOrderedGeminiApiKeys().length > 0,
       });
     }
 
-    // POST /api/auth/logout always clears cookie cleanly even without DB
+    // 2) Logout always clears cookie cleanly even without DB
     if (action === "logout") {
-      if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
       try {
-        const schema = await ensureDatabaseSchema();
-        if (schema.ok) {
+        if (getDb()) {
           const { token } = extractSessionToken(req);
-          if (token) {
-            await deleteSession(hashSessionToken(token)).catch(() => {});
-          }
+          if (token) await deleteSession(hashSessionToken(token)).catch(() => {});
         }
       } finally {
-        writeClearSessionCookie(res);
+        clearSessionCookieCompat(res);
       }
-      return res.json({ success: true });
+      return res.status(200).json({ success: true });
     }
 
-    // Ensure Turso tables exist before any SELECT/INSERT query
-    const schema = await ensureDatabaseSchema();
-    if (!schema.configured) {
+    // 3) Check lazy database availability
+    const db = getDb();
+    if (!db) {
       if (action === "me") {
         return res.status(200).json({
           success: true,
           authenticated: false,
           user: null,
-          dbMode: "local-fallback",
+          fallbackLocal: true,
           tursoConfigured: false,
+          dbMode: "local-fallback",
         });
       }
       return res.status(503).json({
         success: false,
+        fallbackLocal: true,
         code: "TURSO_NOT_CONFIGURED",
-        error: schema.error || "Database cloud (TURSO_DATABASE_URL) belum terpasang di server.",
+        error: "Database cloud belum aktif",
         dbMode: "local-fallback",
       });
     }
+
+    const schema = await ensureDatabaseSchema();
     if (!schema.ok) {
+      if (action === "me") {
+        return res.status(200).json({
+          success: true,
+          authenticated: false,
+          user: null,
+          fallbackLocal: true,
+          tursoConfigured: schema.configured,
+          dbMode: "local-fallback",
+        });
+      }
       return res.status(503).json({
         success: false,
+        fallbackLocal: true,
         code: "DB_SCHEMA_ERROR",
-        error: schema.error || "Gagal menyiapkan database akun di server. Coba lagi sebentar.",
-        dbMode: schema.mode,
+        error: "Database cloud belum aktif",
+        dbMode: "local-fallback",
       });
     }
 
-    // POST /api/auth/register
+    // 4) POST /api/auth/register
     if (action === "register") {
       if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
       if (!verifyMutationOrigin(req)) {
@@ -220,7 +219,7 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    // POST /api/auth/login
+    // 5) POST /api/auth/login
     if (action === "login") {
       if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
       if (!verifyMutationOrigin(req)) {
@@ -244,13 +243,12 @@ export default async function handler(req: any, res: any) {
       if (!user) {
         return res.status(401).json({ success: false, error: "Email atau kata sandi salah." });
       }
-      const ok = verifyPasswordNode(password, user.password_hash);
-      if (!ok) {
+      if (!verifyPasswordNode(password, user.password_hash)) {
         return res.status(401).json({ success: false, error: "Email atau kata sandi salah." });
       }
       const freshUser = await resetDailyCreditsIfNeeded(user);
       const token = await issueSessionForUser(res, freshUser.id);
-      return res.json({
+      return res.status(200).json({
         success: true,
         user: sanitizeUser(freshUser),
         token,
@@ -258,13 +256,12 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    // GET /api/auth/me
+    // 6) GET /api/auth/me
     if (action === "me") {
-      if (method !== "GET") return res.status(405).json({ success: false, error: "Gunakan metode GET." });
       try {
         const resolved = await resolveAuthSession(req);
         if (!resolved) {
-          return res.json({
+          return res.status(200).json({
             success: true,
             authenticated: false,
             user: null,
@@ -272,7 +269,7 @@ export default async function handler(req: any, res: any) {
             tursoConfigured: true,
           });
         }
-        return res.json({
+        return res.status(200).json({
           success: true,
           authenticated: true,
           user: resolved.user,
@@ -280,7 +277,7 @@ export default async function handler(req: any, res: any) {
           tursoConfigured: true,
         });
       } catch {
-        return res.json({
+        return res.status(200).json({
           success: true,
           authenticated: false,
           user: null,
@@ -290,9 +287,8 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    // GET /api/auth/quota (authenticated)
+    // 7) GET /api/auth/quota
     if (action === "quota") {
-      if (method !== "GET") return res.status(405).json({ success: false, error: "Gunakan metode GET." });
       const resolved = await resolveAuthSession(req);
       if (!resolved) {
         return res.status(401).json({
@@ -307,16 +303,15 @@ export default async function handler(req: any, res: any) {
         return res.status(404).json({ success: false, error: "Akun tidak ditemukan." });
       }
       const fresh = await resetDailyCreditsIfNeeded(raw);
-      return res.json({
+      return res.status(200).json({
         success: true,
         user: sanitizeUser(fresh),
         dbMode: getDbMode(),
       });
     }
 
-    // GET /api/auth/mcp-token (authenticated)
+    // 8) GET /api/auth/mcp-token
     if (action === "mcp-token") {
-      if (method !== "GET") return res.status(405).json({ success: false, error: "Gunakan metode GET." });
       const resolved = await resolveAuthSession(req);
       if (!resolved) {
         return res.status(401).json({
@@ -326,14 +321,14 @@ export default async function handler(req: any, res: any) {
         });
       }
       const mcpToken = await ensureUserMcpToken(resolved.user.id);
-      return res.json({
+      return res.status(200).json({
         success: true,
         mcpToken,
         mcpUrl: buildPublicMcpUrl(req, mcpToken),
       });
     }
 
-    // POST /api/auth/mcp-token/regenerate (authenticated + CSRF origin check)
+    // 9) POST /api/auth/mcp-token/regenerate
     if (action === "mcp-token-regenerate") {
       if (method !== "POST") return res.status(405).json({ success: false, error: "Gunakan metode POST." });
       if (!verifyMutationOrigin(req)) {
@@ -351,7 +346,7 @@ export default async function handler(req: any, res: any) {
         });
       }
       const mcpToken = await regenerateUserMcpToken(resolved.user.id);
-      return res.json({
+      return res.status(200).json({
         success: true,
         mcpToken,
         mcpUrl: buildPublicMcpUrl(req, mcpToken),
@@ -363,10 +358,20 @@ export default async function handler(req: any, res: any) {
     if (err?.code === "EMAIL_EXISTS") {
       return res.status(400).json({ success: false, code: "EMAIL_EXISTS", error: "Email sudah terdaftar. Silakan masuk." });
     }
-    console.error("[Auth API] Error:", err);
-    return res.status(500).json({
+    if (err?.code === "TURSO_NOT_CONFIGURED") {
+      return res.status(503).json({
+        success: false,
+        fallbackLocal: true,
+        code: "TURSO_NOT_CONFIGURED",
+        error: "Database cloud belum aktif",
+        dbMode: "local-fallback",
+      });
+    }
+    console.error("[Auth API] Error:", err?.message || err);
+    return res.status(503).json({
       success: false,
-      error: "Terjadi kendala pada layanan autentikasi server. Silakan coba lagi.",
+      fallbackLocal: true,
+      error: "Database cloud belum aktif",
     });
   }
 }

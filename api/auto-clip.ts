@@ -3,7 +3,7 @@ import generateSubtitlesHandler from "./_lib/generate-subtitles.js";
 import videoAiEditHandler from "./_lib/video-ai-edit.js";
 import locateQuoteTrimHandler from "./_lib/locate-quote-trim.js";
 import transcribeScriptHandler from "./_lib/transcribe-script.js";
-import analyzeReferenceHandler from "./_lib/analyze-reference";
+import analyzeReferenceHandler from "./_lib/analyze-reference.js";
 import analyzeReferenceStyleHandler from "./_lib/analyze-reference-style.js";
 
 function resolveAutoClipAction(req: any): string {
