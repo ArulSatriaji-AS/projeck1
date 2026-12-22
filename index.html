@@ -494,6 +494,83 @@
       box-shadow: var(--neu-shadow-inset-sm);
     }
 
+    .settings-hub-item {
+      width: 100%;
+      text-align: left;
+      background-color: var(--neu-bg);
+      border: var(--neu-border-luminous);
+      border-radius: 1rem;
+      box-shadow: var(--neu-shadow-raised);
+      padding: 0.95rem 1.15rem;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+    }
+
+    .settings-hub-item:hover,
+    .settings-hub-item:focus-visible {
+      transform: translateY(-1px);
+      border-color: rgba(37, 99, 235, 0.35);
+      box-shadow: 7px 7px 16px rgba(163, 177, 198, 0.55), -7px -7px 16px rgba(255, 255, 255, 0.96);
+      outline: none;
+    }
+
+    .settings-hub-item:active {
+      transform: translateY(0);
+      box-shadow: var(--neu-shadow-inset-sm);
+    }
+
+    .settings-hub-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 0.85rem;
+      background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .settings-hub-chevron {
+      color: #64748B;
+      font-size: 1.05rem;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: transform 0.16s ease, color 0.16s ease;
+    }
+
+    .settings-hub-item:hover .settings-hub-chevron {
+      color: #2563EB;
+      transform: translateX(2px);
+    }
+
+    .settings-back-btn {
+      background-color: var(--neu-bg);
+      color: #0A192F;
+      border: var(--neu-border-luminous);
+      border-radius: 0.75rem;
+      box-shadow: var(--neu-shadow-raised-sm, 4px 4px 10px rgba(163, 177, 198, 0.45), -4px -4px 10px rgba(255, 255, 255, 0.9));
+      padding: 0.45rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .settings-back-btn:hover,
+    .settings-back-btn:focus-visible {
+      color: #2563EB;
+      transform: translateX(-1px);
+      outline: none;
+    }
+
+    .settings-back-btn:active {
+      box-shadow: var(--neu-shadow-inset-sm);
+    }
+
     .publish-preview-frame {
       aspect-ratio: 9 / 16;
       max-height: 280px;
@@ -5102,6 +5179,105 @@
       font-size: 0.64rem;
     }
 
+    .timeline-block-tts {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.28) 0px,
+          rgba(255, 255, 255, 0.28) 2px,
+          transparent 2px,
+          transparent 5px
+        ),
+        linear-gradient(135deg, #0A192F 0%, #2563EB 100%);
+      background-size: 100% 48%, 100% 100%;
+      background-position: center, center;
+      background-repeat: repeat-x, no-repeat;
+      color: #FFFFFF;
+      font-size: 0.64rem;
+    }
+
+    .clipa-sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid rgba(10, 25, 47, 0.12);
+      background: #E6ECF5;
+      color: #0A192F;
+      white-space: nowrap;
+      line-height: 1.2;
+      box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.75), 0 1px 2px rgba(10, 25, 47, 0.08);
+    }
+    .clipa-sync-pill.is-synced { color: #047857; border-color: rgba(16, 185, 129, 0.35); background: #ECFDF5; }
+    .clipa-sync-pill.is-syncing { color: #2563EB; border-color: rgba(37, 99, 235, 0.35); background: #EFF6FF; }
+    .clipa-sync-pill.is-error { color: #B91C1C; border-color: rgba(220, 38, 38, 0.35); background: #FEF2F2; }
+    .clipa-sync-pill.is-guest { color: #475569; border-color: rgba(100, 116, 139, 0.25); background: #F1F5F9; cursor: pointer; }
+
+    .clipa-profile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+      border-radius: 999px;
+      border: 1px solid rgba(10, 25, 47, 0.14);
+      background: #FFFFFF;
+      color: #0A192F;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .clipa-profile-chip:hover {
+      background: #E6ECF5;
+      border-color: #2563EB;
+    }
+    .clipa-profile-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 0.66rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .clipa-neu-modal .modal-content {
+      background: #E6ECF5;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 1.25rem;
+      box-shadow: 12px 12px 28px rgba(10, 25, 47, 0.22), -6px -6px 18px rgba(255, 255, 255, 0.8);
+    }
+    .clipa-neu-well {
+      background: #E6ECF5;
+      border-radius: 0.85rem;
+      box-shadow: inset 3px 3px 7px rgba(10, 25, 47, 0.1), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(10, 25, 47, 0.06);
+    }
+    .clipa-auth-tab-btn {
+      flex: 1;
+      border: 0;
+      border-radius: 0.65rem;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+      background: transparent;
+      transition: all 0.16s ease;
+    }
+    .clipa-auth-tab-btn.is-active {
+      background: #0A192F;
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(10, 25, 47, 0.22);
+    }
+
     .timeline-audio-fade-svg {
       position: absolute;
       inset: 0;
@@ -5936,9 +6112,11 @@
       #overlayTrackContainer .timeline-block-broll { height: 14px !important; top: 1px !important; font-size: 0.56rem !important; }
       #overlayTrackContainer .timeline-block-vfx { height: 14px !important; bottom: 1px !important; font-size: 0.56rem !important; }
       #audioTrackContainer .timeline-block-music,
-      #audioTrackContainer .timeline-block-extracted { height: 15px !important; top: 1px !important; font-size: 0.56rem !important; }
+      #audioTrackContainer .timeline-block-extracted,
+      #audioTrackContainer .timeline-block-tts { height: 15px !important; top: 1px !important; font-size: 0.56rem !important; }
       #audioTrackContainer.audio-no-sfx .timeline-block-music,
-      #audioTrackContainer.audio-no-sfx .timeline-block-extracted { height: 26px !important; top: 3px !important; }
+      #audioTrackContainer.audio-no-sfx .timeline-block-extracted,
+      #audioTrackContainer.audio-no-sfx .timeline-block-tts { height: 26px !important; top: 3px !important; }
       #audioTrackContainer .timeline-block-sfx { height: 14px !important; bottom: 1px !important; font-size: 0.56rem !important; }
 
       /* Slide-Up Bottom Edit Sheet & Two-Level CapCut Icon Toolbar */
@@ -6091,20 +6269,29 @@
       }
 
       #editorBottomDrawer.mobile-tool-audio-volume #editorAudioColSfx,
+      #editorBottomDrawer.mobile-tool-audio-volume #editorAudioColTts,
       #editorBottomDrawer.mobile-tool-audio-volume #editorAudioExtractGroup,
       #editorBottomDrawer.mobile-tool-audio-volume #editorAudioMusicGroup {
         display: none !important;
       }
       #editorBottomDrawer.mobile-tool-audio-music #editorAudioColSfx,
+      #editorBottomDrawer.mobile-tool-audio-music #editorAudioColTts,
       #editorBottomDrawer.mobile-tool-audio-music #editorAudioExtractGroup,
       #editorBottomDrawer.mobile-tool-audio-music #editorAudioSourceVolGroup {
         display: none !important;
       }
-      #editorBottomDrawer.mobile-tool-audio-sfx #editorAudioColMain {
+      #editorBottomDrawer.mobile-tool-audio-sfx #editorAudioColMain,
+      #editorBottomDrawer.mobile-tool-audio-sfx #editorAudioColTts {
         display: none !important;
       }
       #editorBottomDrawer.mobile-tool-audio-fade #editorAudioColMain,
-      #editorBottomDrawer.mobile-tool-audio-fade #editorAudioColSfx {
+      #editorBottomDrawer.mobile-tool-audio-fade #editorAudioColSfx,
+      #editorBottomDrawer.mobile-tool-audio-fade #editorAudioColTts {
+        display: none !important;
+      }
+      #editorBottomDrawer.mobile-tool-audio-tts #editorAudioColMain,
+      #editorBottomDrawer.mobile-tool-audio-tts #editorAudioColSfx,
+      #editorBottomDrawer.mobile-tool-audio-tts #editorAudioColContext {
         display: none !important;
       }
 
@@ -6213,9 +6400,11 @@
       #overlayTrackContainer .timeline-block-broll { height: 15px !important; top: 2px !important; }
       #overlayTrackContainer .timeline-block-vfx { height: 15px !important; bottom: 2px !important; }
       #audioTrackContainer .timeline-block-music,
-      #audioTrackContainer .timeline-block-extracted { height: 16px !important; top: 2px !important; }
+      #audioTrackContainer .timeline-block-extracted,
+      #audioTrackContainer .timeline-block-tts { height: 16px !important; top: 2px !important; }
       #audioTrackContainer.audio-no-sfx .timeline-block-music,
-      #audioTrackContainer.audio-no-sfx .timeline-block-extracted { height: 28px !important; top: 4px !important; }
+      #audioTrackContainer.audio-no-sfx .timeline-block-extracted,
+      #audioTrackContainer.audio-no-sfx .timeline-block-tts { height: 28px !important; top: 4px !important; }
       #audioTrackContainer .timeline-block-sfx { height: 14px !important; bottom: 2px !important; }
       .timeline-video-add-btn {
         left: calc(100% + 8px);
@@ -7740,6 +7929,9 @@
       <button type="button" class="global-mobile-icon-btn" data-nav="referensi" onclick="navigateToTab('referensi', 'view-references')" title="Gudang Referensi" aria-label="Gudang Referensi">
         <i class="bi bi-folder2-open" style="font-size: 1rem;"></i>
       </button>
+      <button type="button" id="mobileTopbarProfileBtn" class="global-mobile-icon-btn" onclick="openAccountModalOrSettings()" title="Akun &amp; Sinkronisasi" aria-label="Akun">
+        <i class="bi bi-person-circle" style="font-size: 1.05rem;"></i>
+      </button>
       <button type="button" class="global-mobile-icon-btn" data-nav="settings" onclick="navigateToTab('settings', 'view-settings')" title="Settings" aria-label="Settings">
         <i class="bi bi-gear-fill" style="font-size: 1rem;"></i>
       </button>
@@ -7824,9 +8016,13 @@
       </nav>
     </div>
 
-    <!-- Pinned Bottom Settings -->
+    <!-- Pinned Bottom Profile & Settings -->
     <div class="sidebar-bottom-pinned">
-      <nav class="nav flex-column sidebar-nav" id="desktopBottomNav" aria-label="Pengaturan">
+      <nav class="nav flex-column sidebar-nav gap-1" id="desktopBottomNav" aria-label="Akun dan Pengaturan">
+        <a class="nav-link d-flex align-items-center gap-2" href="#akun" id="desktopSidebarProfileBtn" onclick="openAccountModalOrSettings(); return false;" data-tooltip="Akun">
+          <i class="bi bi-person-circle" id="desktopSidebarProfileIcon"></i>
+          <span class="sidebar-nav-label text-truncate" id="desktopSidebarProfileLabel">Masuk / Daftar</span>
+        </a>
         <a class="nav-link d-flex align-items-center gap-2" href="#settings" data-nav="settings" data-target-view="view-settings" data-tooltip="Settings">
           <i class="bi bi-gear-fill"></i>
           <span class="sidebar-nav-label">Settings</span>
@@ -7870,6 +8066,9 @@
         </a>
         <a class="nav-link d-flex align-items-center gap-2" href="#auto-publish" data-nav="auto-publish" data-target-view="view-auto-publish" data-bs-dismiss="offcanvas">
           <i class="bi bi-calendar2-check-fill"></i><span>Auto Publish</span>
+        </a>
+        <a class="nav-link d-flex align-items-center gap-2" href="#akun" id="mobileSidebarProfileLink" data-bs-dismiss="offcanvas" onclick="openAccountModalOrSettings(); return false;">
+          <i class="bi bi-person-circle"></i><span id="mobileSidebarProfileLabel">Masuk / Daftar</span>
         </a>
         <a class="nav-link d-flex align-items-center gap-2" href="#settings" data-nav="settings" data-target-view="view-settings" data-bs-dismiss="offcanvas">
           <i class="bi bi-gear-fill"></i><span>Settings</span>
@@ -8616,6 +8815,14 @@
             </span>
           </div>
           <div class="d-flex align-items-center justify-content-end gap-2 flex-shrink-0">
+            <button type="button" id="editorCloudSyncBadge" class="clipa-sync-pill is-guest d-none d-sm-inline-flex" onclick="handleSyncBadgeClick()" title="Status Sinkronisasi Lintas Perangkat">
+              <i class="bi bi-cloud-slash" id="editorCloudSyncIcon"></i>
+              <span id="editorCloudSyncText">Belum masuk</span>
+            </button>
+            <button type="button" id="editorTopbarProfileBtn" class="clipa-profile-chip d-none d-md-inline-flex" onclick="openAccountModalOrSettings()" title="Akun &amp; Kuota">
+              <span class="clipa-profile-avatar" id="editorTopbarProfileAvatar">?</span>
+              <span id="editorTopbarProfileName" class="text-truncate" style="max-width: 110px;">Masuk</span>
+            </button>
             <select id="editorMobileExportResSelect" class="form-select form-select-sm d-md-none editor-mobile-res-select d-none" aria-label="Resolusi Ekspor Mobile" onchange="syncEditorResolutionSelect(this.value)">
               <option value="720p">720p</option>
               <option value="1080p" selected>1080p</option>
@@ -10378,7 +10585,7 @@
                 <!-- Pane 2: Audio (Suara Video, Musik Latar, Efek Suara SFX) -->
                 <div id="editorDrawer-audio" class="editor-drawer-pane d-none">
                   <div class="row g-2">
-                    <div id="editorAudioColMain" class="col-12 col-xl-4">
+                    <div id="editorAudioColMain" class="col-12 col-md-6 col-xl-3">
                       <div class="capcut-drawer-surface h-100">
                         <div id="editorAudioExtractGroup" class="d-grid mb-2">
                           <button type="button" id="btnAudioExtractAudio" class="btn btn-sm btn-capcut-cyan fw-bold py-1" style="font-size: 0.72rem;" onclick="extractAudioFromVideoTrack()">
@@ -10416,7 +10623,39 @@
                       </div>
                     </div>
 
-                    <div id="editorAudioColSfx" class="col-12 col-xl-4">
+                    <div id="editorAudioColTts" class="col-12 col-md-6 col-xl-3">
+                      <div class="capcut-drawer-surface h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                          <div class="small fw-bold text-navy"><i class="bi bi-mic-fill text-primary me-1"></i>Teks ke Suara AI</div>
+                          <span id="ttsQuotaMiniBadge" class="badge bg-primary bg-opacity-10 text-primary font-mono-tabular" style="font-size: 0.6rem;">AI</span>
+                        </div>
+                        <textarea id="ttsScriptInput" class="form-control form-control-sm mb-2" rows="2" maxlength="2000" placeholder="Tulis naskah narasi bahasa Indonesia..." style="font-size: 0.72rem; resize: none;"></textarea>
+                        <div class="mb-2">
+                          <label for="ttsVoiceStyleSelect" class="form-label mb-1" style="font-size: 0.66rem;">Gaya Suara</label>
+                          <select id="ttsVoiceStyleSelect" class="form-select form-select-sm" style="font-size: 0.72rem;">
+                            <option value="Pria Tegas">Pria Tegas</option>
+                            <option value="Pria Santai">Pria Santai</option>
+                            <option value="Wanita Ramah">Wanita Ramah</option>
+                            <option value="Wanita Berita">Wanita Berita</option>
+                          </select>
+                        </div>
+                        <div class="mb-2">
+                          <div class="d-flex justify-content-between align-items-center mb-0">
+                            <label for="ttsSpeedSlider" class="form-label mb-0" style="font-size: 0.66rem;">Kecepatan</label>
+                            <strong id="ttsSpeedVal" class="text-primary font-mono-tabular" style="font-size: 0.66rem;">1.00x</strong>
+                          </div>
+                          <input type="range" id="ttsSpeedSlider" class="form-range mb-0" min="0.9" max="1.2" step="0.05" value="1.0" oninput="document.getElementById('ttsSpeedVal').textContent = Number(this.value).toFixed(2) + 'x';" />
+                        </div>
+                        <div class="d-grid mb-1">
+                          <button type="button" id="btnGenerateTtsAi" class="btn btn-sm fw-bold text-white py-1" style="background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%); font-size: 0.72rem;" onclick="generateAndInsertTtsAudio()">
+                            <i class="bi bi-soundwave me-1"></i>Buat Suara AI
+                          </button>
+                        </div>
+                        <div id="ttsStatusMsg" class="small text-secondary" style="font-size: 0.64rem; line-height: 1.25;">Masuk otomatis ke Track Audio di posisi playhead.</div>
+                      </div>
+                    </div>
+
+                    <div id="editorAudioColSfx" class="col-12 col-md-6 col-xl-3">
                       <div class="capcut-drawer-surface h-100">
                         <div class="small fw-bold text-navy mb-2">+ Efek Suara (di Playhead)</div>
                         <div class="d-flex flex-wrap gap-1 mb-2">
@@ -10439,7 +10678,7 @@
                       </div>
                     </div>
 
-                    <div id="editorAudioColContext" class="col-12 col-xl-4">
+                    <div id="editorAudioColContext" class="col-12 col-md-6 col-xl-3">
                       <div id="propContextAudio" class="capcut-drawer-surface h-100">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                           <div>
@@ -11946,78 +12185,300 @@
       </div>
     </section>
 
-    <!-- View 7: Settings -->
+    <!-- View 7: Settings (Hub + Sub-Page Navigation) -->
     <section id="view-settings" class="workspace-view d-none">
       <div class="w-100 mx-auto" style="max-width: 860px;">
-        <article class="card saas-card p-4 p-md-5 mb-4">
-          <h2 class="h4 fw-bold text-navy mb-1">Pengaturan Studio</h2>
-          <p class="small text-secondary mb-4">Atur kunci Pixabay, standar rasio video, dan akun media sosial.</p>
+        <!-- Halaman Utama Settings: Menu Hub Ringkas -->
+        <div id="settingsHubView">
+          <!-- Kartu Akun, Memori Cloud & Kuota AI Harian -->
+          <article class="card saas-card p-4 p-md-5 mb-4" id="settingsAccountCard">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+              <div class="d-flex align-items-center gap-3">
+                <div id="settingsAccountAvatar" class="d-flex align-items-center justify-content-center rounded-circle fw-bold text-white flex-shrink-0" style="width: 48px; height: 48px; background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%); font-size: 1.1rem;">
+                  <i class="bi bi-person-fill"></i>
+                </div>
+                <div>
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h2 class="h5 fw-bold text-navy mb-0" id="settingsAccountName">Belum Masuk</h2>
+                    <span id="settingsAccountPlanBadge" class="badge bg-secondary text-white rounded-pill px-2 py-1" style="font-size: 0.68rem;">Tamu</span>
+                  </div>
+                  <p class="small text-secondary mb-0" id="settingsAccountEmail">Masuk untuk menyimpan &amp; menyinkronkan proyek lintas perangkat (HP ↔ Laptop).</p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" id="btnSettingsSyncNow" class="btn btn-sm btn-outline-primary fw-bold d-none" onclick="syncProjectsFromCloud(true)">
+                  <i class="bi bi-arrow-repeat me-1"></i>Muat Proyek Cloud
+                </button>
+                <button type="button" id="btnSettingsOpenAuth" class="btn btn-sm btn-accent fw-bold px-3" onclick="openAuthModal('login')">
+                  <i class="bi bi-box-arrow-in-right me-1"></i>Masuk / Daftar
+                </button>
+                <button type="button" id="btnSettingsLogout" class="btn btn-sm btn-outline-danger fw-bold d-none" onclick="handleAuthLogout()">
+                  <i class="bi bi-box-arrow-right me-1"></i>Keluar
+                </button>
+              </div>
+            </div>
 
-          <div class="mb-3">
-            <label for="settingBackendEndpoint" class="form-label small fw-bold text-navy">Endpoint Backend API (Auto-Clip &amp; Stream MP4)</label>
-            <input
-              type="text"
-              id="settingBackendEndpoint"
-              class="form-control font-mono-tabular"
-              value="/api/auto-clip"
-              placeholder="/api/auto-clip"
-            />
-            <div class="form-text small text-secondary">
-              URL YouTube serta ekstrak audio WAV 16kHz &amp; frame dari file MP4/audio lokal dikirim ke endpoint server ini untuk diproses dengan Gemini AI.
+            <div id="settingsQuotaDetails" class="d-none">
+              <div class="row g-3 mt-1">
+                <div class="col-12 col-md-6">
+                  <div class="clipa-neu-well p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="small fw-bold text-navy"><i class="bi bi-hdd-network-fill text-primary me-1"></i>Memori Cloud</span>
+                      <span id="settingsStorageText" class="small font-mono-tabular fw-bold text-navy">0 MB / 500 MB</span>
+                    </div>
+                    <div class="progress" style="height: 8px; background: rgba(10, 25, 47, 0.1);">
+                      <div id="settingsStorageBar" class="progress-bar" style="width: 0%; background: #2563EB;"></div>
+                    </div>
+                    <div class="form-text small text-secondary mt-1 mb-0">Menyimpan proyek tersinkronisasi &amp; audio suara AI.</div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="clipa-neu-well p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="small fw-bold text-navy"><i class="bi bi-stars text-primary me-1"></i>Kredit AI Harian</span>
+                      <span id="settingsAiQuotaText" class="small font-mono-tabular fw-bold text-navy">0 / 15</span>
+                    </div>
+                    <div class="progress" style="height: 8px; background: rgba(10, 25, 47, 0.1);">
+                      <div id="settingsAiQuotaBar" class="progress-bar" style="width: 0%; background: #10B981;"></div>
+                    </div>
+                    <div class="form-text small text-secondary mt-1 mb-0">Otomatis direset setiap hari pukul 00:00 UTC.</div>
+                  </div>
+                </div>
+              </div>
+              <div id="settingsDbModeNote" class="small text-secondary mt-2 d-none"></div>
+            </div>
+          </article>
+
+          <div class="d-flex align-items-center justify-content-between px-1 mb-2">
+            <h3 class="small fw-bold text-uppercase text-secondary mb-0" style="letter-spacing: 0.06em;">Menu Pengaturan</h3>
+          </div>
+
+          <div class="d-flex flex-column gap-3 pb-4">
+            <button type="button" class="settings-hub-item d-flex align-items-center justify-content-between gap-3" onclick="openSettingsSubpage('studio')">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="settings-hub-icon">
+                  <i class="bi bi-sliders2"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-bold text-navy" style="font-size: 0.96rem;">Preferensi Studio</div>
+                  <div class="small text-secondary text-truncate">Mengatur rasio video default dan bahasa subtitle AI.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span id="settingsHubBadgeStudio" class="badge rounded-pill px-2 py-1 font-mono-tabular" style="background: rgba(37, 99, 235, 0.12); color: #2563EB; font-size: 0.7rem;">9:16 · ID</span>
+                <i class="bi bi-chevron-right settings-hub-chevron" aria-hidden="true"></i>
+              </div>
+            </button>
+
+            <button type="button" class="settings-hub-item d-flex align-items-center justify-content-between gap-3" onclick="openSettingsSubpage('mcp')">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="settings-hub-icon">
+                  <i class="bi bi-plug-fill"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-bold text-navy" style="font-size: 0.96rem;">Koneksi AI &amp; MCP</div>
+                  <div class="small text-secondary text-truncate">Menghubungkan Gemini di HP atau Laptop untuk edit jarak jauh.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span id="settingsHubBadgeMcp" class="badge bg-secondary text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">Belum Aktif</span>
+                <i class="bi bi-chevron-right settings-hub-chevron" aria-hidden="true"></i>
+              </div>
+            </button>
+
+            <button type="button" class="settings-hub-item d-flex align-items-center justify-content-between gap-3" onclick="openSettingsSubpage('integrations')">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="settings-hub-icon">
+                  <i class="bi bi-key-fill"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-bold text-navy" style="font-size: 0.96rem;">Integrasi &amp; API Lanjutan</div>
+                  <div class="small text-secondary text-truncate">Mengatur kunci Pixabay B-Roll dan endpoint backend.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span id="settingsHubBadgeIntegrations" class="badge bg-secondary text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">Default</span>
+                <i class="bi bi-chevron-right settings-hub-chevron" aria-hidden="true"></i>
+              </div>
+            </button>
+
+            <button type="button" class="settings-hub-item d-flex align-items-center justify-content-between gap-3" onclick="openSettingsSubpage('social')">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="settings-hub-icon">
+                  <i class="bi bi-share-fill"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="fw-bold text-navy" style="font-size: 0.96rem;">Akun Media Sosial</div>
+                  <div class="small text-secondary text-truncate">Kelola koneksi platform untuk Auto Publish otomatis.</div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <span id="settingsHubBadgeSocial" class="badge bg-secondary text-white rounded-pill px-2 py-1 font-mono-tabular" style="font-size: 0.7rem;">0/4 Terhubung</span>
+                <i class="bi bi-chevron-right settings-hub-chevron" aria-hidden="true"></i>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kontainer Sub-Halaman Detail Settings -->
+        <div id="settingsSubpageView" class="d-none pb-4">
+          <div class="d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
+            <div class="d-flex align-items-center gap-3">
+              <button type="button" id="btnSettingsBackToHub" class="settings-back-btn" onclick="openSettingsSubpage(null)">
+                <i class="bi bi-arrow-left"></i><span>Kembali</span>
+              </button>
+              <div>
+                <h2 id="settingsSubpageTitle" class="h5 fw-bold text-navy mb-0">Pengaturan</h2>
+                <p id="settingsSubpageSubtitle" class="small text-secondary mb-0 d-none d-sm-block"></p>
+              </div>
             </div>
           </div>
 
-          <div class="mb-3">
-            <div class="d-flex align-items-center justify-content-between mb-1">
-              <label for="settingPixabayApiKey" class="form-label small fw-bold text-navy mb-0">Pixabay API Key (Untuk Video &amp; Gambar B-Roll)</label>
-              <span id="pixabayStatusBadge" class="badge bg-secondary text-white rounded-3">Belum Terpasang</span>
+          <!-- Sub-halaman 1: Preferensi Studio -->
+          <article class="card saas-card p-4 p-md-5 mb-4 settings-subpage-panel d-none" id="settingsSubpage-studio">
+            <div class="row g-3 mb-4">
+              <div class="col-12 col-sm-6">
+                <label for="settingDefaultRatio" class="form-label small fw-bold text-navy">Rasio Video Default</label>
+                <select id="settingDefaultRatio" class="form-select">
+                  <option value="9:16" selected>9:16 Vertikal (TikTok, Shorts, Reels)</option>
+                  <option value="4:5">4:5 Vertikal (Instagram Feed)</option>
+                  <option value="1:1">1:1 Persegi</option>
+                  <option value="3:4">3:4 Potret</option>
+                  <option value="4:3">4:3 Klasik</option>
+                  <option value="16:9">16:9 Lanskap</option>
+                </select>
+                <div class="form-text small text-secondary">Dipakai sebagai standar awal saat membuat proyek klip baru.</div>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="settingDefaultLang" class="form-label small fw-bold text-navy">Bahasa Subtitle AI</label>
+                <select id="settingDefaultLang" class="form-select">
+                  <option value="id" selected>Bahasa Indonesia</option>
+                  <option value="en">Bahasa Inggris</option>
+                </select>
+                <div class="form-text small text-secondary">Bahasa utama saat menghasilkan subtitle otomatis.</div>
+              </div>
             </div>
-            <div class="input-group neu-well rounded-3 overflow-hidden">
-              <input
-                type="password"
-                id="settingPixabayApiKey"
-                class="form-control border-0 bg-transparent font-mono-tabular"
-                placeholder="Masukkan Pixabay API Key Anda (opsional)"
-                autocomplete="off"
-              />
-              <button type="button" id="btnTogglePixabayKey" class="btn border-0 bg-transparent text-navy" onclick="togglePixabayKeyVisibility()" title="Tampilkan / Sembunyikan Key">
-                <i class="bi bi-eye"></i>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-accent fw-bold px-4" onclick="saveStudioSettings()">
+                Simpan Preferensi
               </button>
             </div>
-            <div class="form-text small text-secondary">
-              Disimpan lokal di browser. Jika diisi atau tersedia di server (<code>PIXABAY_API_KEY</code>), B-Roll otomatis menarik video MP4 &amp; foto stok HD dari Pixabay; jika kosong, otomatis menggunakan media cadangan bebas hak cipta.
-            </div>
-          </div>
+          </article>
 
-          <div class="row g-3 mb-4">
-            <div class="col-12 col-sm-6">
-              <label for="settingDefaultRatio" class="form-label small fw-bold text-navy">Rasio Video Default</label>
-              <select id="settingDefaultRatio" class="form-select">
-                <option value="9:16" selected>9:16 Vertikal (TikTok, Shorts, Reels)</option>
-                <option value="4:5">4:5 Vertikal (Instagram Feed)</option>
-                <option value="1:1">1:1 Persegi</option>
-                <option value="3:4">3:4 Potret</option>
-                <option value="4:3">4:3 Klasik</option>
-                <option value="16:9">16:9 Lanskap</option>
-              </select>
-            </div>
-            <div class="col-12 col-sm-6">
-              <label for="settingDefaultLang" class="form-label small fw-bold text-navy">Bahasa Subtitle AI</label>
-              <select id="settingDefaultLang" class="form-select">
-                <option value="id" selected>Bahasa Indonesia</option>
-                <option value="en">Bahasa Inggris</option>
-              </select>
-            </div>
-          </div>
+          <!-- Sub-halaman 2: Koneksi AI & MCP -->
+          <article class="card saas-card p-4 p-md-5 mb-4 settings-subpage-panel d-none" id="settingsSubpage-mcp">
+            <div id="settingsMcpCard">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="d-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0" style="width: 44px; height: 44px; background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%); font-size: 1.15rem;">
+                    <i class="bi bi-plug-fill"></i>
+                  </div>
+                  <div>
+                    <h3 class="h6 fw-bold text-navy mb-0">Koneksi AI Eksternal (MCP)</h3>
+                    <p class="small text-secondary mb-0">Hubungkan Gemini di HP atau Laptop untuk mengedit proyek dari jarak jauh.</p>
+                  </div>
+                </div>
+                <span id="mcpStatusBadge" class="badge bg-secondary text-white rounded-pill px-3 py-1" style="font-size: 0.7rem;">Belum Aktif</span>
+              </div>
 
-          <!-- Synced Koneksi Akun Sosial Media Hub inside Settings -->
-          <div class="neu-well rounded-4 p-3 p-md-4 mb-4">
+              <div id="mcpGuestPrompt" class="clipa-neu-well p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-secondary">Masuk ke akun Anda untuk mendapatkan URL server MCP pribadi.</span>
+                <button type="button" class="btn btn-sm btn-accent fw-bold px-3" onclick="openAuthModal('login')">
+                  <i class="bi bi-box-arrow-in-right me-1"></i>Masuk / Daftar
+                </button>
+              </div>
+
+              <div id="mcpConnectedWrap" class="d-none">
+                <label for="settingsMcpUrlInput" class="form-label small fw-bold text-navy mb-1">URL Server MCP Pribadi</label>
+                <div class="input-group mb-2">
+                  <input
+                    type="text"
+                    id="settingsMcpUrlInput"
+                    class="form-control form-control-sm font-mono-tabular bg-white"
+                    readonly
+                    placeholder="Memuat URL MCP..."
+                    style="font-size: 0.78rem;"
+                  />
+                  <button type="button" id="btnCopyMcpUrl" class="btn btn-sm fw-bold text-white px-3" style="background: #2563EB;" onclick="copyMcpServerUrl()">
+                    <i class="bi bi-clipboard me-1"></i>Salin URL
+                  </button>
+                </div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                  <small id="mcpTokenHelperText" class="text-secondary" style="font-size: 0.72rem;">Jaga kerahasiaan URL ini karena memuat token akses pribadi akun Anda.</small>
+                  <button type="button" id="btnRegenerateMcpToken" class="btn btn-sm btn-outline-danger fw-semibold py-1 px-2" style="font-size: 0.72rem;" onclick="regenerateMcpServerToken()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Buat Ulang Token
+                  </button>
+                </div>
+
+                <div class="clipa-neu-well p-3">
+                  <div class="small fw-bold text-navy mb-2">Cara menghubungkan ke Gemini (3 langkah):</div>
+                  <ol class="small text-secondary mb-0 ps-3" style="line-height: 1.65;">
+                    <li>Klik <strong>Salin URL</strong> di atas untuk menyalin tautan server MCP pribadi Anda.</li>
+                    <li>Buka pengaturan <strong>Koneksi / MCP Server</strong> di Gemini pada HP atau Laptop, lalu tempel URL tersebut.</li>
+                    <li>Minta Gemini melihat daftar proyek atau mengedit video (contoh: <em>&ldquo;Ubah proyek X ke 9:16, subtitle Blue Pill, dan aktifkan fokus pembicara&rdquo;</em>), lalu buka <strong>My Projects</strong> untuk mengunduh <strong>.MP4</strong>.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sub-halaman 3: Integrasi & API Lanjutan -->
+          <article class="card saas-card p-4 p-md-5 mb-4 settings-subpage-panel d-none" id="settingsSubpage-integrations">
+            <div class="mb-4">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <label for="settingPixabayApiKey" class="form-label small fw-bold text-navy mb-0">Pixabay API Key (Untuk Video &amp; Gambar B-Roll)</label>
+                <span id="pixabayStatusBadge" class="badge bg-secondary text-white rounded-3">Belum Terpasang</span>
+              </div>
+              <div class="input-group neu-well rounded-3 overflow-hidden">
+                <input
+                  type="password"
+                  id="settingPixabayApiKey"
+                  class="form-control border-0 bg-transparent font-mono-tabular"
+                  placeholder="Masukkan Pixabay API Key Anda (opsional)"
+                  autocomplete="off"
+                />
+                <button type="button" id="btnTogglePixabayKey" class="btn border-0 bg-transparent text-navy" onclick="togglePixabayKeyVisibility()" title="Tampilkan / Sembunyikan Key">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="form-text small text-secondary">
+                Disimpan lokal di browser. Jika diisi atau tersedia di server (<code>PIXABAY_API_KEY</code>), B-Roll otomatis menarik video MP4 &amp; foto stok HD dari Pixabay; jika kosong, otomatis menggunakan media cadangan bebas hak cipta.
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="settingBackendEndpoint" class="form-label small fw-bold text-navy">Endpoint Backend API (Auto-Clip &amp; Stream MP4)</label>
+              <input
+                type="text"
+                id="settingBackendEndpoint"
+                class="form-control font-mono-tabular"
+                value="/api/auto-clip"
+                placeholder="/api/auto-clip"
+              />
+              <div class="form-text small text-secondary">
+                URL YouTube serta ekstrak audio WAV 16kHz &amp; frame dari file MP4/audio lokal dikirim ke endpoint server ini untuk diproses dengan Gemini AI.
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-accent fw-bold px-4" onclick="saveStudioSettings()">
+                Simpan Pengaturan
+              </button>
+              <button type="button" class="btn btn-outline-secondary fw-semibold px-3" onclick="resetBackendEndpointSetting()">
+                Reset Default Endpoint
+              </button>
+            </div>
+          </article>
+
+          <!-- Sub-halaman 4: Akun Media Sosial -->
+          <article class="card saas-card p-4 p-md-5 mb-4 settings-subpage-panel d-none" id="settingsSubpage-social">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <div>
-                <h4 class="small fw-bold text-navy mb-0">
+                <h3 class="h6 fw-bold text-navy mb-0">
                   <i class="bi bi-share-fill text-primary me-1"></i>Koneksi Akun Sosial Media (Auto Publish)
-                </h4>
-                <small class="text-secondary" style="font-size: 0.74rem;">Tersinkron langsung dengan halaman Auto Publish via API Token atau Sesi Cepat Browser.</small>
+                </h3>
+                <small class="text-secondary" style="font-size: 0.76rem;">Tersinkron langsung dengan halaman Auto Publish via API Token atau Sesi Cepat Browser.</small>
               </div>
               <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="navigateToTab('auto-publish', 'view-auto-publish')">
                 Buka Auto Publish
@@ -12026,17 +12487,8 @@
             <div class="row g-2" id="settingsSocialConnectionsGrid">
               <!-- Populated cleanly by renderSocialConnectionHubs() -->
             </div>
-          </div>
-
-          <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-accent fw-bold px-4" onclick="saveStudioSettings()">
-              Simpan Pengaturan
-            </button>
-            <button type="button" class="btn btn-outline-secondary fw-semibold px-3" onclick="resetBackendEndpointSetting()">
-              Reset Default Endpoint
-            </button>
-          </div>
-        </article>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -12448,6 +12900,56 @@
       <span>Auto Upload</span>
     </button>
   </nav>
+
+  <!-- Modal Masuk & Daftar Akun ClipA Studio -->
+  <div class="modal fade clipa-neu-modal" id="authModal" tabindex="-1" aria-labelledby="authModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+      <div class="modal-content p-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <img src="/assets/aistudio/clipA_dae34944.png" alt="ClipA Studio" width="32" height="32" style="object-fit: contain;" />
+            <div>
+              <h5 class="fw-bold text-navy mb-0" id="authModalTitle" style="font-size: 1.05rem;">Akun ClipA Studio</h5>
+              <small class="text-secondary" style="font-size: 0.72rem;">Sinkronisasi HP ↔ Laptop &amp; Suara AI</small>
+            </div>
+          </div>
+          <button type="button" class="btn-clipa-modal-close" data-bs-dismiss="modal" aria-label="Tutup">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="clipa-neu-well p-1 d-flex gap-1 mb-3">
+          <button type="button" id="authTabLogin" class="clipa-auth-tab-btn is-active" onclick="switchAuthModalTab('login')">Masuk</button>
+          <button type="button" id="authTabRegister" class="clipa-auth-tab-btn" onclick="switchAuthModalTab('register')">Daftar Baru</button>
+        </div>
+
+        <div id="authModalAlert" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
+
+        <form id="authForm" onsubmit="handleAuthFormSubmit(event)" novalidate>
+          <div id="authNameGroup" class="mb-3 d-none">
+            <label for="authNameInput" class="form-label small fw-bold text-navy mb-1">Nama Tampilan</label>
+            <input type="text" id="authNameInput" class="form-control" placeholder="Contoh: Raka Studio" autocomplete="name" />
+          </div>
+          <div class="mb-3">
+            <label for="authEmailInput" class="form-label small fw-bold text-navy mb-1">Email</label>
+            <input type="email" id="authEmailInput" class="form-control" placeholder="nama@email.com" required autocomplete="email" />
+          </div>
+          <div class="mb-3">
+            <label for="authPasswordInput" class="form-label small fw-bold text-navy mb-1">Kata Sandi</label>
+            <input type="password" id="authPasswordInput" class="form-control" placeholder="Minimal 6 karakter" required autocomplete="current-password" />
+          </div>
+          <div class="d-grid mt-2">
+            <button type="submit" id="authSubmitBtn" class="btn fw-bold text-white py-2 rounded-3" style="background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);">
+              Masuk ke Akun
+            </button>
+          </div>
+        </form>
+        <div class="text-center mt-3">
+          <small class="text-secondary" style="font-size: 0.7rem;">Paket Gratis termasuk <strong>500 MB</strong> memori cloud &amp; <strong>15 kredit AI</strong> per hari.</small>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notification Container -->
   <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080; max-width: 92vw;">
@@ -14946,16 +15448,20 @@
       }
     }
 
-    function scheduleUploadedAudioTrack(audioCtx, destNode, audioBuffer, whenOffsetSec, durationSec, offsetInBufferSec, volumeScale, fadeInSec, fadeOutSec, trackNodesOut, shouldLoop) {
+    function scheduleUploadedAudioTrack(audioCtx, destNode, audioBuffer, whenOffsetSec, durationSec, offsetInBufferSec, volumeScale, fadeInSec, fadeOutSec, trackNodesOut, shouldLoop, playbackRate) {
       if (!audioCtx || !destNode || !audioBuffer || durationSec <= 0.05) return;
       try {
         const useLoop = shouldLoop !== false;
+        const rate = Math.max(0.5, Math.min(2.0, Number(playbackRate) || 1.0));
         const rawOffset = Math.max(0, Number(offsetInBufferSec) || 0);
         if (!useLoop && audioBuffer.duration > 0 && rawOffset >= audioBuffer.duration - 0.02) {
           return;
         }
+        const remainingBufRealSec = (!useLoop && audioBuffer.duration > 0)
+          ? Math.max(0.05, (audioBuffer.duration - rawOffset) / rate)
+          : durationSec;
         const safeDur = (!useLoop && audioBuffer.duration > 0)
-          ? Math.max(0.05, Math.min(durationSec, audioBuffer.duration - rawOffset))
+          ? Math.max(0.05, Math.min(durationSec, remainingBufRealSec))
           : durationSec;
         const startAt = audioCtx.currentTime + Math.max(0, whenOffsetSec || 0);
         const masterGain = audioCtx.createGain();
@@ -14965,12 +15471,41 @@
 
         const src = audioCtx.createBufferSource();
         src.buffer = audioBuffer;
+        src.playbackRate.value = rate;
         src.loop = useLoop;
         const safeBufOffset = useLoop && audioBuffer.duration > 0 ? (rawOffset % audioBuffer.duration) : rawOffset;
         src.connect(masterGain);
-        src.start(startAt, safeBufOffset, safeDur);
+        if (useLoop) {
+          src.start(startAt, safeBufOffset, safeDur * rate);
+        } else {
+          src.start(startAt, safeBufOffset, Math.min(Math.max(0.05, audioBuffer.duration - safeBufOffset), safeDur * rate));
+        }
         if (Array.isArray(trackNodesOut)) trackNodesOut.push(src);
       } catch (e) {}
+    }
+
+    async function ensureRemoteAudioBuffer(mTrack) {
+      if (!mTrack || !mTrack.audioUrl) return null;
+      if (editorAudioBuffers[mTrack.id]) return editorAudioBuffers[mTrack.id];
+      try {
+        const ctx = ensureSharedPreviewAudioCtx();
+        if (!ctx) return null;
+        const headers = {};
+        if (typeof getClipaAuthHeaders === "function") {
+          Object.assign(headers, getClipaAuthHeaders());
+        }
+        const resp = await fetch(mTrack.audioUrl, {
+          credentials: "include",
+          headers: headers
+        });
+        if (!resp.ok) return null;
+        const arrBuf = await resp.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrBuf);
+        editorAudioBuffers[mTrack.id] = decoded;
+        return decoded;
+      } catch (e) {
+        return null;
+      }
     }
 
     async function ensureExtractedAudioBuffer(clipObj, mTrack) {
@@ -15084,12 +15619,20 @@
         const vol = (mTrack.volume !== undefined ? mTrack.volume : 55) / 100;
         const fi = Number(mTrack.fadeIn) || 0;
         const fo = Number(mTrack.fadeOut) || 0;
-        const bufOffset = Math.max(0, Number(mTrack.bufOffset) || 0) + offsetInTrack;
+        const mRate = mTrack.isTts ? Math.max(0.9, Math.min(1.2, Number(mTrack.playbackRate) || 1.0)) : 1.0;
+        const bufOffset = Math.max(0, Number(mTrack.bufOffset) || 0) + (offsetInTrack * mRate);
         const effFadeIn = offsetInTrack >= fi ? 0 : Math.max(0, fi - offsetInTrack);
+        const shouldLoop = !mTrack.isExtracted && !mTrack.isTts;
 
         const buf = editorAudioBuffers[mTrack.id];
         if (buf) {
-          scheduleUploadedAudioTrack(ctx, ctx.destination, buf, delaySec, remainingDur, bufOffset, vol, effFadeIn, fo, activeLiveAudioNodes, !mTrack.isExtracted);
+          scheduleUploadedAudioTrack(ctx, ctx.destination, buf, delaySec, remainingDur, bufOffset, vol, effFadeIn, fo, activeLiveAudioNodes, shouldLoop, mRate);
+        } else if (mTrack.audioUrl) {
+          ensureRemoteAudioBuffer(mTrack).then(function (decoded) {
+            if (decoded && isEditorPlaying) {
+              startLiveAudioMix(editorCurrentTime);
+            }
+          });
         } else if (mTrack.isExtracted) {
           ensureExtractedAudioBuffer(activeClip, mTrack).then(function (decoded) {
             if (decoded && isEditorPlaying) {
@@ -15789,6 +16332,9 @@
       const noKeyAlert = document.getElementById("editorPixabayNoKeyAlert");
       if (noKeyAlert) {
         noKeyAlert.classList.toggle("d-none", isActive);
+      }
+      if (typeof refreshSettingsHubBadges === "function") {
+        refreshSettingsHubBadges();
       }
     }
 
@@ -17584,6 +18130,9 @@
       inputEl.value = "";
       openManualEditor(newClip.id);
       showToast("Video \"" + cleanTitle + "\" dimuat instan! Tekan Putar kapan saja.");
+      if (typeof uploadProjectMediaToCloud === "function") {
+        uploadProjectMediaToCloud(file, newClip);
+      }
 
       // Read real duration asynchronously via detached metadata-only video (0ms open delay)
       const metaVid = document.createElement("video");
@@ -17655,7 +18204,13 @@
         }
       }
       if (viewId === "view-settings") {
+        if (typeof openSettingsSubpage === "function") {
+          openSettingsSubpage(null, false);
+        }
         renderSocialConnectionHubs();
+        if (typeof refreshSettingsHubBadges === "function") {
+          refreshSettingsHubBadges();
+        }
       }
       switchView(viewId);
     }
@@ -17678,6 +18233,12 @@
       const target = document.getElementById(viewId);
       if (target) {
         target.classList.remove("d-none");
+      }
+      if (viewId !== "view-settings" && typeof activeSettingsSubpage !== "undefined" && activeSettingsSubpage !== null) {
+        activeSettingsSubpage = null;
+        if (typeof applySettingsSubpageUI === "function") {
+          applySettingsSubpageUI(false);
+        }
       }
       const isEditor = viewId === "view-editor";
       const mainWorkspace = document.querySelector(".main-workspace");
@@ -19126,6 +19687,9 @@
       projectsList.splice(idx, 1);
       clearProjectsError();
       renderProjectsGrid();
+      if (target && target.cloudId && typeof deleteCloudProjectQuietly === "function") {
+        deleteCloudProjectQuietly(target.cloudId);
+      }
       showToast("Proyek dihapus dari riwayat.");
     }
 
@@ -20481,30 +21045,47 @@
 
         const isDone = project.status === "done";
         const isError = project.status === "error";
+        const isAiReady = Boolean(project.editedByAi || project.projectStatus === "Siap Diekspor");
+        const isAiProcessing = project.projectStatus === "Diproses AI";
         const safePct = Math.max(0, Math.min(100, Math.round(Number(project.progress) || 0)));
 
-        const badgeHtml = isDone
-          ? `<span id="proj-badge-${project.id}" class="badge bg-success text-white px-3 py-2 rounded-3">
+        const badgeHtml = isAiReady
+          ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #059669;">
+               <i class="bi bi-check-circle-fill me-1"></i>Siap Diekspor (Diedit AI)
+             </span>`
+          : isAiProcessing
+          ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #2563EB;">
+               <span class="spinner-border spinner-border-sm me-1"></span>Diproses AI
+             </span>`
+          : isDone
+          ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge bg-success text-white px-3 py-2 rounded-3">
                <i class="bi bi-check-circle-fill me-1"></i>Selesai (${project.clips.length} Klip)
              </span>`
           : isError
-          ? `<span id="proj-badge-${project.id}" class="badge bg-danger text-white px-3 py-2 rounded-3">
+          ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge bg-danger text-white px-3 py-2 rounded-3">
                <i class="bi bi-exclamation-octagon-fill me-1"></i>Gagal
              </span>`
-          : `<span id="proj-badge-${project.id}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #2563EB;">
+          : `<span id="proj-badge-${escapeHtml(project.id)}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #2563EB;">
                <span class="spinner-border spinner-border-sm me-1"></span><span class="font-mono-tabular fw-bold">${safePct}%</span>
              </span>`;
 
-        const thumbVisualHtml = project.mode === "youtube"
-          ? `<img src="${project.thumbnailUrl}" alt="${escapeHtml(project.title)}" class="thumb-cover" />`
-          : `<video src="${project.objectUrl}" class="video-contain" muted playsinline preload="metadata"></video>`;
+        const safeThumbUrl = project.thumbnailUrl && /^https?:\/\//i.test(project.thumbnailUrl) ? project.thumbnailUrl : "";
+        const previewMediaSrc = project.objectUrl || (project.mediaUrl && (/^https?:\/\//i.test(project.mediaUrl) || project.mediaUrl.startsWith("/api/uploads/")) ? project.mediaUrl : "");
+        const thumbVisualHtml = project.mode === "youtube" && safeThumbUrl
+          ? `<img src="${escapeHtml(safeThumbUrl)}" alt="${escapeHtml(project.title)}" class="thumb-cover" />`
+          : (previewMediaSrc
+              ? `<video src="${escapeHtml(previewMediaSrc)}" class="video-contain" muted playsinline preload="metadata"></video>`
+              : `<div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white" style="background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);">
+                   <i class="bi bi-cloud-check-fill fs-1 mb-1"></i>
+                   <span class="small fw-semibold opacity-75">Tersinkronisasi Cloud</span>
+                 </div>`);
 
         const progressStripHtml = project.status === "processing"
           ? `<div class="d-flex align-items-center gap-2 mt-3">
                <div class="progress flex-grow-1" style="height: 6px; background-color: rgba(37, 99, 235, 0.14);">
-                 <div id="proj-bar-${project.id}" class="progress-bar" style="width: ${safePct}%; background-color: #2563EB;"></div>
+                 <div id="proj-bar-${escapeHtml(project.id)}" class="progress-bar" style="width: ${safePct}%; background-color: #2563EB;"></div>
                </div>
-               <span id="proj-pct-${project.id}" class="small fw-bold font-mono-tabular text-nowrap" style="color: #2563EB; min-width: 2.5rem; text-align: right;">${safePct}%</span>
+               <span id="proj-pct-${escapeHtml(project.id)}" class="small fw-bold font-mono-tabular text-nowrap" style="color: #2563EB; min-width: 2.5rem; text-align: right;">${safePct}%</span>
              </div>`
           : isError
           ? `<div class="mt-2">
@@ -20518,6 +21099,12 @@
                  </button>
                </div>
              </div>`
+          : isAiReady
+          ? `<div class="d-grid mt-3">
+               <button type="button" class="btn btn-sm fw-bold text-white" style="background: linear-gradient(135deg, #059669 0%, #10B981 100%);">
+                 <i class="bi bi-download me-1"></i>Buka &amp; Ekspor .MP4
+               </button>
+             </div>`
           : `<div class="d-grid mt-3">
                <button type="button" class="btn btn-sm btn-accent fw-bold">
                  <i class="bi bi-collection-play-fill me-1"></i>Lihat ${project.clips.length} Klip Hasil
@@ -20525,20 +21112,20 @@
              </div>`;
 
         col.innerHTML = `
-          <article class="card saas-card overflow-hidden h-100 ${isDone ? "saas-card-interactive project-card-clickable" : ""}" id="proj-card-${project.id}">
+          <article class="card saas-card overflow-hidden h-100 ${isDone ? "saas-card-interactive project-card-clickable" : ""}" id="proj-card-${escapeHtml(project.id)}">
             <div class="ratio-16-9">
               ${thumbVisualHtml}
               <div class="position-absolute top-0 start-0 m-3">
                 ${badgeHtml}
               </div>
               <div class="position-absolute bottom-0 end-0 m-2">
-                <span class="badge bg-dark bg-opacity-75 text-white">${project.mode === "local" ? "MP4 Lokal" : "YouTube"}</span>
+                <span class="badge bg-dark bg-opacity-75 text-white">${project.cloudSynced ? "Cloud · " : ""}${project.mode === "local" ? "MP4 Lokal" : (project.mode === "cloud" ? "Proyek Akun" : "YouTube")}</span>
               </div>
             </div>
             <div class="card-body p-4 d-flex flex-column justify-content-between">
               <div>
                 <h3 class="h6 fw-bold text-navy mb-1">${escapeHtml(project.title)}</h3>
-                <small class="text-secondary">${project.createdAt}</small>
+                <small class="text-secondary">${escapeHtml(project.createdAt || "")}</small>
               </div>
               ${progressStripHtml}
             </div>
@@ -20547,7 +21134,13 @@
 
         if (isDone) {
           col.querySelector("#proj-card-" + project.id).addEventListener("click", function () {
-            openProjectResults(project.id);
+            if (isAiReady && Array.isArray(project.clips) && project.clips.length === 1) {
+              currentResultProject = project;
+              generatedClips = project.clips;
+              openManualEditor(project.clips[0].id);
+            } else {
+              openProjectResults(project.id);
+            }
           });
         } else if (isError) {
           const retryBtn = col.querySelector(".proj-retry-btn");
@@ -23827,14 +24420,15 @@
 
         if (audioCtx && exportDestNode && Array.isArray(clip.musicTracks)) {
           await Promise.all(clip.musicTracks.map(function (mTrack) {
-            return (mTrack && !mTrack.muted && mTrack.isExtracted && !editorAudioBuffers[mTrack.id])
-              ? ensureExtractedAudioBuffer(clip, mTrack)
-              : Promise.resolve();
+            if (!mTrack || mTrack.muted || editorAudioBuffers[mTrack.id]) return Promise.resolve();
+            if (mTrack.audioUrl) return ensureRemoteAudioBuffer(mTrack);
+            if (mTrack.isExtracted) return ensureExtractedAudioBuffer(clip, mTrack);
+            return Promise.resolve();
           }));
         }
 
         if (audioCtx && exportDestNode) {
-          // 1) Mix Background Music Tracks & Extracted Audio Tracks (Uploaded/Extracted AudioBuffers OR Built-in Synth Loops)
+          // 1) Mix Background Music Tracks, Extracted Audio & AI TTS Tracks
           if (Array.isArray(clip.musicTracks)) {
             clip.musicTracks.forEach(function (mTrack) {
               if (!mTrack || mTrack.muted) return;
@@ -23848,10 +24442,12 @@
               const fi = Number(mTrack.fadeIn) || 0;
               const fo = Number(mTrack.fadeOut) || 0;
               const bufOffset = Math.max(0, Number(mTrack.bufOffset) || 0);
+              const mRate = mTrack.isTts ? Math.max(0.9, Math.min(1.2, Number(mTrack.playbackRate) || 1.0)) : 1.0;
+              const shouldLoop = !mTrack.isExtracted && !mTrack.isTts;
               const uploadedBuf = editorAudioBuffers[mTrack.id];
               if (uploadedBuf) {
-                scheduleUploadedAudioTrack(audioCtx, exportDestNode, uploadedBuf, realStart, mDur, bufOffset, volScale, fi, fo, null, !mTrack.isExtracted);
-              } else if (!mTrack.isExtracted) {
+                scheduleUploadedAudioTrack(audioCtx, exportDestNode, uploadedBuf, realStart, mDur, bufOffset, volScale, fi, fo, null, shouldLoop, mRate);
+              } else if (!mTrack.isExtracted && !mTrack.isTts) {
                 scheduleBuiltInSynthLoop(audioCtx, exportDestNode, mTrack.preset || "lofi", realStart, mDur, bufOffset, volScale, fi, fo);
               }
             });
@@ -24686,6 +25282,9 @@
       if (editorUndoStack.length > 30) editorUndoStack.shift();
       editorRedoStack = [];
       updateUndoRedoButtons();
+      if (typeof scheduleProjectAutoSync === "function") {
+        scheduleProjectAutoSync();
+      }
     }
 
     function updateUndoRedoButtons() {
@@ -25185,6 +25784,7 @@
       "mobile-tool-edit-speed",
       "mobile-tool-audio-volume",
       "mobile-tool-audio-music",
+      "mobile-tool-audio-tts",
       "mobile-tool-audio-sfx",
       "mobile-tool-audio-fade",
       "mobile-tool-overlay-upload",
@@ -25443,6 +26043,13 @@
           });
           return;
         }
+        if (subId === "tts") {
+          openMobileToolSheet("audio", "tts", {
+            focusClass: "mobile-tool-audio-tts",
+            headingHtml: '<i class="bi bi-mic-fill me-1 text-primary"></i>Teks ke Suara AI'
+          });
+          return;
+        }
         if (subId === "fade") {
           if (editorSelectedTarget !== "music" && editorSelectedTarget !== "sfx" && Array.isArray(activeClip.musicTracks) && activeClip.musicTracks.length > 0) {
             editorSelectedTarget = "music";
@@ -25697,6 +26304,7 @@
           { id: "extract", icon: "bi-soundwave", label: "Ekstrak Audio" }
         ].concat(hasAudioExists ? [{ id: "delete_selected", icon: "bi-trash3", label: "Hapus", isDelete: true }] : []).concat([
           { id: "music", icon: "bi-music-note-beamed", label: "Suara / Musik" },
+          { id: "tts", icon: "bi-mic-fill", label: "Suara AI" },
           { id: "sfx", icon: "bi-volume-up-fill", label: "Efek Suara" },
           { id: "fade", icon: "bi-sliders", label: "Potong / Pudar" }
         ]),
@@ -26675,7 +27283,7 @@
       destroyEditorYtPlayer();
       clearAllYoutubeSyncTimers();
 
-      if (!found._editorFramingInitialized) {
+      if (!found._editorFramingInitialized && !found.editedByAi) {
         if (!found._referenceFramingLocked) {
           found.fitMode = "normal";
           found.cropAspectRatio = "asli";
@@ -26702,6 +27310,9 @@
           found.autoReframe.aspectRatio = "asli";
         }
         found._editorFramingInitialized = true;
+      } else {
+        ensureCanvasBgState(found);
+        ensureAutoReframeState(found);
       }
 
       activeClip = found;
@@ -28476,14 +29087,19 @@
         const ctx = ensureSharedPreviewAudioCtx();
         if (!ctx) return;
         let buf = editorAudioBuffers[mTrack.id];
-        if (!buf && mTrack.isExtracted) {
+        if (!buf && mTrack.audioUrl) {
+          buf = await ensureRemoteAudioBuffer(mTrack);
+        } else if (!buf && mTrack.isExtracted) {
           buf = await ensureExtractedAudioBuffer(activeClip, mTrack);
         }
         const vol = (mTrack.volume !== undefined ? mTrack.volume : 55) / 100;
         const off = Number(mTrack.bufOffset) || 0;
+        const mRate = mTrack.isTts ? Math.max(0.9, Math.min(1.2, Number(mTrack.playbackRate) || 1.0)) : 1.0;
+        const previewDur = mTrack.isTts && buf ? Math.min(6.0, Math.max(0.5, (buf.duration - off) / mRate)) : 2.2;
+        const shouldLoop = !mTrack.isExtracted && !mTrack.isTts;
         if (buf) {
-          scheduleUploadedAudioTrack(ctx, ctx.destination, buf, 0, 2.2, off, vol, 0.1, 0.25, [], !mTrack.isExtracted);
-        } else if (!mTrack.isExtracted) {
+          scheduleUploadedAudioTrack(ctx, ctx.destination, buf, 0, previewDur, off, vol, 0.05, 0.15, [], shouldLoop, mRate);
+        } else if (!mTrack.isExtracted && !mTrack.isTts) {
           scheduleBuiltInSynthLoop(ctx, ctx.destination, mTrack.preset || "lofi", 0, 2.0, 0, vol, 0.1, 0.25, []);
         }
         return;
@@ -31839,7 +32455,7 @@
         : null;
 
       if (mTrack) {
-        if (musicGroup) musicGroup.classList.toggle("d-none", Boolean(mTrack.isExtracted));
+        if (musicGroup) musicGroup.classList.toggle("d-none", Boolean(mTrack.isExtracted || mTrack.isTts));
         if (sfxGroup) sfxGroup.classList.add("d-none");
         if (timingGroup) timingGroup.classList.remove("d-none");
         if (fadeGroup) fadeGroup.classList.remove("d-none");
@@ -31847,11 +32463,13 @@
         if (delBtn) delBtn.classList.remove("d-none");
         if (labelEl) labelEl.textContent = mTrack.name || "Audio Track";
         if (subEl) {
-          subEl.textContent = mTrack.isExtracted
-            ? "Audio Diekstrak dari Video"
-            : (mTrack.preset === "custom" ? "File Audio Lokal" : "Synth Loop Bawaan");
+          subEl.textContent = mTrack.isTts
+            ? ("Suara AI · " + (mTrack.voiceStyle || "Narasi") + " · " + Number(mTrack.playbackRate || 1).toFixed(2) + "x")
+            : (mTrack.isExtracted
+                ? "Audio Diekstrak dari Video"
+                : (mTrack.preset === "custom" ? "File Audio Lokal" : "Synth Loop Bawaan"));
         }
-        if (mSel && !mTrack.isExtracted) mSel.value = mTrack.preset || "lofi";
+        if (mSel && !mTrack.isExtracted && !mTrack.isTts) mSel.value = mTrack.preset || "lofi";
         if (aStart) aStart.value = Math.round((Number(mTrack.start) || 0) * 10) / 10;
         if (aEnd) aEnd.value = Math.round((Number(mTrack.end) || activeSegmentDuration) * 10) / 10;
         const mVol = Math.min(100, mTrack.volume !== undefined ? mTrack.volume : 55);
@@ -32894,7 +33512,10 @@
         const origBufOffset = Number(mTrack.bufOffset) || 0;
 
         const mEl = document.createElement("div");
-        mEl.className = "timeline-block-base " + (mTrack.isExtracted ? "timeline-block-extracted" : "timeline-block-music") + (isSelected ? " is-selected" : "");
+        const blockTypeCls = mTrack.isTts
+          ? "timeline-block-tts"
+          : (mTrack.isExtracted ? "timeline-block-extracted" : "timeline-block-music");
+        mEl.className = "timeline-block-base " + blockTypeCls + (isSelected ? " is-selected" : "");
         mEl.style.left = leftPct + "%";
         mEl.style.width = widthPct + "%";
         mEl.style.top = hasSfx ? "3px" : "6px";
@@ -32915,11 +33536,11 @@
             "</svg>";
         }
 
-        const iconCls = mTrack.isExtracted ? "bi-soundwave" : "bi-music-note-beamed";
+        const iconCls = mTrack.isTts ? "bi-mic-fill" : (mTrack.isExtracted ? "bi-soundwave" : "bi-music-note-beamed");
         mEl.innerHTML = fadeSvgHtml +
           '<i class="bi ' + iconCls + ' me-1" style="position:relative;z-index:3;"></i>' +
           '<span style="position:relative;z-index:3;">' + escapeHtml(mTrack.name || "Audio") + (mTrack.muted ? " (Bisu)" : "") + "</span>";
-        mEl.title = (mTrack.isExtracted ? "Audio Diekstrak: " : "Musik Latar: ") + (mTrack.name || "") + " — Klik untuk edit Potong / Pudar Masuk & Keluar";
+        mEl.title = (mTrack.isTts ? "Suara AI: " : (mTrack.isExtracted ? "Audio Diekstrak: " : "Musik Latar: ")) + (mTrack.name || "") + " — Klik untuk edit Potong / Pudar Masuk & Keluar";
 
         bindTimelineBlockDragAndTrim({
           blockEl: mEl,
@@ -33140,12 +33761,13 @@
         const m = activeClip.musicTracks[idx];
         const deltaOffset = Math.max(0, t - (Number(m.start) || 0));
         const baseBufOff = Number(m.bufOffset) || 0;
+        const mRate = m.isTts ? Math.max(0.9, Math.min(1.2, Number(m.playbackRate) || 1.0)) : 1.0;
         const partA = Object.assign({}, m, { end: t, fadeOut: 0 });
         const partB = Object.assign({}, m, {
-          id: (m.isExtracted ? "extracted-" : "music-") + Date.now(),
+          id: (m.isTts ? "tts-" : (m.isExtracted ? "extracted-" : "music-")) + Date.now(),
           start: t,
           fadeIn: 0,
-          bufOffset: Math.round((baseBufOff + deltaOffset) * 100) / 100
+          bufOffset: Math.round((baseBufOff + deltaOffset * mRate) * 100) / 100
         });
         if (editorAudioBuffers[m.id]) editorAudioBuffers[partB.id] = editorAudioBuffers[m.id];
         activeClip.musicTracks.splice(idx, 1, partA, partB);
@@ -36405,19 +37027,163 @@
       }
     }
 
+    let activeSettingsSubpage = null;
+
+    const SETTINGS_SUBPAGE_META = {
+      studio: {
+        title: "Preferensi Studio",
+        subtitle: "Atur rasio video default dan bahasa subtitle AI."
+      },
+      mcp: {
+        title: "Koneksi AI & MCP",
+        subtitle: "Hubungkan Gemini di HP atau Laptop untuk edit jarak jauh."
+      },
+      integrations: {
+        title: "Integrasi & API Lanjutan",
+        subtitle: "Atur kunci Pixabay B-Roll dan endpoint backend."
+      },
+      social: {
+        title: "Akun Media Sosial",
+        subtitle: "Kelola koneksi platform untuk Auto Publish otomatis."
+      }
+    };
+
+    function refreshSettingsHubBadges() {
+      const studioBadge = document.getElementById("settingsHubBadgeStudio");
+      if (studioBadge) {
+        const ratioVal = ((document.getElementById("settingDefaultRatio") || {}).value || "9:16").trim();
+        const langVal = ((document.getElementById("settingDefaultLang") || {}).value || "id").trim().toUpperCase();
+        studioBadge.textContent = ratioVal + " · " + langVal;
+      }
+
+      const mcpHubBadge = document.getElementById("settingsHubBadgeMcp");
+      if (mcpHubBadge) {
+        let isSigned = false;
+        try { isSigned = Boolean(clipaAuthUser); } catch (e) {}
+        mcpHubBadge.textContent = isSigned ? "Siap Terhubung" : "Belum Aktif";
+        mcpHubBadge.className = isSigned
+          ? "badge bg-success text-white rounded-pill px-2 py-1"
+          : "badge bg-secondary text-white rounded-pill px-2 py-1";
+      }
+
+      const intBadge = document.getElementById("settingsHubBadgeIntegrations");
+      if (intBadge) {
+        let hasClient = false;
+        let hasEnv = false;
+        try { hasClient = Boolean(typeof getClientPixabayKey === "function" && getClientPixabayKey()); } catch (e) {}
+        try { hasEnv = Boolean(envPixabayAvailable || envPixabayKey); } catch (e) {}
+        const customEp = String(((document.getElementById("settingBackendEndpoint") || {}).value || "/api/auto-clip")).trim();
+        const isCustomEp = customEp && customEp !== "/api/auto-clip";
+        if (hasClient || hasEnv) {
+          intBadge.textContent = "Pixabay Aktif";
+          intBadge.className = "badge bg-success text-white rounded-pill px-2 py-1";
+        } else if (isCustomEp) {
+          intBadge.textContent = "Kustom";
+          intBadge.className = "badge bg-primary text-white rounded-pill px-2 py-1";
+        } else {
+          intBadge.textContent = "Default";
+          intBadge.className = "badge bg-secondary text-white rounded-pill px-2 py-1";
+        }
+      }
+
+      const socialBadge = document.getElementById("settingsHubBadgeSocial");
+      if (socialBadge) {
+        try {
+          if (typeof loadConnectedSocialAccounts === "function" && Array.isArray(SOCIAL_PLATFORM_META)) {
+            const accounts = loadConnectedSocialAccounts();
+            const connectedCount = SOCIAL_PLATFORM_META.filter(function (pm) {
+              return accounts[pm.key] && accounts[pm.key].connected;
+            }).length;
+            socialBadge.textContent = connectedCount + "/" + SOCIAL_PLATFORM_META.length + " Terhubung";
+            socialBadge.className = connectedCount > 0
+              ? "badge bg-success text-white rounded-pill px-2 py-1 font-mono-tabular"
+              : "badge bg-secondary text-white rounded-pill px-2 py-1 font-mono-tabular";
+          }
+        } catch (e) {}
+      }
+    }
+
+    function applySettingsSubpageUI(shouldScrollTop) {
+      const hubView = document.getElementById("settingsHubView");
+      const subpageView = document.getElementById("settingsSubpageView");
+      const titleEl = document.getElementById("settingsSubpageTitle");
+      const subtitleEl = document.getElementById("settingsSubpageSubtitle");
+
+      const validKey = activeSettingsSubpage && SETTINGS_SUBPAGE_META[activeSettingsSubpage]
+        ? activeSettingsSubpage
+        : null;
+      activeSettingsSubpage = validKey;
+
+      if (hubView) hubView.classList.toggle("d-none", Boolean(validKey));
+      if (subpageView) subpageView.classList.toggle("d-none", !validKey);
+
+      document.querySelectorAll(".settings-subpage-panel").forEach(function (panel) {
+        panel.classList.add("d-none");
+      });
+
+      if (validKey) {
+        const targetPanel = document.getElementById("settingsSubpage-" + validKey);
+        if (targetPanel) targetPanel.classList.remove("d-none");
+        const meta = SETTINGS_SUBPAGE_META[validKey];
+        if (titleEl) titleEl.textContent = meta.title;
+        if (subtitleEl) subtitleEl.textContent = meta.subtitle;
+      }
+
+      refreshSettingsHubBadges();
+      if (shouldScrollTop) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function openSettingsSubpage(subpage, shouldScrollTop) {
+      const next = subpage && SETTINGS_SUBPAGE_META[subpage] ? subpage : null;
+      activeSettingsSubpage = next;
+      const doScroll = typeof shouldScrollTop === "boolean" ? shouldScrollTop : true;
+      applySettingsSubpageUI(doScroll);
+
+      if (next === "mcp" && typeof refreshMcpConnectionCard === "function") {
+        refreshMcpConnectionCard(Boolean(typeof clipaAuthUser !== "undefined" && clipaAuthUser));
+      } else if (next === "social" && typeof renderSocialConnectionHubs === "function") {
+        renderSocialConnectionHubs();
+      } else if (next === "integrations" && typeof refreshPixabayStatusBadge === "function") {
+        refreshPixabayStatusBadge();
+      }
+    }
+
+    function hydrateStudioPreferenceSelects() {
+      try {
+        const savedRatio = localStorage.getItem("clipa_default_ratio");
+        const savedLang = localStorage.getItem("clipa_default_lang");
+        const ratioSel = document.getElementById("settingDefaultRatio");
+        const langSel = document.getElementById("settingDefaultLang");
+        if (ratioSel && savedRatio && Array.from(ratioSel.options).some(function (o) { return o.value === savedRatio; })) {
+          ratioSel.value = savedRatio;
+        }
+        if (langSel && savedLang && Array.from(langSel.options).some(function (o) { return o.value === savedLang; })) {
+          langSel.value = savedLang;
+        }
+      } catch (e) {}
+      refreshSettingsHubBadges();
+    }
+
     function saveStudioSettings() {
       const endpointInput = document.getElementById("settingBackendEndpoint");
       const endpoint = endpointInput ? endpointInput.value.trim() || "/api/auto-clip" : "/api/auto-clip";
       if (endpointInput) endpointInput.value = endpoint;
       const pixInput = document.getElementById("settingPixabayApiKey");
       const pixVal = pixInput ? pixInput.value.trim() : "";
+      const ratioVal = ((document.getElementById("settingDefaultRatio") || {}).value || "9:16").trim();
+      const langVal = ((document.getElementById("settingDefaultLang") || {}).value || "id").trim();
       try {
         localStorage.setItem("clipa_backend_endpoint", endpoint);
+        localStorage.setItem("clipa_default_ratio", ratioVal);
+        localStorage.setItem("clipa_default_lang", langVal);
         if (pixVal) localStorage.setItem("clipa_pixabay_key", pixVal);
         else localStorage.removeItem("clipa_pixabay_key");
       } catch (e) {}
       refreshPixabayStatusBadge();
       renderSocialConnectionHubs();
+      refreshSettingsHubBadges();
       showToast("Pengaturan studio, Pixabay Key & Koneksi Sosial Media berhasil disimpan.");
     }
 
@@ -36427,7 +37193,16 @@
       try {
         localStorage.setItem("clipa_backend_endpoint", "/api/auto-clip");
       } catch (e) {}
+      refreshSettingsHubBadges();
       showToast("Endpoint dikembalikan ke /api/auto-clip.");
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        hydrateStudioPreferenceSelects();
+      });
+    } else {
+      setTimeout(hydrateStudioPreferenceSelects, 0);
     }
 
     // =========================================================================
@@ -37437,6 +38212,9 @@
       }
 
       renderAutoPublishFlow();
+      if (typeof refreshSettingsHubBadges === "function") {
+        refreshSettingsHubBadges();
+      }
 
       const settingsGrid = document.getElementById("settingsSocialConnectionsGrid");
       if (settingsGrid) {
@@ -46279,6 +47057,763 @@
         const noKeyAlert = document.getElementById("editorPixabayNoKeyAlert");
         if (noKeyAlert) noKeyAlert.classList.toggle("d-none", Boolean(getEffectivePixabayKey() || envPixabayAvailable));
       });
+    })();
+
+    // ====================================================================
+    // AUTH, QUOTA, CROSS-DEVICE AUTO-SYNC & GEMINI TTS CLIENT MODULE
+    // ====================================================================
+    let clipaAuthUser = null;
+    let clipaAuthToken = ""; // Disimpan hanya di memori JS (tidak di localStorage)
+    let clipaAuthMode = "login";
+    let clipaDbMode = "in-memory";
+    let clipaSyncTimer = null;
+    let clipaSyncState = "guest"; // guest | synced | syncing | error
+    let clipaActiveCloudProjectId = null;
+
+    function getClipaAuthHeaders(extra) {
+      const h = Object.assign({ "X-Requested-With": "ClipAStudio" }, extra || {});
+      if (clipaAuthToken) {
+        h["Authorization"] = "Bearer " + clipaAuthToken;
+      }
+      return h;
+    }
+
+    function setSyncBadgeState(state, customText) {
+      clipaSyncState = state;
+      const badge = document.getElementById("editorCloudSyncBadge");
+      const icon = document.getElementById("editorCloudSyncIcon");
+      const text = document.getElementById("editorCloudSyncText");
+      if (!badge || !icon || !text) return;
+      badge.classList.remove("is-synced", "is-syncing", "is-error", "is-guest");
+      if (state === "synced") {
+        badge.classList.add("is-synced");
+        icon.className = "bi bi-cloud-check-fill";
+        text.textContent = customText || "Tersinkronisasi";
+      } else if (state === "syncing") {
+        badge.classList.add("is-syncing");
+        icon.className = "bi bi-arrow-repeat";
+        text.textContent = customText || "Menyimpan...";
+      } else if (state === "error") {
+        badge.classList.add("is-error");
+        icon.className = "bi bi-cloud-exclamation-fill";
+        text.textContent = customText || "Gagal sinkron";
+      } else {
+        badge.classList.add("is-guest");
+        icon.className = "bi bi-cloud-slash";
+        text.textContent = customText || "Belum masuk";
+      }
+    }
+
+    function handleSyncBadgeClick() {
+      if (!clipaAuthUser) {
+        openAuthModal("login");
+        return;
+      }
+      flushProjectAutoSync();
+    }
+
+    function renderClipaAuthUi() {
+      const user = clipaAuthUser;
+      const initials = user && user.name
+        ? user.name.trim().split(/\s+/).map(function (w) { return w[0] || ""; }).join("").slice(0, 2).toUpperCase()
+        : "?";
+
+      const deskLabel = document.getElementById("desktopSidebarProfileLabel");
+      if (deskLabel) deskLabel.textContent = user ? user.name : "Masuk / Daftar";
+      const mobLabel = document.getElementById("mobileSidebarProfileLabel");
+      if (mobLabel) mobLabel.textContent = user ? user.name : "Masuk / Daftar";
+
+      const topAvatar = document.getElementById("editorTopbarProfileAvatar");
+      const topName = document.getElementById("editorTopbarProfileName");
+      if (topAvatar) topAvatar.textContent = user ? initials : "?";
+      if (topName) topName.textContent = user ? user.name : "Masuk";
+
+      const settingsName = document.getElementById("settingsAccountName");
+      const settingsEmail = document.getElementById("settingsAccountEmail");
+      const settingsAvatar = document.getElementById("settingsAccountAvatar");
+      const settingsPlan = document.getElementById("settingsAccountPlanBadge");
+      const settingsQuotaWrap = document.getElementById("settingsQuotaDetails");
+      const btnAuth = document.getElementById("btnSettingsOpenAuth");
+      const btnLogout = document.getElementById("btnSettingsLogout");
+      const btnSyncNow = document.getElementById("btnSettingsSyncNow");
+      const storageText = document.getElementById("settingsStorageText");
+      const storageBar = document.getElementById("settingsStorageBar");
+      const aiText = document.getElementById("settingsAiQuotaText");
+      const aiBar = document.getElementById("settingsAiQuotaBar");
+      const dbNote = document.getElementById("settingsDbModeNote");
+      const ttsBadge = document.getElementById("ttsQuotaMiniBadge");
+
+      if (user) {
+        if (settingsName) settingsName.textContent = user.name;
+        if (settingsEmail) settingsEmail.textContent = user.email;
+        if (settingsAvatar) settingsAvatar.textContent = initials;
+        if (settingsPlan) {
+          settingsPlan.textContent = user.plan || "Gratis";
+          settingsPlan.className = "badge rounded-pill px-2 py-1 text-white " + (user.plan === "Pro" ? "bg-primary" : "bg-success");
+        }
+        if (settingsQuotaWrap) settingsQuotaWrap.classList.remove("d-none");
+        if (btnAuth) btnAuth.classList.add("d-none");
+        if (btnLogout) btnLogout.classList.remove("d-none");
+        if (btnSyncNow) btnSyncNow.classList.remove("d-none");
+
+        const usedMb = Number(user.storageUsedMb) || 0;
+        const limitMb = Math.max(1, Number(user.storageLimitMb) || 500);
+        const sPct = Math.min(100, Math.round((usedMb / limitMb) * 100));
+        if (storageText) storageText.textContent = usedMb.toFixed(usedMb < 10 ? 2 : 1) + " MB / " + limitMb + " MB";
+        if (storageBar) {
+          storageBar.style.width = sPct + "%";
+          storageBar.style.background = sPct >= 90 ? "#DC2626" : (sPct >= 70 ? "#D97706" : "#2563EB");
+        }
+
+        const usedAi = Number(user.dailyAiCredits) || 0;
+        const limitAi = Math.max(1, Number(user.dailyAiLimit) || 15);
+        const aPct = Math.min(100, Math.round((usedAi / limitAi) * 100));
+        if (aiText) aiText.textContent = usedAi + " / " + limitAi;
+        if (aiBar) {
+          aiBar.style.width = aPct + "%";
+          aiBar.style.background = aPct >= 100 ? "#DC2626" : (aPct >= 80 ? "#D97706" : "#10B981");
+        }
+        if (ttsBadge) {
+          const remain = Math.max(0, limitAi - usedAi);
+          ttsBadge.textContent = remain + " sisa";
+        }
+        if (dbNote) {
+          if (clipaDbMode === "turso") {
+            dbNote.classList.add("d-none");
+          } else {
+            dbNote.classList.remove("d-none");
+            dbNote.textContent = "Mode pratinjau lokal aktif. Tambahkan TURSO_DATABASE_URL & TURSO_AUTH_TOKEN di server untuk penyimpanan permanen.";
+          }
+        }
+        if (clipaSyncState === "guest") setSyncBadgeState("synced", "Tersinkronisasi");
+        if (typeof refreshMcpConnectionCard === "function") refreshMcpConnectionCard(true);
+      } else {
+        if (settingsName) settingsName.textContent = "Belum Masuk";
+        if (settingsEmail) settingsEmail.textContent = "Masuk untuk menyimpan & menyinkronkan proyek lintas perangkat (HP ↔ Laptop).";
+        if (settingsAvatar) settingsAvatar.innerHTML = '<i class="bi bi-person-fill"></i>';
+        if (settingsPlan) {
+          settingsPlan.textContent = "Tamu";
+          settingsPlan.className = "badge bg-secondary text-white rounded-pill px-2 py-1";
+        }
+        if (settingsQuotaWrap) settingsQuotaWrap.classList.add("d-none");
+        if (btnAuth) btnAuth.classList.remove("d-none");
+        if (btnLogout) btnLogout.classList.add("d-none");
+        if (btnSyncNow) btnSyncNow.classList.add("d-none");
+        if (ttsBadge) ttsBadge.textContent = "AI";
+        setSyncBadgeState("guest", "Belum masuk");
+        if (typeof refreshMcpConnectionCard === "function") refreshMcpConnectionCard(false);
+      }
+    }
+
+    function openAccountModalOrSettings() {
+      if (clipaAuthUser) {
+        navigateToTab("settings", "view-settings");
+      } else {
+        openAuthModal("login");
+      }
+    }
+
+    function openAuthModal(mode) {
+      switchAuthModalTab(mode || "login");
+      const alertEl = document.getElementById("authModalAlert");
+      if (alertEl) {
+        alertEl.classList.add("d-none");
+        alertEl.textContent = "";
+      }
+      const modalEl = document.getElementById("authModal");
+      if (modalEl && window.bootstrap) {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+      }
+    }
+
+    function switchAuthModalTab(mode) {
+      clipaAuthMode = mode === "register" ? "register" : "login";
+      const tabL = document.getElementById("authTabLogin");
+      const tabR = document.getElementById("authTabRegister");
+      const nameGrp = document.getElementById("authNameGroup");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const passInput = document.getElementById("authPasswordInput");
+      if (tabL) tabL.classList.toggle("is-active", clipaAuthMode === "login");
+      if (tabR) tabR.classList.toggle("is-active", clipaAuthMode === "register");
+      if (nameGrp) nameGrp.classList.toggle("d-none", clipaAuthMode !== "register");
+      if (submitBtn) submitBtn.textContent = clipaAuthMode === "register" ? "Daftar & Mulai" : "Masuk ke Akun";
+      if (passInput) passInput.setAttribute("autocomplete", clipaAuthMode === "register" ? "new-password" : "current-password");
+    }
+
+    async function handleAuthFormSubmit(event) {
+      if (event) event.preventDefault();
+      const alertEl = document.getElementById("authModalAlert");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const email = String(document.getElementById("authEmailInput").value || "").trim();
+      const password = String(document.getElementById("authPasswordInput").value || "");
+      const name = String((document.getElementById("authNameInput") || {}).value || "").trim();
+
+      if (alertEl) { alertEl.classList.add("d-none"); alertEl.textContent = ""; }
+      if (!email || !password) {
+        if (alertEl) { alertEl.textContent = "Masukkan email dan kata sandi Anda."; alertEl.classList.remove("d-none"); }
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = clipaAuthMode === "register" ? "Mendaftarkan..." : "Memverifikasi...";
+      }
+
+      try {
+        const endpoint = clipaAuthMode === "register" ? "/api/auth/register" : "/api/auth/login";
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          credentials: "include",
+          headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ email: email, password: password, name: name })
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success) {
+          throw new Error(data.error || "Gagal masuk ke akun.");
+        }
+        clipaAuthUser = data.user || null;
+        clipaAuthToken = data.token || "";
+        clipaDbMode = data.dbMode || clipaDbMode;
+        renderClipaAuthUi();
+        const modalEl = document.getElementById("authModal");
+        if (modalEl && window.bootstrap) {
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }
+        document.getElementById("authPasswordInput").value = "";
+        showToast("Selamat datang, " + (clipaAuthUser ? clipaAuthUser.name : "Kreator") + "!");
+        await syncProjectsFromCloud(false);
+        if (activeClip) scheduleProjectAutoSync();
+      } catch (err) {
+        if (alertEl) {
+          alertEl.textContent = err.message || "Gagal memproses akun.";
+          alertEl.classList.remove("d-none");
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = clipaAuthMode === "register" ? "Daftar & Mulai" : "Masuk ke Akun";
+        }
+      }
+    }
+
+    async function handleAuthLogout() {
+      try {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: getClipaAuthHeaders()
+        });
+      } catch (e) {}
+      clipaAuthUser = null;
+      clipaAuthToken = "";
+      clipaActiveCloudProjectId = null;
+      if (clipaSyncTimer) {
+        clearTimeout(clipaSyncTimer);
+        clipaSyncTimer = null;
+      }
+      renderClipaAuthUi();
+      showToast("Anda telah keluar dari akun ClipA Studio.");
+    }
+
+    function buildSerializableClipForSync(clip) {
+      if (!clip) return null;
+      const safeMusic = (Array.isArray(clip.musicTracks) ? clip.musicTracks : []).map(function (m) {
+        return {
+          id: m.id,
+          name: m.name,
+          preset: m.preset,
+          isExtracted: Boolean(m.isExtracted),
+          isTts: Boolean(m.isTts),
+          audioUrl: m.audioUrl || "",
+          voiceStyle: m.voiceStyle || "",
+          playbackRate: Number(m.playbackRate) || 1.0,
+          ttsText: m.ttsText || "",
+          start: Number(m.start) || 0,
+          end: Number(m.end) || 0,
+          bufOffset: Number(m.bufOffset) || 0,
+          volume: m.volume !== undefined ? m.volume : 100,
+          fadeIn: Number(m.fadeIn) || 0,
+          fadeOut: Number(m.fadeOut) || 0,
+          muted: Boolean(m.muted)
+        };
+      });
+      const safeSegments = (Array.isArray(clip.videoSegments) ? clip.videoSegments : []).map(function (s) {
+        return {
+          id: s.id,
+          timelineStart: Number(s.timelineStart) || 0,
+          timelineEnd: Number(s.timelineEnd) || 0,
+          sourceStart: Number(s.sourceStart) || 0,
+          sourceEnd: Number(s.sourceEnd) || 0,
+          scale: Number(s.scale || s.zoom) || 1,
+          offsetX: Number(s.offsetX || s.panX) || 0,
+          offsetY: Number(s.offsetY || s.panY) || 0,
+          cropRect: s.cropRect || null
+        };
+      });
+      const rawPermanentMedia = String(clip.mediaUrl || "").trim();
+      const safePermanentMedia = (rawPermanentMedia && (/^https?:\/\//i.test(rawPermanentMedia) || rawPermanentMedia.startsWith("/api/uploads/")))
+        ? rawPermanentMedia
+        : "";
+      return {
+        id: clip.id,
+        title: clip.title || "Proyek ClipA",
+        mode: clip.videoMode || "local",
+        mediaUrl: safePermanentMedia,
+        youtubeId: clip.youtubeId || "",
+        thumbnailUrl: clip.thumbnailUrl || "",
+        start_sec: Number(clip.start_sec) || 0,
+        end_sec: Number(clip.end_sec) || 30,
+        sourceDuration: Number(clip.sourceDuration) || 0,
+        aspectRatio: clip.aspectRatio || "9:16",
+        fitMode: clip.fitMode || "fit",
+        style: clip.style || "blue_pill_1baris",
+        filterPreset: clip.filterPreset || "asli",
+        videoSpeed: Number(clip.videoSpeed) || 1.0,
+        autoReframe: clip.autoReframe || null,
+        cropAspectRatio: clip.cropAspectRatio || "asli",
+        cropRect: typeof getActiveClipCropRect === "function" ? getActiveClipCropRect(clip) : (clip.cropRect || null),
+        scale: Number(clip.videoZoomPercent || 100) / 100,
+        videoZoomPercent: Number(clip.videoZoomPercent) || 100,
+        offsetX: Number(clip.panX) || 0,
+        offsetY: Number(clip.panY) || 0,
+        panX: Number(clip.panX) || 0,
+        panY: Number(clip.panY) || 0,
+        rotationDeg: Number(clip.rotationDeg) || 0,
+        flipX: Boolean(clip.flipX),
+        editedByAi: Boolean(clip.editedByAi),
+        _editorFramingInitialized: Boolean(clip._editorFramingInitialized),
+        subtitles: Array.isArray(clip.subtitles) ? clip.subtitles : [],
+        hookOverlays: Array.isArray(clip.hookOverlays) ? clip.hookOverlays : [],
+        videoSegments: safeSegments,
+        musicTracks: safeMusic,
+        sfxEvents: Array.isArray(clip.sfxEvents) ? clip.sfxEvents : [],
+        broll_moments: Array.isArray(clip.broll_moments) ? clip.broll_moments : []
+      };
+    }
+
+    function scheduleProjectAutoSync() {
+      if (!clipaAuthUser || !activeClip) return;
+      if (clipaSyncTimer) clearTimeout(clipaSyncTimer);
+      setSyncBadgeState("syncing", "Menyimpan...");
+      clipaSyncTimer = setTimeout(function () {
+        clipaSyncTimer = null;
+        flushProjectAutoSync();
+      }, 1500);
+    }
+
+    async function flushProjectAutoSync() {
+      if (!clipaAuthUser || !activeClip) return;
+      setSyncBadgeState("syncing", "Menyimpan...");
+      try {
+        const clipData = buildSerializableClipForSync(activeClip);
+        const projId = activeClip.cloudProjectId
+          || (currentResultProject && currentResultProject.cloudId)
+          || ("prj_" + String(activeClip.id || "manual").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80));
+        const title = String(activeClip.title || (currentResultProject && currentResultProject.title) || "Proyek ClipA").slice(0, 120);
+
+        const resp = await fetch("/api/projects/" + encodeURIComponent(projId), {
+          method: "PUT",
+          credentials: "include",
+          headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            id: projId,
+            title: title,
+            mediaUrl: clipData.mediaUrl || undefined,
+            data: {
+              updatedFrom: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "HP" : "Laptop",
+              activeClip: clipData,
+              clips: [clipData]
+            }
+          })
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success) {
+          setSyncBadgeState("error", resp.status === 413 ? "Memori Penuh" : "Gagal sinkron");
+          if (resp.status === 413 && data.error) showToast(data.error);
+          return;
+        }
+        clipaActiveCloudProjectId = data.project ? data.project.id : projId;
+        activeClip.cloudProjectId = clipaActiveCloudProjectId;
+        if (data.user) {
+          clipaAuthUser = data.user;
+          renderClipaAuthUi();
+        }
+        setSyncBadgeState("synced", "Tersinkronisasi");
+      } catch (err) {
+        setSyncBadgeState("error", "Gagal sinkron");
+      }
+    }
+
+    async function deleteCloudProjectQuietly(cloudId) {
+      if (!clipaAuthUser || !cloudId) return;
+      try {
+        const resp = await fetch("/api/projects/" + encodeURIComponent(cloudId), {
+          method: "DELETE",
+          credentials: "include",
+          headers: getClipaAuthHeaders()
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (data && data.user) {
+          clipaAuthUser = data.user;
+          renderClipaAuthUi();
+        }
+      } catch (e) {}
+    }
+
+    async function uploadProjectMediaToCloud(file, targetClip) {
+      if (!clipaAuthUser || !file) return "";
+      if (file.size > 50 * 1024 * 1024) return "";
+      try {
+        const mime = file.type || "video/mp4";
+        const projectId = (targetClip && targetClip.cloudProjectId) || "";
+        const resp = await fetch("/api/upload" + (projectId ? ("?projectId=" + encodeURIComponent(projectId)) : ""), {
+          method: "POST",
+          credentials: "include",
+          headers: getClipaAuthHeaders({
+            "Content-Type": mime,
+            "X-Project-Id": projectId
+          }),
+          body: file
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success || !data.mediaUrl) return "";
+        if (targetClip) {
+          targetClip.mediaUrl = data.mediaUrl;
+        }
+        if (activeClip && targetClip && activeClip.id === targetClip.id) {
+          activeClip.mediaUrl = data.mediaUrl;
+          scheduleProjectAutoSync();
+        }
+        showToast("Bahan video disimpan ke cloud dan siap diedit via MCP.");
+        return data.mediaUrl;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    let clipaMcpUrlCache = "";
+    let clipaMcpLoading = false;
+
+    async function refreshMcpConnectionCard(isSignedIn) {
+      const badge = document.getElementById("mcpStatusBadge");
+      const guestEl = document.getElementById("mcpGuestPrompt");
+      const wrapEl = document.getElementById("mcpConnectedWrap");
+      const urlInput = document.getElementById("settingsMcpUrlInput");
+      if (!badge || !guestEl || !wrapEl || !urlInput) return;
+
+      if (!isSignedIn || !clipaAuthUser) {
+        clipaMcpUrlCache = "";
+        urlInput.value = "";
+        badge.textContent = "Belum Aktif";
+        badge.className = "badge bg-secondary text-white rounded-pill px-3 py-1";
+        guestEl.classList.remove("d-none");
+        wrapEl.classList.add("d-none");
+        if (typeof refreshSettingsHubBadges === "function") refreshSettingsHubBadges();
+        return;
+      }
+
+      guestEl.classList.add("d-none");
+      wrapEl.classList.remove("d-none");
+      badge.textContent = "Siap Terhubung";
+      badge.className = "badge bg-success text-white rounded-pill px-3 py-1";
+      if (typeof refreshSettingsHubBadges === "function") refreshSettingsHubBadges();
+
+      if (clipaMcpUrlCache || clipaMcpLoading) {
+        if (clipaMcpUrlCache) urlInput.value = clipaMcpUrlCache;
+        return;
+      }
+
+      clipaMcpLoading = true;
+      try {
+        const resp = await fetch("/api/auth/mcp-token", {
+          credentials: "include",
+          headers: getClipaAuthHeaders()
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (resp.ok && data.success && data.mcpUrl) {
+          clipaMcpUrlCache = data.mcpUrl;
+          urlInput.value = data.mcpUrl;
+        } else {
+          urlInput.value = "";
+          urlInput.placeholder = data.error || "Gagal memuat URL MCP.";
+        }
+      } catch (e) {
+        urlInput.placeholder = "Gagal memuat URL MCP.";
+      } finally {
+        clipaMcpLoading = false;
+      }
+    }
+
+    async function copyMcpServerUrl() {
+      const urlInput = document.getElementById("settingsMcpUrlInput");
+      const val = String((urlInput && urlInput.value) || clipaMcpUrlCache || "").trim();
+      if (!val) {
+        showToast("URL MCP belum siap. Pastikan Anda sudah masuk.");
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+        } else if (urlInput) {
+          urlInput.select();
+          document.execCommand("copy");
+        }
+        const btn = document.getElementById("btnCopyMcpUrl");
+        if (btn) {
+          const prev = btn.innerHTML;
+          btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Tersalin';
+          setTimeout(function () { btn.innerHTML = prev; }, 1600);
+        }
+        showToast("URL Server MCP berhasil disalin.");
+      } catch (e) {
+        showToast("Salin manual dari kotak URL di atas.");
+      }
+    }
+
+    async function regenerateMcpServerToken() {
+      if (!clipaAuthUser) {
+        openAuthModal("login");
+        return;
+      }
+      const btn = document.getElementById("btnRegenerateMcpToken");
+      const urlInput = document.getElementById("settingsMcpUrlInput");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Membuat...';
+      }
+      try {
+        const resp = await fetch("/api/auth/mcp-token/regenerate", {
+          method: "POST",
+          credentials: "include",
+          headers: getClipaAuthHeaders()
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success || !data.mcpUrl) {
+          throw new Error(data.error || "Gagal membuat ulang token MCP.");
+        }
+        clipaMcpUrlCache = data.mcpUrl;
+        if (urlInput) urlInput.value = data.mcpUrl;
+        showToast("Token MCP baru dibuat. Perbarui URL di Gemini Anda.");
+      } catch (err) {
+        showToast(err.message || "Gagal membuat ulang token MCP.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Buat Ulang Token';
+        }
+      }
+    }
+
+    async function syncProjectsFromCloud(notifyUser) {
+      if (!clipaAuthUser) return;
+      try {
+        const resp = await fetch("/api/projects", {
+          credentials: "include",
+          headers: getClipaAuthHeaders()
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success || !Array.isArray(data.projects)) return;
+
+        let mergedCount = 0;
+        data.projects.forEach(function (cp) {
+          const payload = cp.data || {};
+          const rawClips = Array.isArray(payload.clips) && payload.clips.length > 0
+            ? payload.clips
+            : (payload.activeClip ? [payload.activeClip] : []);
+          const existingIdx = projectsList.findIndex(function (p) { return p.cloudId === cp.id || p.id === cp.id; });
+          const projectMediaUrl = cp.mediaUrl || "";
+          const hydratedClips = rawClips.map(function (c) {
+            const clipMedia = c.mediaUrl || projectMediaUrl || c.videoUrl || "";
+            return Object.assign({}, c, {
+              id: c.id || ("clip-" + cp.id),
+              cloudProjectId: cp.id,
+              videoMode: c.mode || c.videoMode || (c.youtubeId ? "youtube" : "cloud"),
+              mediaUrl: clipMedia,
+              videoUrl: c.videoUrl || (c.youtubeId ? "" : clipMedia),
+              youtubeId: c.youtubeId || "",
+              thumbnailUrl: c.thumbnailUrl || "",
+              editedByAi: Boolean(c.editedByAi || cp.editedByAi),
+              _editorFramingInitialized: Boolean(c._editorFramingInitialized || cp.editedByAi)
+            });
+          });
+          const mapped = {
+            id: cp.id,
+            cloudId: cp.id,
+            cloudSynced: true,
+            mediaUrl: projectMediaUrl,
+            projectStatus: cp.status || "Draft",
+            editedByAi: Boolean(cp.editedByAi),
+            title: cp.title || "Proyek Cloud",
+            mode: (hydratedClips[0] && hydratedClips[0].youtubeId) ? "youtube" : "cloud",
+            thumbnailUrl: (hydratedClips[0] && hydratedClips[0].thumbnailUrl) || "",
+            status: "done",
+            progress: 100,
+            clips: hydratedClips,
+            createdAt: "Disinkronkan " + new Date(cp.updatedAt || Date.now()).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+          };
+          if (existingIdx !== -1) {
+            projectsList[existingIdx] = Object.assign({}, projectsList[existingIdx], {
+              cloudId: cp.id,
+              cloudSynced: true,
+              mediaUrl: projectMediaUrl || projectsList[existingIdx].mediaUrl || "",
+              projectStatus: cp.status || projectsList[existingIdx].projectStatus || "Draft",
+              editedByAi: Boolean(cp.editedByAi),
+              title: mapped.title,
+              clips: (projectsList[existingIdx].objectUrl && !cp.editedByAi) ? projectsList[existingIdx].clips : mapped.clips
+            });
+          } else {
+            projectsList.unshift(mapped);
+            mergedCount++;
+          }
+        });
+
+        renderProjectsGrid();
+        setSyncBadgeState("synced", "Tersinkronisasi");
+        if (notifyUser) {
+          showToast(data.projects.length > 0
+            ? ("Berhasil memuat " + data.projects.length + " proyek tersinkronisasi.")
+            : "Belum ada proyek tersimpan di akun Anda.");
+        }
+      } catch (e) {
+        if (notifyUser) showToast("Gagal memuat proyek dari cloud.");
+      }
+    }
+
+    async function generateAndInsertTtsAudio() {
+      if (!clipaAuthUser) {
+        showToast("Silakan masuk ke akun terlebih dahulu untuk membuat suara AI.");
+        openAuthModal("login");
+        return;
+      }
+      if (!activeClip) {
+        showToast("Buka atau pilih klip video terlebih dahulu.");
+        return;
+      }
+      const scriptEl = document.getElementById("ttsScriptInput");
+      const voiceEl = document.getElementById("ttsVoiceStyleSelect");
+      const speedEl = document.getElementById("ttsSpeedSlider");
+      const btn = document.getElementById("btnGenerateTtsAi");
+      const statusEl = document.getElementById("ttsStatusMsg");
+
+      const text = String(scriptEl ? scriptEl.value : "").trim();
+      const voiceStyle = String(voiceEl ? voiceEl.value : "Pria Tegas");
+      const speed = Math.max(0.9, Math.min(1.2, Number(speedEl ? speedEl.value : 1.0) || 1.0));
+
+      if (!text) {
+        if (statusEl) statusEl.textContent = "Tulis naskah yang ingin diubah menjadi suara.";
+        if (scriptEl) scriptEl.focus();
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Membuat Suara...';
+      }
+      if (statusEl) {
+        statusEl.className = "small text-primary";
+        statusEl.textContent = "Sedang menghasilkan suara AI (" + voiceStyle + ")...";
+      }
+
+      try {
+        const resp = await fetch("/api/tts", {
+          method: "POST",
+          credentials: "include",
+          headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ text: text, voiceStyle: voiceStyle, speed: speed })
+        });
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.success) {
+          throw new Error(data.error || "Gagal membuat suara AI.");
+        }
+
+        if (data.user) {
+          clipaAuthUser = data.user;
+          renderClipaAuthUi();
+        }
+
+        if (!Array.isArray(activeClip.musicTracks)) activeClip.musicTracks = [];
+        const effectiveDur = Math.max(0.4, (Number(data.durationSec) || 2.0) / speed);
+        const startAt = Math.max(0, Math.round((Number(editorCurrentTime) || 0) * 10) / 10);
+        const maxTimelineDur = Math.max(activeSegmentDuration || 30, startAt + effectiveDur);
+        if (maxTimelineDur > activeSegmentDuration) {
+          // Biarkan blok TTS pas di dalam durasi timeline aktif
+        }
+        const trackId = data.id || ("tts-" + Date.now());
+        const shortText = text.length > 22 ? text.slice(0, 22) + "…" : text;
+        const mTrack = {
+          id: trackId,
+          name: "AI: " + shortText,
+          preset: "tts",
+          isTts: true,
+          isExtracted: false,
+          audioUrl: data.audioUrl,
+          voiceStyle: data.voiceStyle || voiceStyle,
+          playbackRate: speed,
+          ttsText: text,
+          start: startAt,
+          end: Math.round(Math.min(Math.max(startAt + 0.5, activeSegmentDuration || (startAt + effectiveDur)), startAt + effectiveDur) * 100) / 100,
+          bufOffset: 0,
+          volume: 100,
+          fadeIn: 0.05,
+          fadeOut: 0.1,
+          muted: false
+        };
+
+        activeClip.musicTracks.push(mTrack);
+        const decoded = await ensureRemoteAudioBuffer(mTrack);
+        if (decoded && decoded.duration > 0) {
+          const exactDur = decoded.duration / speed;
+          mTrack.end = Math.round(Math.min(Math.max(startAt + 0.5, activeSegmentDuration || (startAt + exactDur)), startAt + exactDur) * 100) / 100;
+        }
+
+        selectEditorTarget("music", mTrack.id);
+        renderTimelineAudioTrack();
+        refreshContextualPropertiesPanel();
+        pushEditorHistorySnapshot();
+
+        if (decoded) {
+          const ctx = ensureSharedPreviewAudioCtx();
+          if (ctx) {
+            scheduleUploadedAudioTrack(ctx, ctx.destination, decoded, 0, Math.min(4.0, decoded.duration / speed), 0, 1.0, 0.05, 0.1, [], false, speed);
+          }
+        }
+        if (statusEl) {
+          statusEl.className = "small text-success";
+          statusEl.textContent = "Suara AI ditambahkan ke Track Audio (" + effectiveDur.toFixed(1) + " dtk).";
+        }
+        showToast("Suara AI (" + voiceStyle + ") masuk ke Track Audio.");
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = "small text-danger";
+          statusEl.textContent = err.message || "Gagal membuat suara AI.";
+        }
+        showToast(err.message || "Gagal membuat suara AI.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-soundwave me-1"></i>Buat Suara AI';
+        }
+      }
+    }
+
+    (function initClipaAuthSession() {
+      renderClipaAuthUi();
+      fetch("/api/auth/me", { credentials: "include", headers: getClipaAuthHeaders() })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.dbMode) clipaDbMode = data.dbMode;
+          if (data && data.authenticated && data.user) {
+            clipaAuthUser = data.user;
+            renderClipaAuthUi();
+            syncProjectsFromCloud(false);
+          } else {
+            renderClipaAuthUi();
+          }
+        })
+        .catch(function () {
+          renderClipaAuthUi();
+        });
     })();
 
     // Helper Notifikasi Toast Bootstrap

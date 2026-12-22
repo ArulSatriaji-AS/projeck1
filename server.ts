@@ -1,9 +1,51 @@
 import express from "express";
 import path from "path";
+import crypto from "crypto";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
-import { getAllReferences, insertReference, deleteReference, initDatabase } from "./src/lib/turso";
+import {
+  getAllReferences,
+  insertReference,
+  deleteReference,
+  initDatabase,
+  getDbMode,
+  sanitizeUser,
+  createUser,
+  getUserByEmail,
+  getUserById,
+  resetDailyCreditsIfNeeded,
+  incrementUserDailyAiCredits,
+  recomputeUserStorage,
+  createSession,
+  deleteSession,
+  listProjectsByUser,
+  getProjectById,
+  upsertProject,
+  deleteProjectById,
+  insertTtsAsset,
+  getTtsAssetById,
+  deleteTtsAssetById,
+  ensureUserMcpToken,
+  regenerateUserMcpToken,
+} from "./src/lib/turso";
+import uploadHandler, { serveLocalUpload } from "./api/upload";
+import mcpHandler from "./api/mcp";
+import {
+  SESSION_MAX_AGE_SEC,
+  type AuthenticatedRequest,
+  hashPassword,
+  verifyPassword,
+  generateSessionToken,
+  hashSessionToken,
+  setSessionCookie,
+  clearSessionCookie,
+  extractSessionToken,
+  verifyMutationOrigin,
+  resolveAuthSession,
+  requireAuth,
+  isValidEmail,
+} from "./src/lib/auth";
 import { safeJsonParse, safeParseJson, safeParseGeminiJson } from "./lib/safeJsonParse.js";
 
 dotenv.config();
@@ -42,6 +84,27 @@ function getGenAI() {
   const keys = getOrderedGeminiApiKeys();
   if (keys.length === 0) return null;
   return createGenAIClient(keys[0]);
+}
+
+// Module-scope v1beta audio client for Gemini TTS (reused across requests)
+let cachedAudioAiKey = "";
+let cachedAudioAi: GoogleGenAI | null = null;
+function getAudioAi(): GoogleGenAI | null {
+  const keys = getOrderedGeminiApiKeys();
+  if (keys.length === 0) return null;
+  if (!cachedAudioAi || cachedAudioAiKey !== keys[0]) {
+    cachedAudioAiKey = keys[0];
+    cachedAudioAi = new GoogleGenAI({
+      apiKey: keys[0],
+      apiVersion: "v1beta",
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+  }
+  return cachedAudioAi;
 }
 
 function getServerPixabayApiKey(overrideKey?: string): string {
@@ -5370,7 +5433,674 @@ Aturan ketat:
   }
 });
 
+// ====================================================================
+// AUTH, QUOTA, CROSS-DEVICE PROJECT SYNC & GEMINI TTS API
+// ====================================================================
+
+const TTS_VOICE_MAP: Record<string, { voice: string; style: string; label: string }> = {
+  "Pria Tegas": {
+    voice: "Fenrir",
+    style: "Suara pria tegas, berwibawa, intonasi jelas dan mantap dalam bahasa Indonesia",
+    label: "Pria Tegas",
+  },
+  "Pria Santai": {
+    voice: "Puck",
+    style: "Suara pria santai, ramah, natural dan kasual seperti kreator podcast Indonesia",
+    label: "Pria Santai",
+  },
+  "Wanita Ramah": {
+    voice: "Zephyr",
+    style: "Suara wanita ramah, hangat, ceria dan mudah dipahami dalam bahasa Indonesia",
+    label: "Wanita Ramah",
+  },
+  "Wanita Berita": {
+    voice: "Kore",
+    style: "Suara wanita pembawa berita profesional, artikulasi sangat jelas dan tenang dalam bahasa Indonesia",
+    label: "Wanita Berita",
+  },
+};
+
+function parseWavDurationSeconds(buf: Buffer): number {
+  try {
+    if (buf.length < 44) return 0;
+    if (buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") {
+      return 0;
+    }
+    let offset = 12;
+    let byteRate = 0;
+    let dataSize = 0;
+    while (offset + 8 <= buf.length) {
+      const chunkId = buf.toString("ascii", offset, offset + 4);
+      const chunkSize = buf.readUInt32LE(offset + 4);
+      if (chunkId === "fmt " && offset + 20 <= buf.length) {
+        byteRate = buf.readUInt32LE(offset + 16);
+      } else if (chunkId === "data") {
+        dataSize = chunkSize;
+        break;
+      }
+      offset += 8 + chunkSize + (chunkSize % 2);
+    }
+    if (byteRate > 0 && dataSize > 0) {
+      return Math.round((dataSize / byteRate) * 1000) / 1000;
+    }
+    // Fallback untuk WAV standar 24kHz 16-bit mono
+    const pcmBytes = Math.max(0, buf.length - 44);
+    return Math.round((pcmBytes / (24000 * 2)) * 1000) / 1000;
+  } catch {
+    return 0;
+  }
+}
+
+async function issueSessionForUser(res: express.Response, userId: string): Promise<string> {
+  const token = generateSessionToken();
+  const tokenHash = hashSessionToken(token);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE_SEC * 1000);
+  await createSession({
+    token_hash: tokenHash,
+    user_id: userId,
+    expires_at: expiresAt.toISOString(),
+    created_at: now.toISOString(),
+  });
+  setSessionCookie(res, token);
+  return token;
+}
+
+// POST /api/auth/register
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    if (!verifyMutationOrigin(req)) {
+      return res.status(403).json({ success: false, error: "Permintaan ditolak karena asal halaman tidak valid." });
+    }
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    const rawName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ success: false, error: "Masukkan alamat email yang valid." });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, error: "Kata sandi minimal 6 karakter." });
+    }
+    const name = rawName.length >= 2 ? rawName.slice(0, 60) : email.split("@")[0].slice(0, 40);
+
+    const existing = await getUserByEmail(email);
+    if (existing) {
+      return res.status(409).json({ success: false, error: "Email tersebut sudah terdaftar. Silakan masuk." });
+    }
+
+    const passwordHash = await hashPassword(password);
+    const userId = `usr_${crypto.randomBytes(12).toString("hex")}`;
+    const created = await createUser({
+      id: userId,
+      email,
+      name,
+      passwordHash,
+      plan: "Gratis",
+      storageLimitMb: 500,
+      dailyAiLimit: 15,
+    });
+    const token = await issueSessionForUser(res, created.id);
+    return res.status(201).json({
+      success: true,
+      user: sanitizeUser(created),
+      token,
+      dbMode: getDbMode(),
+    });
+  } catch (err: any) {
+    if (err?.code === "EMAIL_EXISTS") {
+      return res.status(409).json({ success: false, error: "Email tersebut sudah terdaftar. Silakan masuk." });
+    }
+    console.error("[Auth Register] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal mendaftarkan akun baru. Coba lagi." });
+  }
+});
+
+// POST /api/auth/login
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    if (!verifyMutationOrigin(req)) {
+      return res.status(403).json({ success: false, error: "Permintaan ditolak karena asal halaman tidak valid." });
+    }
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!isValidEmail(email) || !password) {
+      return res.status(400).json({ success: false, error: "Masukkan email dan kata sandi Anda." });
+    }
+
+    const user = await getUserByEmail(email);
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Email atau kata sandi tidak cocok." });
+    }
+
+    const ok = await verifyPassword(password, user.password_hash);
+    if (!ok) {
+      return res.status(401).json({ success: false, error: "Email atau kata sandi tidak cocok." });
+    }
+
+    const freshUser = await resetDailyCreditsIfNeeded(user);
+    const token = await issueSessionForUser(res, freshUser.id);
+    return res.json({
+      success: true,
+      user: sanitizeUser(freshUser),
+      token,
+      dbMode: getDbMode(),
+    });
+  } catch (err) {
+    console.error("[Auth Login] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal masuk ke akun. Coba lagi." });
+  }
+});
+
+// POST /api/auth/logout
+app.post("/api/auth/logout", async (req, res) => {
+  try {
+    const { token } = extractSessionToken(req);
+    if (token) {
+      await deleteSession(hashSessionToken(token)).catch(() => {});
+    }
+    clearSessionCookie(res);
+    return res.json({ success: true });
+  } catch (err) {
+    clearSessionCookie(res);
+    return res.json({ success: true });
+  }
+});
+
+// GET /api/auth/me
+app.get("/api/auth/me", async (req, res) => {
+  try {
+    const resolved = await resolveAuthSession(req);
+    if (!resolved) {
+      return res.json({
+        success: true,
+        authenticated: false,
+        user: null,
+        dbMode: getDbMode(),
+      });
+    }
+    return res.json({
+      success: true,
+      authenticated: true,
+      user: resolved.user,
+      dbMode: getDbMode(),
+    });
+  } catch (err) {
+    console.error("[Auth Me] Error:", err);
+    return res.json({
+      success: true,
+      authenticated: false,
+      user: null,
+      dbMode: getDbMode(),
+    });
+  }
+});
+
+// GET /api/auth/quota
+app.get("/api/auth/quota", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const userId = req.authUser!.id;
+    await recomputeUserStorage(userId);
+    const raw = await getUserById(userId);
+    if (!raw) {
+      return res.status(404).json({ success: false, error: "Akun tidak ditemukan." });
+    }
+    const fresh = await resetDailyCreditsIfNeeded(raw);
+    return res.json({
+      success: true,
+      user: sanitizeUser(fresh),
+      dbMode: getDbMode(),
+    });
+  } catch (err) {
+    console.error("[Auth Quota] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal memuat informasi kuota akun." });
+  }
+});
+
+// GET /api/projects
+app.get("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const userId = req.authUser!.id;
+    const rows = await listProjectsByUser(userId);
+    const projects = rows.map((row) => {
+      let data: any = null;
+      try {
+        data = JSON.parse(row.data_json);
+      } catch {
+        data = null;
+      }
+      return {
+        id: row.id,
+        title: row.title,
+        mediaUrl: row.media_url || "",
+        status: row.status || "Draft",
+        editedByAi: Boolean(row.edited_by_ai),
+        data,
+        sizeBytes: row.size_bytes,
+        updatedAt: row.updated_at,
+        createdAt: row.created_at,
+      };
+    });
+    return res.json({
+      success: true,
+      projects,
+      dbMode: getDbMode(),
+    });
+  } catch (err) {
+    console.error("[Projects List] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal mengambil daftar proyek tersinkronisasi." });
+  }
+});
+
+// GET /api/projects/:id
+app.get("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    if (!id || id.length > 120) {
+      return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
+    }
+    const row = await getProjectById(id, req.authUser!.id);
+    if (!row) {
+      return res.status(404).json({ success: false, error: "Proyek tidak ditemukan." });
+    }
+    let data: any = null;
+    try {
+      data = JSON.parse(row.data_json);
+    } catch {
+      data = null;
+    }
+    return res.json({
+      success: true,
+      project: {
+        id: row.id,
+        title: row.title,
+        mediaUrl: row.media_url || "",
+        status: row.status || "Draft",
+        editedByAi: Boolean(row.edited_by_ai),
+        data,
+        sizeBytes: row.size_bytes,
+        updatedAt: row.updated_at,
+        createdAt: row.created_at,
+      },
+    });
+  } catch (err) {
+    console.error("[Projects Get] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal memuat proyek." });
+  }
+});
+
+async function handleSaveProject(req: AuthenticatedRequest, res: express.Response, explicitId?: string) {
+  try {
+    const userId = req.authUser!.id;
+    const rawId = explicitId || (typeof req.body?.id === "string" ? req.body.id.trim() : "");
+    const projectId = rawId && /^[a-zA-Z0-9_-]{3,120}$/.test(rawId)
+      ? rawId
+      : `prj_${crypto.randomBytes(10).toString("hex")}`;
+
+    const rawTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const title = (rawTitle || "Proyek ClipA").slice(0, 120);
+    const payloadData = req.body?.data && typeof req.body.data === "object" ? req.body.data : {};
+    const dataJson = JSON.stringify(payloadData);
+    const sizeBytes = Buffer.byteLength(dataJson, "utf8");
+
+    if (sizeBytes > 10 * 1024 * 1024) {
+      return res.status(413).json({
+        success: false,
+        code: "PROJECT_TOO_LARGE",
+        error: "Ukuran metadata proyek melebihi batas maksimum 10 MB per proyek.",
+      });
+    }
+
+    const existing = await getProjectById(projectId, userId);
+    const prevBytes = existing ? existing.size_bytes : 0;
+    const currentUser = req.authUserRecord!;
+    const currentUsedBytes = Math.max(0, (Number(currentUser.storage_used_mb) || 0) * 1024 * 1024);
+    const nextUsedMb = Math.max(0, currentUsedBytes - prevBytes + sizeBytes) / (1024 * 1024);
+    const limitMb = Number(currentUser.storage_limit_mb) || 500;
+
+    if (nextUsedMb > limitMb) {
+      return res.status(413).json({
+        success: false,
+        code: "STORAGE_QUOTA_EXCEEDED",
+        error: `Kuota memori akun (${limitMb} MB) sudah penuh. Hapus proyek lama atau tingkatkan ke paket Pro.`,
+      });
+    }
+
+    const rawMediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
+    const safeMediaUrl =
+      rawMediaUrl && (/^https?:\/\//i.test(rawMediaUrl) || rawMediaUrl.startsWith("/api/uploads/"))
+        ? rawMediaUrl
+        : undefined;
+    const rawStatus = typeof req.body?.status === "string" ? req.body.status.trim() : "";
+    const validStatus = rawStatus === "Draft" || rawStatus === "Diproses AI" || rawStatus === "Siap Diekspor"
+      ? rawStatus
+      : undefined;
+    const editedByAi = typeof req.body?.editedByAi === "boolean" ? req.body.editedByAi : undefined;
+
+    const saved = await upsertProject({
+      id: projectId,
+      userId,
+      title,
+      dataJson,
+      mediaUrl: safeMediaUrl,
+      status: validStatus,
+      editedByAi,
+      sizeBytes,
+    });
+    await recomputeUserStorage(userId);
+    const updatedRaw = await getUserById(userId);
+
+    return res.json({
+      success: true,
+      project: {
+        id: saved.id,
+        title: saved.title,
+        mediaUrl: saved.media_url || "",
+        status: saved.status || "Draft",
+        editedByAi: Boolean(saved.edited_by_ai),
+        sizeBytes: saved.size_bytes,
+        updatedAt: saved.updated_at,
+        createdAt: saved.created_at,
+      },
+      user: updatedRaw ? sanitizeUser(updatedRaw) : req.authUser,
+      syncedAt: saved.updated_at,
+    });
+  } catch (err) {
+    console.error("[Projects Save] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal menyinkronkan proyek ke cloud." });
+  }
+}
+
+// POST /api/projects
+app.post("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => {
+  await handleSaveProject(req, res);
+});
+
+// PUT /api/projects/:id
+app.put("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  const id = String(req.params.id || "").trim();
+  if (!id || !/^[a-zA-Z0-9_-]{3,120}$/.test(id)) {
+    return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
+  }
+  await handleSaveProject(req, res, id);
+});
+
+// DELETE /api/projects/:id
+app.delete("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const userId = req.authUser!.id;
+    const deleted = await deleteProjectById(id, userId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: "Proyek tidak ditemukan." });
+    }
+    await recomputeUserStorage(userId);
+    const updatedRaw = await getUserById(userId);
+    return res.json({
+      success: true,
+      user: updatedRaw ? sanitizeUser(updatedRaw) : req.authUser,
+    });
+  } catch (err) {
+    console.error("[Projects Delete] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal menghapus proyek." });
+  }
+});
+
+// POST /api/tts - Generate Indonesian AI Speech via Gemini 3.8 Flash Lite TTS
+app.post("/api/tts", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const userId = req.authUser!.id;
+    const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    const voiceStyleInput = typeof req.body?.voiceStyle === "string" ? req.body.voiceStyle.trim() : "Pria Tegas";
+    const speedRaw = Number(req.body?.speed);
+    const speed = Number.isFinite(speedRaw) ? Math.min(1.2, Math.max(0.9, Math.round(speedRaw * 100) / 100)) : 1.0;
+
+    if (!rawText) {
+      return res.status(400).json({ success: false, error: "Tulis naskah yang ingin diubah menjadi suara terlebih dahulu." });
+    }
+    if (rawText.length > 2000) {
+      return res.status(400).json({ success: false, error: "Naskah terlalu panjang. Maksimal 2.000 karakter per suara." });
+    }
+
+    const freshUser = await resetDailyCreditsIfNeeded(req.authUserRecord!);
+    if ((Number(freshUser.daily_ai_credits) || 0) >= (Number(freshUser.daily_ai_limit) || 15)) {
+      return res.status(429).json({
+        success: false,
+        code: "DAILY_AI_QUOTA_EXCEEDED",
+        error: `Kuota AI harian Anda (${freshUser.daily_ai_limit}/${freshUser.daily_ai_limit}) telah habis. Kuota akan otomatis direset besok.`,
+      });
+    }
+
+    const limitMb = Number(freshUser.storage_limit_mb) || 500;
+    if ((Number(freshUser.storage_used_mb) || 0) >= limitMb) {
+      return res.status(413).json({
+        success: false,
+        code: "STORAGE_QUOTA_EXCEEDED",
+        error: `Kuota memori akun (${limitMb} MB) sudah penuh. Hapus proyek atau audio lama untuk membuat suara baru.`,
+      });
+    }
+
+    const audioAi = getAudioAi();
+    if (!audioAi) {
+      return res.status(503).json({
+        success: false,
+        error: "Layanan suara AI belum terkonfigurasi di server.",
+      });
+    }
+
+    const preset = TTS_VOICE_MAP[voiceStyleInput] || TTS_VOICE_MAP["Pria Tegas"];
+    const paceHint = speed >= 1.12
+      ? "dengan tempo sedikit cepat dan energik"
+      : speed <= 0.94
+        ? "dengan tempo sedikit lambat dan tenang"
+        : "dengan tempo natural";
+
+    const interaction = await (audioAi as any).interactions.create({
+      model: "gemini-3.8-flash-lite-tts",
+      input: [
+        {
+          type: "text",
+          text: rawText,
+          annotations: [
+            {
+              type: "speech_metadata",
+              style: `${preset.style}, ${paceHint}`,
+            },
+          ],
+        },
+      ],
+      response_format: { type: "audio" },
+      generation_config: {
+        speech_config: [
+          {
+            language: "id-ID",
+            voice: preset.voice,
+          },
+        ],
+      },
+      store: false,
+    });
+
+    const audioBase64 = interaction?.output_audio?.data;
+    if (!audioBase64 || typeof audioBase64 !== "string") {
+      return res.status(502).json({
+        success: false,
+        error: "Model suara AI tidak mengembalikan data audio. Coba lagi sebentar.",
+      });
+    }
+
+    const wavBuffer = Buffer.from(audioBase64, "base64");
+    const sizeBytes = wavBuffer.length;
+    const durationSec = Math.max(0.25, parseWavDurationSeconds(wavBuffer));
+    const nextUsedMb = (Number(freshUser.storage_used_mb) || 0) + sizeBytes / (1024 * 1024);
+
+    if (nextUsedMb > limitMb) {
+      return res.status(413).json({
+        success: false,
+        code: "STORAGE_QUOTA_EXCEEDED",
+        error: `Audio suara melebihi sisa kuota memori akun (${limitMb} MB). Hapus data lama terlebih dahulu.`,
+      });
+    }
+
+    const assetId = `tts_${crypto.randomBytes(10).toString("hex")}`;
+    const now = new Date().toISOString();
+    await insertTtsAsset({
+      id: assetId,
+      user_id: userId,
+      text: rawText,
+      voice_style: preset.label,
+      speed,
+      mime_type: "audio/wav",
+      audio_base64: audioBase64,
+      duration_sec: durationSec,
+      size_bytes: sizeBytes,
+      created_at: now,
+    });
+
+    await incrementUserDailyAiCredits(userId);
+    await recomputeUserStorage(userId);
+    const updatedUserRaw = await getUserById(userId);
+
+    return res.status(201).json({
+      success: true,
+      id: assetId,
+      audioUrl: `/api/tts/${assetId}`,
+      mimeType: "audio/wav",
+      durationSec,
+      sizeBytes,
+      voiceStyle: preset.label,
+      speed,
+      text: rawText,
+      createdAt: now,
+      user: updatedUserRaw ? sanitizeUser(updatedUserRaw) : req.authUser,
+    });
+  } catch (err: any) {
+    const meta = extractGeminiErrorMeta(err);
+    console.error("[TTS API] Error:", meta.status, meta.message);
+    if (meta.isRateLimit) {
+      return res.status(429).json({
+        success: false,
+        error: "Layanan suara AI sedang sibuk (batas kecepatan). Tunggu beberapa detik lalu coba lagi.",
+      });
+    }
+    return res.status(meta.status >= 400 && meta.status < 600 ? meta.status : 500).json({
+      success: false,
+      error: "Gagal membuat suara AI. Periksa koneksi lalu coba lagi.",
+    });
+  }
+});
+
+// GET /api/tts/:id - Stream WAV audio owned by authenticated user
+app.get("/api/tts/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    if (!id || !/^[a-zA-Z0-9_-]{3,120}$/.test(id)) {
+      return res.status(400).json({ success: false, error: "ID audio tidak valid." });
+    }
+    const asset = await getTtsAssetById(id, req.authUser!.id);
+    if (!asset) {
+      return res.status(404).json({ success: false, error: "Audio TTS tidak ditemukan." });
+    }
+    const wavBuffer = Buffer.from(asset.audio_base64, "base64");
+    res.setHeader("Content-Type", asset.mime_type || "audio/wav");
+    res.setHeader("Content-Length", String(wavBuffer.length));
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    return res.status(200).send(wavBuffer);
+  } catch (err) {
+    console.error("[TTS Stream] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal memuat file audio TTS." });
+  }
+});
+
+// DELETE /api/tts/:id
+app.delete("/api/tts/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const userId = req.authUser!.id;
+    const deleted = await deleteTtsAssetById(id, userId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: "Audio TTS tidak ditemukan." });
+    }
+    await recomputeUserStorage(userId);
+    const updatedRaw = await getUserById(userId);
+    return res.json({
+      success: true,
+      user: updatedRaw ? sanitizeUser(updatedRaw) : req.authUser,
+    });
+  } catch (err) {
+    console.error("[TTS Delete] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal menghapus audio TTS." });
+  }
+});
+
+// ====================================================================
+// PERSONAL MCP TOKEN, CLOUD UPLOAD & STREAMABLE HTTP MCP SERVER
+// ====================================================================
+
+function buildPublicMcpUrl(req: express.Request, token: string): string {
+  const configured = String(process.env.APP_URL || "").trim();
+  let origin = "";
+  if (configured && /^https?:\/\//i.test(configured) && !configured.includes("MY_APP_URL")) {
+    origin = configured.replace(/\/+$/, "");
+  } else {
+    const protoRaw = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+    const proto = protoRaw === "http" ? "http" : "https";
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+    origin = host ? `${proto}://${host}` : "";
+  }
+  return `${origin}/api/mcp?token=${encodeURIComponent(token)}`;
+}
+
+// GET /api/auth/mcp-token
+app.get("/api/auth/mcp-token", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const mcpToken = await ensureUserMcpToken(req.authUser!.id);
+    return res.json({
+      success: true,
+      mcpToken,
+      mcpUrl: buildPublicMcpUrl(req, mcpToken),
+    });
+  } catch (err) {
+    console.error("[MCP Token Get] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal mengambil URL koneksi MCP." });
+  }
+});
+
+// POST /api/auth/mcp-token/regenerate
+app.post("/api/auth/mcp-token/regenerate", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const mcpToken = await regenerateUserMcpToken(req.authUser!.id);
+    return res.json({
+      success: true,
+      mcpToken,
+      mcpUrl: buildPublicMcpUrl(req, mcpToken),
+    });
+  } catch (err) {
+    console.error("[MCP Token Regenerate] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal membuat ulang token MCP." });
+  }
+});
+
+// Cloud media upload & local fallback serving
+app.all("/api/upload", async (req, res) => {
+  await uploadHandler(req, res);
+});
+
+app.get("/api/uploads/:filename", async (req, res) => {
+  await serveLocalUpload(req, res, String(req.params.filename || ""));
+});
+
+// Streamable HTTP / JSON-RPC 2.0 MCP server endpoint
+app.all("/api/mcp", async (req, res) => {
+  await mcpHandler(req, res);
+});
+
 async function startServer() {
+  await initDatabase().catch((err) => {
+    console.warn("[DB Init] Peringatan saat inisialisasi database:", err);
+  });
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
