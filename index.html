@@ -12936,7 +12936,20 @@
           </div>
           <div class="mb-3">
             <label for="authPasswordInput" class="form-label small fw-bold text-navy mb-1">Kata Sandi</label>
-            <input type="password" id="authPasswordInput" class="form-control" placeholder="Minimal 6 karakter" required autocomplete="current-password" />
+            <div class="position-relative">
+              <input type="password" id="authPasswordInput" class="form-control pe-5" placeholder="Minimal 6 karakter" required autocomplete="current-password" />
+              <button
+                type="button"
+                id="btnToggleAuthPassword"
+                class="btn border-0 bg-transparent text-secondary position-absolute top-50 end-0 translate-middle-y px-3 py-1"
+                onclick="toggleAuthPasswordVisibility()"
+                aria-label="Tampilkan kata sandi"
+                title="Tampilkan kata sandi"
+                style="z-index: 3;"
+              >
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
           </div>
           <div class="d-grid mt-2">
             <button type="submit" id="authSubmitBtn" class="btn fw-bold text-white py-2 rounded-3" style="background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);">
@@ -47213,7 +47226,22 @@
       }
     }
 
+    function toggleAuthPasswordVisibility(forceHidden) {
+      const passInput = document.getElementById("authPasswordInput");
+      const btn = document.getElementById("btnToggleAuthPassword");
+      if (!passInput) return;
+      const showPlain = forceHidden === true ? false : passInput.type === "password";
+      passInput.type = showPlain ? "text" : "password";
+      if (btn) {
+        btn.innerHTML = showPlain ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+        const label = showPlain ? "Sembunyikan kata sandi" : "Tampilkan kata sandi";
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+      }
+    }
+
     function openAuthModal(mode) {
+      toggleAuthPasswordVisibility(true);
       switchAuthModalTab(mode || "login");
       const alertEl = document.getElementById("authModalAlert");
       if (alertEl) {
@@ -47239,6 +47267,7 @@
       if (nameGrp) nameGrp.classList.toggle("d-none", clipaAuthMode !== "register");
       if (submitBtn) submitBtn.textContent = clipaAuthMode === "register" ? "Daftar & Mulai" : "Masuk ke Akun";
       if (passInput) passInput.setAttribute("autocomplete", clipaAuthMode === "register" ? "new-password" : "current-password");
+      toggleAuthPasswordVisibility(true);
     }
 
     async function handleAuthFormSubmit(event) {
