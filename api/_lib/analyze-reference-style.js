@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { safeJsonParse } from "../lib/safeJsonParse.js";
+import { safeJsonParse } from "../../lib/safeJsonParse.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");

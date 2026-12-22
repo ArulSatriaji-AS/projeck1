@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from '@google/genai';
-import { safeJsonParse } from '../lib/safeJsonParse.js';
+import { safeJsonParse } from '../../lib/safeJsonParse.js';
 
 type AspectRatioVal = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | '4:3';
 type FramingLayoutVal = 'full-bleed' | 'blur-backdrop-center' | 'split-screen';

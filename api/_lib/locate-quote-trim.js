@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { safeJsonParse } from "../lib/safeJsonParse.js";
+import { safeJsonParse } from "../../lib/safeJsonParse.js";
 
 function getOrderedGeminiApiKeys() {
   return Array.from(

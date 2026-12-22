@@ -29,7 +29,7 @@ import {
   ensureUserMcpToken,
   regenerateUserMcpToken,
 } from "./src/lib/turso";
-import uploadHandler, { serveLocalUpload } from "./api/upload";
+import uploadHandler, { serveLocalUpload } from "./api/_lib/upload";
 import mcpHandler from "./api/mcp";
 import {
   SESSION_MAX_AGE_SEC,

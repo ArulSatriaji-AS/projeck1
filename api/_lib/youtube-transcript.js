@@ -1,6 +1,6 @@
 // api/youtube-transcript.js
 import { GoogleGenAI, Type } from "@google/genai";
-import { safeJsonParse } from "../lib/safeJsonParse.js";
+import { safeJsonParse } from "../../lib/safeJsonParse.js";
 
 export function extractYouTubeVideoId(rawUrl = "") {
   const match = String(rawUrl || "").match(

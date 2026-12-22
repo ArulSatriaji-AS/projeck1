@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { safeJsonParse } from "../lib/safeJsonParse.js";
+import { safeJsonParse } from "../../lib/safeJsonParse.js";
 
 async function checkYouTubeOEmbedStatus(videoId) {
   const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;

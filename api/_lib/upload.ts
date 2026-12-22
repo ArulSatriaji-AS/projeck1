@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import { resolveAuthSession, verifyMutationOrigin } from "../src/lib/auth";
-import { getProjectById, upsertProject } from "../src/lib/turso";
+import { resolveAuthSession, verifyMutationOrigin } from "../../src/lib/auth";
+import { getProjectById, upsertProject } from "../../src/lib/turso";
 
 const ALLOWED_MEDIA_MIME_EXT: Record<string, string> = {
   "video/mp4": ".mp4",

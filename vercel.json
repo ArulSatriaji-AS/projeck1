@@ -1,0 +1,36 @@
+{
+  "rewrites": [
+    { "source": "/api/auth/mcp-token/regenerate", "destination": "/api/auth?action=mcp-token-regenerate" },
+    { "source": "/api/auth/mcp-token", "destination": "/api/auth?action=mcp-token" },
+    { "source": "/api/auth/register", "destination": "/api/auth?action=register" },
+    { "source": "/api/auth/login", "destination": "/api/auth?action=login" },
+    { "source": "/api/auth/logout", "destination": "/api/auth?action=logout" },
+    { "source": "/api/auth/quota", "destination": "/api/auth?action=quota" },
+    { "source": "/api/auth/me", "destination": "/api/auth?action=me" },
+    { "source": "/api/env-status", "destination": "/api/auth?action=env-status" },
+    { "source": "/api/config/keys", "destination": "/api/auth?action=config-keys" },
+
+    { "source": "/api/projects/:id", "destination": "/api/projects?id=:id" },
+    { "source": "/api/references/:id", "destination": "/api/projects?resource=references&id=:id" },
+    { "source": "/api/references", "destination": "/api/projects?resource=references" },
+
+    { "source": "/api/uploads/:filename", "destination": "/api/media?action=uploads&filename=:filename" },
+    { "source": "/api/upload", "destination": "/api/media?action=upload" },
+    { "source": "/api/tts/:id", "destination": "/api/media?action=tts&id=:id" },
+    { "source": "/api/tts", "destination": "/api/media?action=tts" },
+    { "source": "/api/gemini-files-upload", "destination": "/api/media?action=gemini-files-upload" },
+    { "source": "/api/gemini-files-delete", "destination": "/api/media?action=gemini-files-delete" },
+    { "source": "/api/photo-ai-edit", "destination": "/api/media?action=photo-ai-edit" },
+    { "source": "/api/photo-cutout", "destination": "/api/media?action=photo-cutout" },
+    { "source": "/api/ai-photo-tool", "destination": "/api/media?action=ai-photo-tool" },
+    { "source": "/api/pixabay-search", "destination": "/api/media?action=pixabay-search" },
+    { "source": "/api/media-proxy", "destination": "/api/media?action=media-proxy" },
+
+    { "source": "/api/generate-subtitles", "destination": "/api/auto-clip?action=generate-subtitles" },
+    { "source": "/api/video-ai-edit", "destination": "/api/auto-clip?action=video-ai-edit" },
+    { "source": "/api/locate-quote-trim", "destination": "/api/auto-clip?action=locate-quote-trim" },
+    { "source": "/api/transcribe-script", "destination": "/api/auto-clip?action=transcribe-script" },
+    { "source": "/api/analyze-reference-style", "destination": "/api/auto-clip?action=analyze-reference-style" },
+    { "source": "/api/analyze-reference", "destination": "/api/auto-clip?action=analyze-reference" }
+  ]
+}
