@@ -17957,6 +17957,9 @@
       stopLiveAudioMix();
       clearAllYoutubeSyncTimers();
       destroyEditorYtPlayer();
+      if (editorMediaMode === "video" && activeClip && typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof flushProjectAutoSync === "function") {
+        flushProjectAutoSync({ showSavedToast: true, clip: activeClip });
+      }
       if (editorMediaMode === "video" && activeClip && activeClip.source && activeClip.source !== "manual_upload") {
         if (Array.isArray(generatedClips) && generatedClips.length > 0 && currentResultProject) {
           returnToResultsFromEditor();
@@ -18082,11 +18085,18 @@
       const blobUrl = URL.createObjectURL(file);
       const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 48) || "Klip Manual";
       const initDur = 30;
+      const clipId = "manual-" + Date.now();
+      const isSignedIn = typeof clipaAuthUser !== "undefined" && Boolean(clipaAuthUser);
+      const manualProjId = isSignedIn
+        ? ("prj_" + clipId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80))
+        : "";
 
       const newClip = {
-        id: "manual-" + Date.now(),
+        id: clipId,
         source: "manual_upload",
-        projectId: "manual-studio",
+        projectId: manualProjId || "manual-studio",
+        cloudProjectId: manualProjId,
+        projectStatus: "Draft",
         mode: "local",
         videoUrl: blobUrl,
         src: blobUrl,
@@ -18151,20 +18161,91 @@
 
       if (!Array.isArray(generatedClips)) generatedClips = [];
       generatedClips.unshift(newClip);
+
+      if (isSignedIn && manualProjId) {
+        const draftEntry = {
+          id: manualProjId,
+          cloudId: manualProjId,
+          cloudSynced: false,
+          mode: "local",
+          objectUrl: blobUrl,
+          mediaUrl: "",
+          thumbnailUrl: "",
+          title: cleanTitle,
+          status: "done",
+          projectStatus: "Draft",
+          editedByAi: false,
+          progress: 100,
+          clips: [newClip],
+          createdAt: "Draft " + new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+        };
+        if (typeof upsertLocalProjectCardEntry === "function") {
+          upsertLocalProjectCardEntry(draftEntry);
+        } else if (Array.isArray(projectsList)) {
+          projectsList.unshift(draftEntry);
+        }
+        currentResultProject = draftEntry;
+      }
+
       inputEl.value = "";
       openManualEditor(newClip.id);
       showToast("Video \"" + cleanTitle + "\" dimuat instan! Tekan Putar kapan saja.");
+      if (isSignedIn && typeof flushProjectAutoSync === "function") {
+        flushProjectAutoSync({ clip: newClip });
+      }
       if (typeof uploadProjectMediaToCloud === "function") {
         uploadProjectMediaToCloud(file, newClip);
       }
 
-      // Read real duration asynchronously via detached metadata-only video (0ms open delay)
+      // Read real duration & initial thumbnail asynchronously via detached metadata-only video (0ms open delay)
       const metaVid = document.createElement("video");
       metaVid.preload = "metadata";
       metaVid.muted = true;
       metaVid.playsInline = true;
+      let thumbDone = false;
+      let metaCleanupTimer = null;
       const cleanupMetaVid = function () {
+        if (metaCleanupTimer) {
+          clearTimeout(metaCleanupTimer);
+          metaCleanupTimer = null;
+        }
+        metaVid.onloadedmetadata = null;
+        metaVid.onseeked = null;
+        metaVid.onerror = null;
         try { metaVid.removeAttribute("src"); metaVid.load(); } catch (e) {}
+      };
+      const captureInitialThumb = function () {
+        if (thumbDone) return;
+        thumbDone = true;
+        try {
+          const vw = Number(metaVid.videoWidth) || 0;
+          const vh = Number(metaVid.videoHeight) || 0;
+          if (vw > 0 && vh > 0) {
+            const targetW = Math.min(320, vw);
+            const targetH = Math.max(1, Math.round((vh / vw) * targetW));
+            const canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(metaVid, 0, 0, targetW, targetH);
+              const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+              if (thumbDataUrl && thumbDataUrl.length <= 80000) {
+                newClip.thumbnailUrl = thumbDataUrl;
+                if (manualProjId && Array.isArray(projectsList)) {
+                  const p = projectsList.find(function (item) {
+                    return item.id === manualProjId || item.cloudId === manualProjId;
+                  });
+                  if (p) p.thumbnailUrl = thumbDataUrl;
+                }
+                if (isSignedIn && typeof scheduleProjectAutoSync === "function") {
+                  scheduleProjectAutoSync();
+                }
+              }
+            }
+          }
+        } catch (e) {}
+        cleanupMetaVid();
       };
       metaVid.onloadedmetadata = function () {
         const safeDur = Math.max(0.8, Math.round((Number(metaVid.duration) || initDur) * 10) / 10);
@@ -18194,7 +18275,16 @@
             ensureVideoFilmstripThumbnails(newClip);
           }
         }
-        cleanupMetaVid();
+        if (isSignedIn && typeof scheduleProjectAutoSync === "function") {
+          scheduleProjectAutoSync();
+        }
+        metaCleanupTimer = setTimeout(captureInitialThumb, 1200);
+        metaVid.onseeked = captureInitialThumb;
+        try {
+          metaVid.currentTime = Math.min(0.1, safeDur / 2);
+        } catch (e) {
+          captureInitialThumb();
+        }
       };
       metaVid.onerror = cleanupMetaVid;
       metaVid.src = blobUrl;
@@ -18249,6 +18339,14 @@
     });
 
     function switchView(viewId) {
+      const editorSection = document.getElementById("view-editor");
+      const wasInEditor = Boolean(editorSection && !editorSection.classList.contains("d-none"));
+      if (wasInEditor && viewId !== "view-editor" && editorMediaMode === "video" && activeClip && typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof flushProjectAutoSync === "function") {
+        flushProjectAutoSync({ showSavedToast: true, clip: activeClip });
+        if (viewId === "view-projects" && typeof renderProjectsGrid === "function") {
+          renderProjectsGrid();
+        }
+      }
       stopEditorPlayback();
       clearAllYoutubeSyncTimers();
       document.querySelectorAll(".workspace-view").forEach(function (section) {
@@ -19714,6 +19812,9 @@
       if (target && target.cloudId && typeof deleteCloudProjectQuietly === "function") {
         deleteCloudProjectQuietly(target.cloudId);
       }
+      if (typeof deleteLocalFallbackProjectQuietly === "function") {
+        deleteLocalFallbackProjectQuietly((target && target.cloudId) || projectId);
+      }
       showToast("Proyek dihapus dari riwayat.");
     }
 
@@ -21071,6 +21172,11 @@
         const isError = project.status === "error";
         const isAiReady = Boolean(project.editedByAi || project.projectStatus === "Siap Diekspor");
         const isAiProcessing = project.projectStatus === "Diproses AI";
+        const isManualDraft = !isAiReady && !isAiProcessing && (
+          project.projectStatus === "Draft" ||
+          project.mode === "cloud" ||
+          (Array.isArray(project.clips) && project.clips.length === 1 && project.clips[0] && project.clips[0].source === "manual_upload")
+        );
         const safePct = Math.max(0, Math.min(100, Math.round(Number(project.progress) || 0)));
 
         const badgeHtml = isAiReady
@@ -21080,6 +21186,10 @@
           : isAiProcessing
           ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #2563EB;">
                <span class="spinner-border spinner-border-sm me-1"></span>Diproses AI
+             </span>`
+          : isManualDraft
+          ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge text-white px-3 py-2 rounded-3" style="background-color: #0A192F; border: 1px solid rgba(37, 99, 235, 0.55);">
+               <i class="bi bi-pencil-square me-1"></i>Draft Manual
              </span>`
           : isDone
           ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge bg-success text-white px-3 py-2 rounded-3">
@@ -21093,9 +21203,12 @@
                <span class="spinner-border spinner-border-sm me-1"></span><span class="font-mono-tabular fw-bold">${safePct}%</span>
              </span>`;
 
-        const safeThumbUrl = project.thumbnailUrl && /^https?:\/\//i.test(project.thumbnailUrl) ? project.thumbnailUrl : "";
+        const rawThumbCandidate = String(project.thumbnailUrl || (Array.isArray(project.clips) && project.clips[0] && project.clips[0].thumbnailUrl) || "").trim();
+        const safeThumbUrl = rawThumbCandidate && /^(data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+|https?:\/\/)/i.test(rawThumbCandidate)
+          ? rawThumbCandidate
+          : "";
         const previewMediaSrc = project.objectUrl || (project.mediaUrl && (/^https?:\/\//i.test(project.mediaUrl) || project.mediaUrl.startsWith("/api/uploads/")) ? project.mediaUrl : "");
-        const thumbVisualHtml = project.mode === "youtube" && safeThumbUrl
+        const thumbVisualHtml = safeThumbUrl
           ? `<img src="${escapeHtml(safeThumbUrl)}" alt="${escapeHtml(project.title)}" class="thumb-cover" />`
           : (previewMediaSrc
               ? `<video src="${escapeHtml(previewMediaSrc)}" class="video-contain" muted playsinline preload="metadata"></video>`
@@ -21129,6 +21242,12 @@
                  <i class="bi bi-download me-1"></i>Buka &amp; Ekspor .MP4
                </button>
              </div>`
+          : isManualDraft
+          ? `<div class="d-grid mt-3">
+               <button type="button" class="btn btn-sm fw-bold text-white" style="background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);">
+                 <i class="bi bi-play-circle-fill me-1"></i>Lanjutkan Edit
+               </button>
+             </div>`
           : `<div class="d-grid mt-3">
                <button type="button" class="btn btn-sm btn-accent fw-bold">
                  <i class="bi bi-collection-play-fill me-1"></i>Lihat ${project.clips.length} Klip Hasil
@@ -21157,15 +21276,18 @@
         `;
 
         if (isDone) {
-          col.querySelector("#proj-card-" + project.id).addEventListener("click", function () {
-            if (isAiReady && Array.isArray(project.clips) && project.clips.length === 1) {
-              currentResultProject = project;
-              generatedClips = project.clips;
-              openManualEditor(project.clips[0].id);
-            } else {
-              openProjectResults(project.id);
-            }
-          });
+          const cardEl = col.querySelector(".project-card-clickable");
+          if (cardEl) {
+            cardEl.addEventListener("click", function () {
+              if ((isAiReady || isManualDraft) && Array.isArray(project.clips) && project.clips.length === 1) {
+                currentResultProject = project;
+                generatedClips = project.clips;
+                openManualEditor(project.clips[0].id);
+              } else {
+                openProjectResults(project.id);
+              }
+            });
+          }
         } else if (isError) {
           const retryBtn = col.querySelector(".proj-retry-btn");
           if (retryBtn) {
@@ -47443,6 +47565,8 @@
           }
           document.getElementById("authPasswordInput").value = "";
           showToast("Mode akun lokal aktif. Selamat datang, " + localUser.name + "!");
+          await syncProjectsFromCloud(false);
+          if (activeClip) flushProjectAutoSync({ clip: activeClip });
           return;
         }
 
@@ -47499,6 +47623,86 @@
       showToast("Anda telah keluar dari akun ClipA Studio.");
     }
 
+    let lastManualSaveToastAt = 0;
+
+    function getLocalFallbackProjectsKey() {
+      const uid = (typeof clipaAuthUser !== "undefined" && clipaAuthUser && (clipaAuthUser.id || clipaAuthUser.email))
+        ? String(clipaAuthUser.id || clipaAuthUser.email).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64)
+        : "";
+      return uid ? ("clipa_local_projects_v1_" + uid) : "";
+    }
+
+    function readLocalFallbackProjects() {
+      const key = getLocalFallbackProjectsKey();
+      if (!key) return [];
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeLocalFallbackProjects(list) {
+      const key = getLocalFallbackProjectsKey();
+      if (!key) return false;
+      try {
+        localStorage.setItem(key, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 40)));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function upsertLocalFallbackProject(record) {
+      if (!record || !record.id) return false;
+      const list = readLocalFallbackProjects();
+      const idx = list.findIndex(function (p) { return p && p.id === record.id; });
+      if (idx !== -1) {
+        list[idx] = record;
+      } else {
+        list.unshift(record);
+      }
+      return writeLocalFallbackProjects(list);
+    }
+
+    function deleteLocalFallbackProjectQuietly(projectId) {
+      if (!projectId) return;
+      const key = getLocalFallbackProjectsKey();
+      if (!key) return;
+      const list = readLocalFallbackProjects().filter(function (p) { return p && p.id !== projectId; });
+      writeLocalFallbackProjects(list);
+    }
+
+    function sanitizeSyncThumbnailUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (/^https?:\/\//i.test(val)) return val;
+      if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val) && val.length <= 80000) {
+        return val;
+      }
+      return "";
+    }
+
+    function upsertLocalProjectCardEntry(entry) {
+      if (!entry || !entry.id || !Array.isArray(projectsList)) return null;
+      const idx = projectsList.findIndex(function (p) {
+        return p.id === entry.id || (entry.cloudId && p.cloudId === entry.cloudId);
+      });
+      if (idx !== -1) {
+        const existing = projectsList[idx];
+        projectsList[idx] = Object.assign({}, existing, entry, {
+          objectUrl: entry.objectUrl || existing.objectUrl || "",
+          mediaUrl: entry.mediaUrl || existing.mediaUrl || "",
+          thumbnailUrl: entry.thumbnailUrl || existing.thumbnailUrl || ""
+        });
+        return projectsList[idx];
+      }
+      projectsList.unshift(entry);
+      return entry;
+    }
+
     function buildSerializableClipForSync(clip) {
       if (!clip) return null;
       const safeMusic = (Array.isArray(clip.musicTracks) ? clip.musicTracks : []).map(function (m) {
@@ -47538,20 +47742,31 @@
       const safePermanentMedia = (rawPermanentMedia && (/^https?:\/\//i.test(rawPermanentMedia) || rawPermanentMedia.startsWith("/api/uploads/")))
         ? rawPermanentMedia
         : "";
+      const safeAspect = (clip.cropAspectRatio && clip.cropAspectRatio !== "asli")
+        ? clip.cropAspectRatio
+        : (clip.aspectRatio || "9:16");
+      const safeStatus = clip.projectStatus || (clip.editedByAi ? "Siap Diekspor" : "Draft");
+      const safeOverlays = Array.isArray(clip.hookOverlays) ? clip.hookOverlays : [];
+      const safeFilter = clip.filterPreset || clip.filter || "asli";
       return {
         id: clip.id,
+        source: clip.source || "manual_upload",
         title: clip.title || "Proyek ClipA",
-        mode: clip.videoMode || "local",
+        mode: clip.videoMode || clip.mode || "local",
         mediaUrl: safePermanentMedia,
         youtubeId: clip.youtubeId || "",
-        thumbnailUrl: clip.thumbnailUrl || "",
+        thumbnailUrl: sanitizeSyncThumbnailUrl(clip.thumbnailUrl),
+        status: safeStatus,
         start_sec: Number(clip.start_sec) || 0,
         end_sec: Number(clip.end_sec) || 30,
+        sourceStart: Number(clip.start_sec) || 0,
+        sourceEnd: Number(clip.end_sec) || 30,
         sourceDuration: Number(clip.sourceDuration) || 0,
-        aspectRatio: clip.aspectRatio || "9:16",
+        aspectRatio: safeAspect,
         fitMode: clip.fitMode || "fit",
         style: clip.style || "blue_pill_1baris",
-        filterPreset: clip.filterPreset || "asli",
+        filter: safeFilter,
+        filterPreset: safeFilter,
         videoSpeed: Number(clip.videoSpeed) || 1.0,
         autoReframe: clip.autoReframe || null,
         cropAspectRatio: clip.cropAspectRatio || "asli",
@@ -47567,9 +47782,11 @@
         editedByAi: Boolean(clip.editedByAi),
         _editorFramingInitialized: Boolean(clip._editorFramingInitialized),
         subtitles: Array.isArray(clip.subtitles) ? clip.subtitles : [],
-        hookOverlays: Array.isArray(clip.hookOverlays) ? clip.hookOverlays : [],
+        hookOverlays: safeOverlays,
+        textOverlays: safeOverlays,
         videoSegments: safeSegments,
         musicTracks: safeMusic,
+        audioTracks: safeMusic,
         sfxEvents: Array.isArray(clip.sfxEvents) ? clip.sfxEvents : [],
         broll_moments: Array.isArray(clip.broll_moments) ? clip.broll_moments : []
       };
@@ -47585,45 +47802,126 @@
       }, 1500);
     }
 
-    async function flushProjectAutoSync() {
-      if (!clipaAuthUser || !activeClip) return;
-      setSyncBadgeState("syncing", "Menyimpan...");
-      try {
-        const clipData = buildSerializableClipForSync(activeClip);
-        const projId = activeClip.cloudProjectId
-          || (currentResultProject && currentResultProject.cloudId)
-          || ("prj_" + String(activeClip.id || "manual").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80));
-        const title = String(activeClip.title || (currentResultProject && currentResultProject.title) || "Proyek ClipA").slice(0, 120);
+    function maybeShowManualSaveToast() {
+      const now = Date.now();
+      if (now - lastManualSaveToastAt < 1800) return;
+      lastManualSaveToastAt = now;
+      showToast("Proyek tersimpan ke My Projects");
+    }
 
+    async function flushProjectAutoSync(options) {
+      const opts = options && typeof options === "object" ? options : {};
+      const targetClip = opts.clip || activeClip;
+      if (!clipaAuthUser || !targetClip) return;
+      if (clipaSyncTimer) {
+        clearTimeout(clipaSyncTimer);
+        clipaSyncTimer = null;
+      }
+      setSyncBadgeState("syncing", "Menyimpan...");
+
+      const clipData = buildSerializableClipForSync(targetClip);
+      const projId = targetClip.cloudProjectId
+        || (targetClip.projectId && targetClip.projectId !== "manual-studio" ? targetClip.projectId : "")
+        || (currentResultProject && currentResultProject.cloudId)
+        || ("prj_" + String(targetClip.id || "manual").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80));
+      const title = String(targetClip.title || (currentResultProject && currentResultProject.title) || "Proyek ClipA").slice(0, 120);
+      const projStatus = targetClip.projectStatus || (targetClip.editedByAi ? "Siap Diekspor" : "Draft");
+      const nowIso = new Date().toISOString();
+      const updatedFrom = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "HP" : "Laptop";
+      const safeMediaUrl = clipData.mediaUrl || "";
+      const safeThumb = clipData.thumbnailUrl || "";
+
+      targetClip.cloudProjectId = projId;
+      targetClip.projectId = projId;
+      targetClip.projectStatus = projStatus;
+
+      const liveObjectUrl = (targetClip.videoUrl && String(targetClip.videoUrl).startsWith("blob:"))
+        ? targetClip.videoUrl
+        : (targetClip.blobUrl || "");
+      const localCardEntry = upsertLocalProjectCardEntry({
+        id: projId,
+        cloudId: projId,
+        title: title,
+        mode: liveObjectUrl ? "local" : (clipData.youtubeId ? "youtube" : "cloud"),
+        objectUrl: liveObjectUrl,
+        mediaUrl: safeMediaUrl,
+        thumbnailUrl: safeThumb,
+        projectStatus: projStatus,
+        editedByAi: Boolean(targetClip.editedByAi),
+        status: "done",
+        progress: 100,
+        clips: [targetClip],
+        createdAt: (projStatus === "Draft" ? "Draft " : "Disimpan ") + new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+      });
+      if (opts.showSavedToast) {
+        maybeShowManualSaveToast();
+      }
+      const projectsSection = document.getElementById("view-projects");
+      if (projectsSection && !projectsSection.classList.contains("d-none") && typeof renderProjectsGrid === "function") {
+        renderProjectsGrid();
+      }
+
+      const payloadObj = {
+        id: projId,
+        title: title,
+        status: projStatus,
+        mediaUrl: safeMediaUrl || undefined,
+        data: {
+          updatedFrom: updatedFrom,
+          activeClip: clipData,
+          clips: [clipData]
+        }
+      };
+
+      const saveLocalRecord = function () {
+        upsertLocalFallbackProject({
+          id: projId,
+          title: title,
+          status: projStatus,
+          editedByAi: Boolean(targetClip.editedByAi),
+          mediaUrl: safeMediaUrl,
+          updatedAt: nowIso,
+          data: payloadObj.data
+        });
+      };
+
+      if (clipaDbMode === "local-fallback") {
+        saveLocalRecord();
+        if (localCardEntry) localCardEntry.cloudSynced = false;
+        clipaActiveCloudProjectId = projId;
+        setSyncBadgeState("synced", "Tersimpan lokal");
+        return;
+      }
+
+      try {
+        const bodyStr = JSON.stringify(payloadObj);
         const resp = await fetch("/api/projects/" + encodeURIComponent(projId), {
           method: "PUT",
           credentials: "include",
+          keepalive: Boolean(opts.useKeepalive && bodyStr.length <= 60000),
           headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({
-            id: projId,
-            title: title,
-            mediaUrl: clipData.mediaUrl || undefined,
-            data: {
-              updatedFrom: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "HP" : "Laptop",
-              activeClip: clipData,
-              clips: [clipData]
-            }
-          })
+          body: bodyStr
         });
         const data = await resp.json().catch(function () { return {}; });
         if (!resp.ok || !data.success) {
+          saveLocalRecord();
           setSyncBadgeState("error", resp.status === 413 ? "Memori Penuh" : "Gagal sinkron");
           if (resp.status === 413 && data.error) showToast(data.error);
           return;
         }
         clipaActiveCloudProjectId = data.project ? data.project.id : projId;
-        activeClip.cloudProjectId = clipaActiveCloudProjectId;
+        targetClip.cloudProjectId = clipaActiveCloudProjectId;
+        if (localCardEntry) {
+          localCardEntry.cloudId = clipaActiveCloudProjectId;
+          localCardEntry.cloudSynced = true;
+        }
         if (data.user) {
           clipaAuthUser = data.user;
           renderClipaAuthUi();
         }
         setSyncBadgeState("synced", "Tersinkronisasi");
       } catch (err) {
+        saveLocalRecord();
         setSyncBadgeState("error", "Gagal sinkron");
       }
     }
@@ -47664,9 +47962,19 @@
         if (targetClip) {
           targetClip.mediaUrl = data.mediaUrl;
         }
+        if (projectId && Array.isArray(projectsList)) {
+          const matchingProj = projectsList.find(function (p) {
+            return p.id === projectId || p.cloudId === projectId;
+          });
+          if (matchingProj) {
+            matchingProj.mediaUrl = data.mediaUrl;
+          }
+        }
         if (activeClip && targetClip && activeClip.id === targetClip.id) {
           activeClip.mediaUrl = data.mediaUrl;
-          scheduleProjectAutoSync();
+        }
+        if (targetClip && typeof flushProjectAutoSync === "function") {
+          await flushProjectAutoSync({ clip: targetClip });
         }
         showToast("Bahan video disimpan ke cloud dan siap diedit via MCP.");
         return data.mediaUrl;
@@ -47788,8 +48096,112 @@
       }
     }
 
+    function mergeSyncedProjectsIntoList(projectRecords, isCloudBacked) {
+      if (!Array.isArray(projectRecords)) return 0;
+      let mergedCount = 0;
+      projectRecords.forEach(function (cp) {
+        if (!cp || !cp.id) return;
+        const payload = cp.data || {};
+        const rawClips = Array.isArray(payload.clips) && payload.clips.length > 0
+          ? payload.clips
+          : (payload.activeClip ? [payload.activeClip] : []);
+        const existingIdx = projectsList.findIndex(function (p) { return p.cloudId === cp.id || p.id === cp.id; });
+        const projectMediaUrl = cp.mediaUrl || "";
+        const projStatus = cp.status || "Draft";
+        const isEditedAi = Boolean(cp.editedByAi || projStatus === "Siap Diekspor");
+        const hydratedClips = rawClips.map(function (c) {
+          const clipMedia = c.mediaUrl || projectMediaUrl || c.videoUrl || "";
+          const resolvedStart = c.sourceStart !== undefined ? Number(c.sourceStart) : (Number(c.start_sec) || 0);
+          const resolvedEnd = c.sourceEnd !== undefined ? Number(c.sourceEnd) : (Number(c.end_sec) || 30);
+          const resolvedScale = Number(c.scale) || (Number(c.videoZoomPercent || 100) / 100);
+          const resolvedZoomPct = c.videoZoomPercent !== undefined ? Number(c.videoZoomPercent) : Math.round(resolvedScale * 100);
+          const resolvedPanX = c.panX !== undefined ? Number(c.panX) : (Number(c.offsetX) || 0);
+          const resolvedPanY = c.panY !== undefined ? Number(c.panY) : (Number(c.offsetY) || 0);
+          const resolvedOverlays = Array.isArray(c.hookOverlays) ? c.hookOverlays : (Array.isArray(c.textOverlays) ? c.textOverlays : []);
+          const resolvedAudio = Array.isArray(c.musicTracks) ? c.musicTracks : (Array.isArray(c.audioTracks) ? c.audioTracks : []);
+          const resolvedFilter = c.filterPreset || c.filter || "asli";
+          const resolvedAspect = c.aspectRatio || c.cropAspectRatio || "9:16";
+          const safeThumb = sanitizeSyncThumbnailUrl(c.thumbnailUrl);
+          return Object.assign({}, c, {
+            id: c.id || ("clip-" + cp.id),
+            cloudProjectId: cp.id,
+            projectId: cp.id,
+            projectStatus: c.status || projStatus,
+            source: c.source || (rawClips.length === 1 && !isEditedAi ? "manual_upload" : c.source),
+            videoMode: c.mode || c.videoMode || (c.youtubeId ? "youtube" : "cloud"),
+            mediaUrl: clipMedia,
+            videoUrl: c.videoUrl || (c.youtubeId ? "" : clipMedia),
+            youtubeId: c.youtubeId || "",
+            thumbnailUrl: safeThumb,
+            start_sec: resolvedStart,
+            end_sec: resolvedEnd,
+            scale: resolvedScale,
+            videoZoomPercent: resolvedZoomPct,
+            panX: resolvedPanX,
+            panY: resolvedPanY,
+            offsetX: resolvedPanX,
+            offsetY: resolvedPanY,
+            cropRect: c.cropRect || null,
+            aspectRatio: resolvedAspect,
+            cropAspectRatio: c.cropAspectRatio || resolvedAspect,
+            filterPreset: resolvedFilter,
+            filter: resolvedFilter,
+            hookOverlays: resolvedOverlays,
+            musicTracks: resolvedAudio,
+            editedByAi: Boolean(c.editedByAi || isEditedAi),
+            _editorFramingInitialized: true
+          });
+        });
+        const firstThumb = sanitizeSyncThumbnailUrl((hydratedClips[0] && hydratedClips[0].thumbnailUrl) || "");
+        const mapped = {
+          id: cp.id,
+          cloudId: cp.id,
+          cloudSynced: Boolean(isCloudBacked),
+          mediaUrl: projectMediaUrl,
+          projectStatus: projStatus,
+          editedByAi: isEditedAi,
+          title: cp.title || "Proyek Cloud",
+          mode: (hydratedClips[0] && hydratedClips[0].youtubeId) ? "youtube" : "cloud",
+          thumbnailUrl: firstThumb,
+          status: "done",
+          progress: 100,
+          clips: hydratedClips,
+          createdAt: (projStatus === "Draft" ? "Draft " : "Disinkronkan ") + new Date(cp.updatedAt || Date.now()).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+        };
+        if (existingIdx !== -1) {
+          const prev = projectsList[existingIdx];
+          projectsList[existingIdx] = Object.assign({}, prev, {
+            cloudId: cp.id,
+            cloudSynced: Boolean(isCloudBacked || prev.cloudSynced),
+            mediaUrl: projectMediaUrl || prev.mediaUrl || "",
+            thumbnailUrl: firstThumb || prev.thumbnailUrl || "",
+            projectStatus: projStatus || prev.projectStatus || "Draft",
+            editedByAi: isEditedAi,
+            title: mapped.title,
+            clips: (prev.objectUrl && !isEditedAi) ? prev.clips : mapped.clips
+          });
+        } else {
+          projectsList.unshift(mapped);
+          mergedCount++;
+        }
+      });
+      return mergedCount;
+    }
+
     async function syncProjectsFromCloud(notifyUser) {
       if (!clipaAuthUser) return;
+      if (clipaDbMode === "local-fallback") {
+        const localRecords = readLocalFallbackProjects();
+        mergeSyncedProjectsIntoList(localRecords, false);
+        renderProjectsGrid();
+        setSyncBadgeState("synced", "Tersimpan lokal");
+        if (notifyUser) {
+          showToast(localRecords.length > 0
+            ? ("Berhasil memuat " + localRecords.length + " proyek lokal.")
+            : "Belum ada proyek tersimpan di akun Anda.");
+        }
+        return;
+      }
       try {
         const resp = await fetch("/api/projects", {
           credentials: "include",
@@ -47798,70 +48210,44 @@
         const data = await resp.json().catch(function () { return {}; });
         if (!resp.ok || !data.success || !Array.isArray(data.projects)) return;
 
-        let mergedCount = 0;
-        data.projects.forEach(function (cp) {
-          const payload = cp.data || {};
-          const rawClips = Array.isArray(payload.clips) && payload.clips.length > 0
-            ? payload.clips
-            : (payload.activeClip ? [payload.activeClip] : []);
-          const existingIdx = projectsList.findIndex(function (p) { return p.cloudId === cp.id || p.id === cp.id; });
-          const projectMediaUrl = cp.mediaUrl || "";
-          const hydratedClips = rawClips.map(function (c) {
-            const clipMedia = c.mediaUrl || projectMediaUrl || c.videoUrl || "";
-            return Object.assign({}, c, {
-              id: c.id || ("clip-" + cp.id),
-              cloudProjectId: cp.id,
-              videoMode: c.mode || c.videoMode || (c.youtubeId ? "youtube" : "cloud"),
-              mediaUrl: clipMedia,
-              videoUrl: c.videoUrl || (c.youtubeId ? "" : clipMedia),
-              youtubeId: c.youtubeId || "",
-              thumbnailUrl: c.thumbnailUrl || "",
-              editedByAi: Boolean(c.editedByAi || cp.editedByAi),
-              _editorFramingInitialized: Boolean(c._editorFramingInitialized || cp.editedByAi)
-            });
-          });
-          const mapped = {
-            id: cp.id,
-            cloudId: cp.id,
-            cloudSynced: true,
-            mediaUrl: projectMediaUrl,
-            projectStatus: cp.status || "Draft",
-            editedByAi: Boolean(cp.editedByAi),
-            title: cp.title || "Proyek Cloud",
-            mode: (hydratedClips[0] && hydratedClips[0].youtubeId) ? "youtube" : "cloud",
-            thumbnailUrl: (hydratedClips[0] && hydratedClips[0].thumbnailUrl) || "",
-            status: "done",
-            progress: 100,
-            clips: hydratedClips,
-            createdAt: "Disinkronkan " + new Date(cp.updatedAt || Date.now()).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
-          };
-          if (existingIdx !== -1) {
-            projectsList[existingIdx] = Object.assign({}, projectsList[existingIdx], {
-              cloudId: cp.id,
-              cloudSynced: true,
-              mediaUrl: projectMediaUrl || projectsList[existingIdx].mediaUrl || "",
-              projectStatus: cp.status || projectsList[existingIdx].projectStatus || "Draft",
-              editedByAi: Boolean(cp.editedByAi),
-              title: mapped.title,
-              clips: (projectsList[existingIdx].objectUrl && !cp.editedByAi) ? projectsList[existingIdx].clips : mapped.clips
-            });
-          } else {
-            projectsList.unshift(mapped);
-            mergedCount++;
-          }
+        mergeSyncedProjectsIntoList(data.projects, true);
+        const localExtras = readLocalFallbackProjects().filter(function (lp) {
+          return lp && lp.id && !data.projects.some(function (cp) { return cp && cp.id === lp.id; });
         });
+        if (localExtras.length > 0) {
+          mergeSyncedProjectsIntoList(localExtras, false);
+        }
 
         renderProjectsGrid();
         setSyncBadgeState("synced", "Tersinkronisasi");
         if (notifyUser) {
-          showToast(data.projects.length > 0
-            ? ("Berhasil memuat " + data.projects.length + " proyek tersinkronisasi.")
+          const totalLoaded = data.projects.length + localExtras.length;
+          showToast(totalLoaded > 0
+            ? ("Berhasil memuat " + totalLoaded + " proyek tersinkronisasi.")
             : "Belum ada proyek tersimpan di akun Anda.");
         }
       } catch (e) {
+        const localFallback = readLocalFallbackProjects();
+        if (localFallback.length > 0) {
+          mergeSyncedProjectsIntoList(localFallback, false);
+          renderProjectsGrid();
+        }
         if (notifyUser) showToast("Gagal memuat proyek dari cloud.");
       }
     }
+
+    window.addEventListener("beforeunload", function () {
+      const editorEl = document.getElementById("view-editor");
+      if (clipaAuthUser && activeClip && editorEl && !editorEl.classList.contains("d-none")) {
+        flushProjectAutoSync({ useKeepalive: true, clip: activeClip });
+      }
+    });
+    window.addEventListener("pagehide", function () {
+      const editorEl = document.getElementById("view-editor");
+      if (clipaAuthUser && activeClip && editorEl && !editorEl.classList.contains("d-none")) {
+        flushProjectAutoSync({ useKeepalive: true, clip: activeClip });
+      }
+    });
 
     async function generateAndInsertTtsAudio() {
       if (!clipaAuthUser) {
@@ -48001,6 +48387,9 @@
             if (localUser) {
               clipaAuthUser = localUser;
               clipaDbMode = "local-fallback";
+              renderClipaAuthUi();
+              syncProjectsFromCloud(false);
+              return;
             }
           }
           renderClipaAuthUi();
