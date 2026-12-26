@@ -5672,10 +5672,15 @@ app.get("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => 
       }
       return {
         id: row.id,
+        userId: row.user_id,
         title: row.title,
         mediaUrl: row.media_url || "",
         status: row.status || "Draft",
         editedByAi: Boolean(row.edited_by_ai),
+        mode: data && typeof data.mode === "string" ? data.mode : undefined,
+        thumbnail: data && typeof data.thumbnail === "string" ? data.thumbnail : undefined,
+        duration: data && data.duration !== undefined ? Number(data.duration) || 0 : undefined,
+        timelineState: data && data.timelineState && typeof data.timelineState === "object" ? data.timelineState : undefined,
         data,
         sizeBytes: row.size_bytes,
         updatedAt: row.updated_at,
@@ -5714,10 +5719,15 @@ app.get("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res)
       success: true,
       project: {
         id: row.id,
+        userId: row.user_id,
         title: row.title,
         mediaUrl: row.media_url || "",
         status: row.status || "Draft",
         editedByAi: Boolean(row.edited_by_ai),
+        mode: data && typeof data.mode === "string" ? data.mode : undefined,
+        thumbnail: data && typeof data.thumbnail === "string" ? data.thumbnail : undefined,
+        duration: data && data.duration !== undefined ? Number(data.duration) || 0 : undefined,
+        timelineState: data && data.timelineState && typeof data.timelineState === "object" ? data.timelineState : undefined,
         data,
         sizeBytes: row.size_bytes,
         updatedAt: row.updated_at,
@@ -5738,21 +5748,46 @@ async function handleSaveProject(req: AuthenticatedRequest, res: express.Respons
       ? rawId
       : `prj_${crypto.randomBytes(10).toString("hex")}`;
 
+    const existing = await getProjectById(projectId, userId);
+    let existingData: any = null;
+    if (existing?.data_json) {
+      try {
+        existingData = JSON.parse(existing.data_json);
+      } catch {
+        existingData = null;
+      }
+    }
+
     const rawTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-    const title = (rawTitle || "Proyek ClipA").slice(0, 120);
-    const payloadData = req.body?.data && typeof req.body.data === "object" ? req.body.data : {};
-    const dataJson = JSON.stringify(payloadData);
+    const title = (rawTitle || existing?.title || "Proyek ClipA").slice(0, 120);
+    const incomingData = req.body?.data && typeof req.body.data === "object" ? req.body.data : {};
+    const mergedData: any = Object.assign({}, existingData && typeof existingData === "object" ? existingData : {}, incomingData);
+    if (typeof req.body?.mode === "string" && req.body.mode.trim()) {
+      mergedData.mode = req.body.mode.trim().slice(0, 32);
+    }
+    if (typeof req.body?.thumbnail === "string") {
+      const t = req.body.thumbnail.trim();
+      if (!t || /^https?:\/\//i.test(t) || (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(t) && t.length <= 120000)) {
+        mergedData.thumbnail = t;
+      }
+    }
+    if (req.body?.duration !== undefined && Number.isFinite(Number(req.body.duration))) {
+      mergedData.duration = Math.max(0, Number(req.body.duration));
+    }
+    if (req.body?.timelineState && typeof req.body.timelineState === "object") {
+      mergedData.timelineState = req.body.timelineState;
+    }
+    const dataJson = JSON.stringify(mergedData);
     const sizeBytes = Buffer.byteLength(dataJson, "utf8");
 
-    if (sizeBytes > 10 * 1024 * 1024) {
+    if (sizeBytes > 3.5 * 1024 * 1024) {
       return res.status(413).json({
         success: false,
         code: "PROJECT_TOO_LARGE",
-        error: "Ukuran metadata proyek melebihi batas maksimum 10 MB per proyek.",
+        error: "Ukuran metadata proyek melebihi batas maksimum 3,5 MB per proyek.",
       });
     }
 
-    const existing = await getProjectById(projectId, userId);
     const prevBytes = existing ? existing.size_bytes : 0;
     const currentUser = req.authUserRecord!;
     const currentUsedBytes = Math.max(0, (Number(currentUser.storage_used_mb) || 0) * 1024 * 1024);
@@ -5795,10 +5830,16 @@ async function handleSaveProject(req: AuthenticatedRequest, res: express.Respons
       success: true,
       project: {
         id: saved.id,
+        userId: saved.user_id,
         title: saved.title,
         mediaUrl: saved.media_url || "",
         status: saved.status || "Draft",
         editedByAi: Boolean(saved.edited_by_ai),
+        mode: mergedData.mode,
+        thumbnail: mergedData.thumbnail,
+        duration: mergedData.duration,
+        timelineState: mergedData.timelineState,
+        data: mergedData,
         sizeBytes: saved.size_bytes,
         updatedAt: saved.updated_at,
         createdAt: saved.created_at,
@@ -5815,6 +5856,15 @@ async function handleSaveProject(req: AuthenticatedRequest, res: express.Respons
 // POST /api/projects
 app.post("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => {
   await handleSaveProject(req, res);
+});
+
+// PUT /api/projects (id in body)
+app.put("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => {
+  const id = typeof req.body?.id === "string" ? req.body.id.trim() : "";
+  if (!id || !/^[a-zA-Z0-9_-]{3,120}$/.test(id)) {
+    return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
+  }
+  await handleSaveProject(req, res, id);
 });
 
 // PUT /api/projects/:id

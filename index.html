@@ -2,12 +2,20 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A192F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ClipA Studio" />
   <title>ClipA Studio — Pemotong Klip Video AI Otomatis</title>
   <meta name="description" content="Ubah video YouTube atau file MP4 lokal menjadi klip vertikal 9:16 viral secara otomatis dengan AI dan editor timeline presisi." />
   <meta property="og:title" content="ClipA Studio — Pemotong Klip Video AI Otomatis" />
   <meta property="og:description" content="Ubah video YouTube atau file MP4 lokal menjadi klip vertikal 9:16 viral secara otomatis dengan AI dan editor timeline presisi." />
-  <link rel="icon" type="image/png" href="/assets/aistudio/clipA_dae34944.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
 
   <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -5864,7 +5872,7 @@
         height: calc(100dvh - 56px);
         max-height: calc(100dvh - 56px);
         overflow: hidden;
-        padding-bottom: 64px;
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
       }
 
       .editor-top-mode-bar {
@@ -6133,9 +6141,9 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
         margin: 0 !important;
-        padding: 0.32rem 0.45rem !important;
+        padding: 0.32rem 0.45rem calc(0.32rem + env(safe-area-inset-bottom, 0px)) !important;
         z-index: 55;
         border-radius: 0.95rem 0.95rem 0 0 !important;
         border-top: 1.5px solid rgba(255, 255, 255, 0.88);
@@ -6221,7 +6229,7 @@
         position: fixed !important;
         left: 0;
         right: 0;
-        bottom: 64px;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
         z-index: 52;
         max-height: 44dvh;
         min-height: 170px;
@@ -7820,9 +7828,9 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
         margin: 0 !important;
-        padding: 0.32rem 0.45rem !important;
+        padding: 0.32rem 0.45rem calc(0.32rem + env(safe-area-inset-bottom, 0px)) !important;
         z-index: 55;
         border-radius: 0.95rem 0.95rem 0 0 !important;
         border-top: 1.5px solid rgba(255, 255, 255, 0.88);
@@ -7834,7 +7842,7 @@
         position: fixed !important;
         left: 0;
         right: 0;
-        bottom: 64px;
+        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
         z-index: 52;
         max-height: 45dvh;
         min-height: 170px;
@@ -12260,6 +12268,30 @@
             </div>
           </article>
 
+          <!-- Kartu Pasang Aplikasi (PWA) — otomatis sembunyi saat mode standalone -->
+          <article class="card saas-card p-4 mb-4 d-none" id="settingsPwaInstallCard">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <img src="/pwa-192x192.png" alt="ClipA Studio" width="46" height="46" class="rounded-3 flex-shrink-0 shadow-sm" />
+                <div class="min-w-0">
+                  <h3 class="h6 fw-bold text-navy mb-1">Pasang Aplikasi (PWA)</h3>
+                  <p class="small text-secondary mb-0" id="settingsPwaHintText">
+                    Pasang ClipA Studio ke layar utama HP atau Desktop untuk tampilan layar penuh &amp; buka lebih cepat.
+                  </p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <button type="button" id="btnSettingsPwaInstall" class="btn btn-sm btn-accent fw-bold px-3 d-none" onclick="handleClipaPwaInstallClick()">
+                  <i class="bi bi-download me-1"></i>Pasang Aplikasi
+                </button>
+              </div>
+            </div>
+            <div id="settingsPwaIosGuide" class="clipa-neu-well p-3 mt-3 small text-navy d-none">
+              <i class="bi bi-phone me-1 text-primary"></i>
+              Khusus Safari iPhone/iPad: ketuk tombol <strong>Bagikan</strong> <i class="bi bi-box-arrow-up"></i> lalu pilih <strong>Tambah ke Layar Utama</strong>.
+            </div>
+          </article>
+
           <div class="d-flex align-items-center justify-content-between px-1 mb-2">
             <h3 class="small fw-bold text-uppercase text-secondary mb-0" style="letter-spacing: 0.06em;">Menu Pengaturan</h3>
           </div>
@@ -12887,6 +12919,11 @@
       &copy; 2026 ClipA Studio · Pemotong Klip Video AI Otomatis 9:16
     </footer>
   </main>
+
+  <!-- Indikator Offline Ringan -->
+  <div id="clipaOfflineBanner" class="position-fixed start-50 translate-middle-x badge rounded-pill text-white px-3 py-2 shadow-lg d-none" role="status" aria-live="polite" style="bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 1080; background-color: #0A192F; border: 1px solid rgba(255,255,255,0.2); font-size: 0.78rem;">
+    <i class="bi bi-wifi-off me-1 text-warning"></i>Mode offline — menampilkan data tersimpan.
+  </div>
 
   <!-- Fixed Mobile Bottom Navigation Bar (< 768px, Hidden in Full Video/Photo Editor) -->
   <nav id="mobileBottomNavbar" class="mobile-bottom-navbar" aria-label="Navigasi Utama Mobile">
@@ -18087,6 +18124,7 @@
       const initDur = 30;
       const clipId = "manual-" + Date.now();
       const isSignedIn = typeof clipaAuthUser !== "undefined" && Boolean(clipaAuthUser);
+      const activeUserId = isSignedIn ? String(clipaAuthUser.id || clipaAuthUser.email || "") : "";
       const manualProjId = isSignedIn
         ? ("prj_" + clipId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80))
         : "";
@@ -18162,21 +18200,31 @@
       if (!Array.isArray(generatedClips)) generatedClips = [];
       generatedClips.unshift(newClip);
 
+      // Optimistic save to global projects state + localStorage (clipa_projects) BEFORE cloud upload
       if (isSignedIn && manualProjId) {
+        const nowIso = new Date().toISOString();
+        const initialTimeline = typeof buildSerializableClipForSync === "function"
+          ? buildSerializableClipForSync(newClip)
+          : null;
         const draftEntry = {
           id: manualProjId,
           cloudId: manualProjId,
+          userId: activeUserId,
           cloudSynced: false,
-          mode: "local",
+          mode: "manual",
           objectUrl: blobUrl,
           mediaUrl: "",
+          thumbnail: "",
           thumbnailUrl: "",
+          duration: initDur,
+          timelineState: initialTimeline,
           title: cleanTitle,
           status: "done",
           projectStatus: "Draft",
           editedByAi: false,
           progress: 100,
           clips: [newClip],
+          updatedAt: nowIso,
           createdAt: "Draft " + new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
         };
         if (typeof upsertLocalProjectCardEntry === "function") {
@@ -18184,14 +18232,38 @@
         } else if (Array.isArray(projectsList)) {
           projectsList.unshift(draftEntry);
         }
+        if (typeof upsertLocalFallbackProject === "function") {
+          upsertLocalFallbackProject({
+            id: manualProjId,
+            userId: activeUserId,
+            title: cleanTitle,
+            status: "Draft",
+            mode: "manual",
+            thumbnail: "",
+            duration: initDur,
+            mediaUrl: "",
+            editedByAi: false,
+            timelineState: initialTimeline,
+            updatedAt: nowIso,
+            data: {
+              mode: "manual",
+              thumbnail: "",
+              duration: initDur,
+              timelineState: initialTimeline,
+              activeClip: initialTimeline,
+              clips: initialTimeline ? [initialTimeline] : []
+            }
+          });
+        }
         currentResultProject = draftEntry;
       }
 
       inputEl.value = "";
       openManualEditor(newClip.id);
       showToast("Video \"" + cleanTitle + "\" dimuat instan! Tekan Putar kapan saja.");
+      // Parallel POST /api/projects (no large video base64) + background file upload to /api/upload (/api/media)
       if (isSignedIn && typeof flushProjectAutoSync === "function") {
-        flushProjectAutoSync({ clip: newClip });
+        flushProjectAutoSync({ clip: newClip, method: "POST" });
       }
       if (typeof uploadProjectMediaToCloud === "function") {
         uploadProjectMediaToCloud(file, newClip);
@@ -18236,7 +18308,13 @@
                   const p = projectsList.find(function (item) {
                     return item.id === manualProjId || item.cloudId === manualProjId;
                   });
-                  if (p) p.thumbnailUrl = thumbDataUrl;
+                  if (p) {
+                    p.thumbnail = thumbDataUrl;
+                    p.thumbnailUrl = thumbDataUrl;
+                  }
+                }
+                if (isSignedIn && typeof flushProjectAutoSync === "function") {
+                  flushProjectAutoSync({ clip: newClip, silentLocalOnly: true });
                 }
                 if (isSignedIn && typeof scheduleProjectAutoSync === "function") {
                   scheduleProjectAutoSync();
@@ -18263,6 +18341,12 @@
             newClip.videoSegments[0].sourceEnd = (Number(newClip.videoSegments[0].sourceStart) || 0) + safeDur;
             newClip.videoSegments[0]._filmstripFrames = null;
           }
+          if (manualProjId && Array.isArray(projectsList)) {
+            const p = projectsList.find(function (item) {
+              return item.id === manualProjId || item.cloudId === manualProjId;
+            });
+            if (p) p.duration = safeDur;
+          }
           if (activeClip && activeClip.id === newClip.id) {
             activeSegmentDuration = safeDur;
             const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
@@ -18274,6 +18358,9 @@
             newClip._filmstripLoading = false;
             ensureVideoFilmstripThumbnails(newClip);
           }
+        }
+        if (isSignedIn && typeof flushProjectAutoSync === "function") {
+          flushProjectAutoSync({ clip: newClip, silentLocalOnly: true });
         }
         if (isSignedIn && typeof scheduleProjectAutoSync === "function") {
           scheduleProjectAutoSync();
@@ -18297,7 +18384,18 @@
       }
       setActiveNav(navKey);
       if (viewId === "view-projects") {
+        const editorSection = document.getElementById("view-editor");
+        const leavingEditor = Boolean(editorSection && !editorSection.classList.contains("d-none"));
+        if (leavingEditor && editorMediaMode === "video" && activeClip && typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof flushProjectAutoSync === "function") {
+          flushProjectAutoSync({ showSavedToast: true, clip: activeClip });
+        }
+        if (typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof readLocalFallbackProjects === "function" && typeof mergeSyncedProjectsIntoList === "function") {
+          mergeSyncedProjectsIntoList(readLocalFallbackProjects(), false);
+        }
         renderProjectsGrid();
+        if (typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof syncProjectsFromCloud === "function") {
+          syncProjectsFromCloud(false);
+        }
       }
       if (viewId === "view-results") {
         renderResultsGrid();
@@ -21168,14 +21266,18 @@
         const col = document.createElement("div");
         col.className = "col-12 col-md-6 col-lg-4";
 
-        const isDone = project.status === "done";
+        const isDone = project.status === "done" || project.status === "Draft" || project.status === "Siap Diekspor" || project.status === "Diproses AI";
         const isError = project.status === "error";
-        const isAiReady = Boolean(project.editedByAi || project.projectStatus === "Siap Diekspor");
-        const isAiProcessing = project.projectStatus === "Diproses AI";
+        const isAiReady = Boolean(project.editedByAi || project.projectStatus === "Siap Diekspor" || project.status === "Siap Diekspor");
+        const isAiProcessing = project.projectStatus === "Diproses AI" || project.status === "Diproses AI";
+        const clipsArr = Array.isArray(project.clips) ? project.clips : [];
         const isManualDraft = !isAiReady && !isAiProcessing && (
+          project.mode === "manual" ||
           project.projectStatus === "Draft" ||
+          project.status === "Draft" ||
           project.mode === "cloud" ||
-          (Array.isArray(project.clips) && project.clips.length === 1 && project.clips[0] && project.clips[0].source === "manual_upload")
+          clipsArr.length === 0 ||
+          (clipsArr.length === 1 && clipsArr[0] && clipsArr[0].source === "manual_upload")
         );
         const safePct = Math.max(0, Math.min(100, Math.round(Number(project.progress) || 0)));
 
@@ -21193,7 +21295,7 @@
              </span>`
           : isDone
           ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge bg-success text-white px-3 py-2 rounded-3">
-               <i class="bi bi-check-circle-fill me-1"></i>Selesai (${project.clips.length} Klip)
+               <i class="bi bi-check-circle-fill me-1"></i>Selesai (${clipsArr.length} Klip)
              </span>`
           : isError
           ? `<span id="proj-badge-${escapeHtml(project.id)}" class="badge bg-danger text-white px-3 py-2 rounded-3">
@@ -21203,7 +21305,7 @@
                <span class="spinner-border spinner-border-sm me-1"></span><span class="font-mono-tabular fw-bold">${safePct}%</span>
              </span>`;
 
-        const rawThumbCandidate = String(project.thumbnailUrl || (Array.isArray(project.clips) && project.clips[0] && project.clips[0].thumbnailUrl) || "").trim();
+        const rawThumbCandidate = String(project.thumbnail || project.thumbnailUrl || (clipsArr[0] && clipsArr[0].thumbnailUrl) || "").trim();
         const safeThumbUrl = rawThumbCandidate && /^(data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+|https?:\/\/)/i.test(rawThumbCandidate)
           ? rawThumbCandidate
           : "";
@@ -21250,9 +21352,13 @@
              </div>`
           : `<div class="d-grid mt-3">
                <button type="button" class="btn btn-sm btn-accent fw-bold">
-                 <i class="bi bi-collection-play-fill me-1"></i>Lihat ${project.clips.length} Klip Hasil
+                 <i class="bi bi-collection-play-fill me-1"></i>Lihat ${clipsArr.length} Klip Hasil
                </button>
              </div>`;
+
+        const sourceBadgeText = project.mode === "manual"
+          ? "Edit Manual"
+          : (project.mode === "local" ? "MP4 Lokal" : (project.mode === "cloud" ? "Proyek Akun" : "YouTube"));
 
         col.innerHTML = `
           <article class="card saas-card overflow-hidden h-100 ${isDone ? "saas-card-interactive project-card-clickable" : ""}" id="proj-card-${escapeHtml(project.id)}">
@@ -21262,7 +21368,7 @@
                 ${badgeHtml}
               </div>
               <div class="position-absolute bottom-0 end-0 m-2">
-                <span class="badge bg-dark bg-opacity-75 text-white">${project.cloudSynced ? "Cloud · " : ""}${project.mode === "local" ? "MP4 Lokal" : (project.mode === "cloud" ? "Proyek Akun" : "YouTube")}</span>
+                <span class="badge bg-dark bg-opacity-75 text-white">${project.cloudSynced ? "Cloud · " : ""}${sourceBadgeText}</span>
               </div>
             </div>
             <div class="card-body p-4 d-flex flex-column justify-content-between">
@@ -21279,13 +21385,43 @@
           const cardEl = col.querySelector(".project-card-clickable");
           if (cardEl) {
             cardEl.addEventListener("click", function () {
-              if ((isAiReady || isManualDraft) && Array.isArray(project.clips) && project.clips.length === 1) {
-                currentResultProject = project;
-                generatedClips = project.clips;
-                openManualEditor(project.clips[0].id);
-              } else {
-                openProjectResults(project.id);
+              if (isAiReady || isManualDraft) {
+                if (clipsArr.length === 1) {
+                  currentResultProject = project;
+                  generatedClips = clipsArr;
+                  openManualEditor(clipsArr[0].id);
+                  return;
+                }
+                if (clipsArr.length === 0) {
+                  const fallbackState = project.timelineState && typeof project.timelineState === "object" ? project.timelineState : {};
+                  const mediaSrc = project.objectUrl || project.mediaUrl || fallbackState.mediaUrl || "";
+                  if (!mediaSrc) {
+                    showToast("File video belum tersedia di cloud untuk proyek ini. Unggah ulang di Edit Video.");
+                    return;
+                  }
+                  const hydrated = Object.assign({}, fallbackState, {
+                    id: fallbackState.id || ("manual-" + project.id),
+                    cloudProjectId: project.cloudId || project.id,
+                    projectId: project.cloudId || project.id,
+                    source: "manual_upload",
+                    title: project.title || "Proyek ClipA",
+                    videoUrl: mediaSrc,
+                    mediaUrl: project.mediaUrl || fallbackState.mediaUrl || "",
+                    thumbnailUrl: safeThumbUrl,
+                    sourceDuration: Number(project.duration || fallbackState.sourceDuration) || 30,
+                    end_sec: Number(fallbackState.end_sec || project.duration) || 30,
+                    projectStatus: project.projectStatus || "Draft",
+                    editedByAi: isAiReady,
+                    _editorFramingInitialized: true
+                  });
+                  project.clips = [hydrated];
+                  currentResultProject = project;
+                  generatedClips = [hydrated];
+                  openManualEditor(hydrated.id);
+                  return;
+                }
               }
+              openProjectResults(project.id);
             });
           }
         } else if (isError) {
@@ -37276,6 +37412,9 @@
       }
 
       refreshSettingsHubBadges();
+      if (typeof refreshClipaPwaInstallCard === "function") {
+        refreshClipaPwaInstallCard();
+      }
       if (shouldScrollTop) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -47625,18 +47764,21 @@
 
     let lastManualSaveToastAt = 0;
 
+    const CLIPA_PROJECTS_STORAGE_KEY = "clipa_projects";
+
+    function getActiveClipaUserId() {
+      if (typeof clipaAuthUser === "undefined" || !clipaAuthUser) return "";
+      return String(clipaAuthUser.id || clipaAuthUser.email || "").trim();
+    }
+
     function getLocalFallbackProjectsKey() {
-      const uid = (typeof clipaAuthUser !== "undefined" && clipaAuthUser && (clipaAuthUser.id || clipaAuthUser.email))
-        ? String(clipaAuthUser.id || clipaAuthUser.email).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64)
-        : "";
+      const uid = getActiveClipaUserId().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
       return uid ? ("clipa_local_projects_v1_" + uid) : "";
     }
 
-    function readLocalFallbackProjects() {
-      const key = getLocalFallbackProjectsKey();
-      if (!key) return [];
+    function readAllClipaProjectsStorage() {
       try {
-        const raw = localStorage.getItem(key);
+        const raw = localStorage.getItem(CLIPA_PROJECTS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
@@ -47644,35 +47786,94 @@
       }
     }
 
-    function writeLocalFallbackProjects(list) {
-      const key = getLocalFallbackProjectsKey();
-      if (!key) return false;
+    function writeAllClipaProjectsStorage(allRecords) {
       try {
-        localStorage.setItem(key, JSON.stringify((Array.isArray(list) ? list : []).slice(0, 40)));
+        localStorage.setItem(CLIPA_PROJECTS_STORAGE_KEY, JSON.stringify((Array.isArray(allRecords) ? allRecords : []).slice(0, 80)));
         return true;
       } catch (e) {
         return false;
       }
     }
 
+    function readLocalFallbackProjects() {
+      const activeUid = getActiveClipaUserId();
+      if (!activeUid) return [];
+      const fromCanonical = readAllClipaProjectsStorage().filter(function (p) {
+        return p && p.id && (!p.userId || p.userId === activeUid);
+      });
+      const legacyKey = getLocalFallbackProjectsKey();
+      let fromLegacy = [];
+      if (legacyKey) {
+        try {
+          const raw = localStorage.getItem(legacyKey);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed)) fromLegacy = parsed;
+        } catch (e) {}
+      }
+      const byId = {};
+      fromLegacy.concat(fromCanonical).forEach(function (item) {
+        if (!item || !item.id) return;
+        const prev = byId[item.id];
+        if (!prev || String(item.updatedAt || "") >= String(prev.updatedAt || "")) {
+          byId[item.id] = Object.assign({}, prev || {}, item, { userId: item.userId || activeUid });
+        }
+      });
+      return Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      });
+    }
+
+    function writeLocalFallbackProjects(list) {
+      const activeUid = getActiveClipaUserId();
+      if (!activeUid) return false;
+      const others = readAllClipaProjectsStorage().filter(function (p) {
+        return p && p.id && p.userId && p.userId !== activeUid;
+      });
+      const scoped = (Array.isArray(list) ? list : []).slice(0, 40).map(function (p) {
+        return Object.assign({}, p, { userId: activeUid });
+      });
+      return writeAllClipaProjectsStorage(scoped.concat(others));
+    }
+
     function upsertLocalFallbackProject(record) {
       if (!record || !record.id) return false;
-      const list = readLocalFallbackProjects();
-      const idx = list.findIndex(function (p) { return p && p.id === record.id; });
+      const activeUid = getActiveClipaUserId();
+      if (!activeUid) return false;
+      const all = readAllClipaProjectsStorage();
+      const normalized = Object.assign({}, record, { userId: activeUid });
+      const idx = all.findIndex(function (p) {
+        return p && p.id === record.id && (!p.userId || p.userId === activeUid);
+      });
       if (idx !== -1) {
-        list[idx] = record;
+        all[idx] = Object.assign({}, all[idx], normalized, {
+          mediaUrl: normalized.mediaUrl || all[idx].mediaUrl || "",
+          thumbnail: normalized.thumbnail || all[idx].thumbnail || ""
+        });
       } else {
-        list.unshift(record);
+        all.unshift(normalized);
       }
-      return writeLocalFallbackProjects(list);
+      return writeAllClipaProjectsStorage(all);
     }
 
     function deleteLocalFallbackProjectQuietly(projectId) {
       if (!projectId) return;
-      const key = getLocalFallbackProjectsKey();
-      if (!key) return;
-      const list = readLocalFallbackProjects().filter(function (p) { return p && p.id !== projectId; });
-      writeLocalFallbackProjects(list);
+      const activeUid = getActiveClipaUserId();
+      const remaining = readAllClipaProjectsStorage().filter(function (p) {
+        if (!p || !p.id) return false;
+        if (p.id !== projectId) return true;
+        return Boolean(activeUid && p.userId && p.userId !== activeUid);
+      });
+      writeAllClipaProjectsStorage(remaining);
+      const legacyKey = getLocalFallbackProjectsKey();
+      if (legacyKey) {
+        try {
+          const raw = localStorage.getItem(legacyKey);
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (Array.isArray(parsed)) {
+            localStorage.setItem(legacyKey, JSON.stringify(parsed.filter(function (p) { return p && p.id !== projectId; })));
+          }
+        } catch (e) {}
+      }
     }
 
     function sanitizeSyncThumbnailUrl(raw) {
@@ -47695,7 +47896,8 @@
         projectsList[idx] = Object.assign({}, existing, entry, {
           objectUrl: entry.objectUrl || existing.objectUrl || "",
           mediaUrl: entry.mediaUrl || existing.mediaUrl || "",
-          thumbnailUrl: entry.thumbnailUrl || existing.thumbnailUrl || ""
+          thumbnail: entry.thumbnail || entry.thumbnailUrl || existing.thumbnail || existing.thumbnailUrl || "",
+          thumbnailUrl: entry.thumbnailUrl || entry.thumbnail || existing.thumbnailUrl || existing.thumbnail || ""
         });
         return projectsList[idx];
       }
@@ -47706,13 +47908,15 @@
     function buildSerializableClipForSync(clip) {
       if (!clip) return null;
       const safeMusic = (Array.isArray(clip.musicTracks) ? clip.musicTracks : []).map(function (m) {
+        const rawAudioUrl = String(m.audioUrl || "").trim();
+        const safeAudioUrl = (rawAudioUrl && !rawAudioUrl.startsWith("blob:") && rawAudioUrl.length <= 200000) ? rawAudioUrl : "";
         return {
           id: m.id,
           name: m.name,
           preset: m.preset,
           isExtracted: Boolean(m.isExtracted),
           isTts: Boolean(m.isTts),
-          audioUrl: m.audioUrl || "",
+          audioUrl: safeAudioUrl,
           voiceStyle: m.voiceStyle || "",
           playbackRate: Number(m.playbackRate) || 1.0,
           ttsText: m.ttsText || "",
@@ -47752,7 +47956,7 @@
         id: clip.id,
         source: clip.source || "manual_upload",
         title: clip.title || "Proyek ClipA",
-        mode: clip.videoMode || clip.mode || "local",
+        mode: clip.source === "manual_upload" ? "manual" : (clip.videoMode || clip.mode || "local"),
         mediaUrl: safePermanentMedia,
         youtubeId: clip.youtubeId || "",
         thumbnailUrl: sanitizeSyncThumbnailUrl(clip.thumbnailUrl),
@@ -47817,15 +48021,20 @@
         clearTimeout(clipaSyncTimer);
         clipaSyncTimer = null;
       }
-      setSyncBadgeState("syncing", "Menyimpan...");
+      if (!opts.silentLocalOnly) {
+        setSyncBadgeState("syncing", "Menyimpan...");
+      }
 
       const clipData = buildSerializableClipForSync(targetClip);
+      const activeUid = getActiveClipaUserId();
       const projId = targetClip.cloudProjectId
         || (targetClip.projectId && targetClip.projectId !== "manual-studio" ? targetClip.projectId : "")
         || (currentResultProject && currentResultProject.cloudId)
         || ("prj_" + String(targetClip.id || "manual").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80));
       const title = String(targetClip.title || (currentResultProject && currentResultProject.title) || "Proyek ClipA").slice(0, 120);
       const projStatus = targetClip.projectStatus || (targetClip.editedByAi ? "Siap Diekspor" : "Draft");
+      const projMode = targetClip.source === "manual_upload" ? "manual" : (clipData.youtubeId ? "youtube" : "cloud");
+      const projDuration = Number(clipData.sourceDuration || clipData.end_sec || 30) || 30;
       const nowIso = new Date().toISOString();
       const updatedFrom = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "HP" : "Laptop";
       const safeMediaUrl = clipData.mediaUrl || "";
@@ -47841,33 +48050,41 @@
       const localCardEntry = upsertLocalProjectCardEntry({
         id: projId,
         cloudId: projId,
+        userId: activeUid,
         title: title,
-        mode: liveObjectUrl ? "local" : (clipData.youtubeId ? "youtube" : "cloud"),
+        mode: projMode,
         objectUrl: liveObjectUrl,
         mediaUrl: safeMediaUrl,
+        thumbnail: safeThumb,
         thumbnailUrl: safeThumb,
+        duration: projDuration,
+        timelineState: clipData,
         projectStatus: projStatus,
         editedByAi: Boolean(targetClip.editedByAi),
         status: "done",
         progress: 100,
         clips: [targetClip],
+        updatedAt: nowIso,
         createdAt: (projStatus === "Draft" ? "Draft " : "Disimpan ") + new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
       });
-      if (opts.showSavedToast) {
-        maybeShowManualSaveToast();
-      }
-      const projectsSection = document.getElementById("view-projects");
-      if (projectsSection && !projectsSection.classList.contains("d-none") && typeof renderProjectsGrid === "function") {
-        renderProjectsGrid();
-      }
 
       const payloadObj = {
         id: projId,
+        userId: activeUid,
         title: title,
         status: projStatus,
+        mode: projMode,
+        thumbnail: safeThumb,
+        duration: projDuration,
+        timelineState: clipData,
         mediaUrl: safeMediaUrl || undefined,
+        updatedAt: nowIso,
         data: {
           updatedFrom: updatedFrom,
+          mode: projMode,
+          thumbnail: safeThumb,
+          duration: projDuration,
+          timelineState: clipData,
           activeClip: clipData,
           clips: [clipData]
         }
@@ -47876,17 +48093,35 @@
       const saveLocalRecord = function () {
         upsertLocalFallbackProject({
           id: projId,
+          userId: activeUid,
           title: title,
           status: projStatus,
+          mode: projMode,
+          thumbnail: safeThumb,
+          duration: projDuration,
           editedByAi: Boolean(targetClip.editedByAi),
           mediaUrl: safeMediaUrl,
+          timelineState: clipData,
           updatedAt: nowIso,
           data: payloadObj.data
         });
       };
 
+      // Always write immediately to localStorage (clipa_projects) before network request
+      saveLocalRecord();
+
+      if (opts.showSavedToast) {
+        maybeShowManualSaveToast();
+      }
+      const projectsSection = document.getElementById("view-projects");
+      if (projectsSection && !projectsSection.classList.contains("d-none") && typeof renderProjectsGrid === "function") {
+        renderProjectsGrid();
+      }
+      if (opts.silentLocalOnly) {
+        return;
+      }
+
       if (clipaDbMode === "local-fallback") {
-        saveLocalRecord();
         if (localCardEntry) localCardEntry.cloudSynced = false;
         clipaActiveCloudProjectId = projId;
         setSyncBadgeState("synced", "Tersimpan lokal");
@@ -47895,8 +48130,12 @@
 
       try {
         const bodyStr = JSON.stringify(payloadObj);
-        const resp = await fetch("/api/projects/" + encodeURIComponent(projId), {
-          method: "PUT",
+        const httpMethod = opts.method === "POST" ? "POST" : "PUT";
+        const endpointUrl = httpMethod === "POST"
+          ? "/api/projects"
+          : ("/api/projects/" + encodeURIComponent(projId));
+        const resp = await fetch(endpointUrl, {
+          method: httpMethod,
           credentials: "include",
           keepalive: Boolean(opts.useKeepalive && bodyStr.length <= 60000),
           headers: getClipaAuthHeaders({ "Content-Type": "application/json" }),
@@ -47904,7 +48143,10 @@
         });
         const data = await resp.json().catch(function () { return {}; });
         if (!resp.ok || !data.success) {
-          saveLocalRecord();
+          if (resp.status === 503 || (data && data.fallbackLocal)) {
+            setSyncBadgeState("synced", "Tersimpan lokal");
+            return;
+          }
           setSyncBadgeState("error", resp.status === 413 ? "Memori Penuh" : "Gagal sinkron");
           if (resp.status === 413 && data.error) showToast(data.error);
           return;
@@ -47921,7 +48163,6 @@
         }
         setSyncBadgeState("synced", "Tersinkronisasi");
       } catch (err) {
-        saveLocalRecord();
         setSyncBadgeState("error", "Gagal sinkron");
       }
     }
@@ -47974,7 +48215,7 @@
           activeClip.mediaUrl = data.mediaUrl;
         }
         if (targetClip && typeof flushProjectAutoSync === "function") {
-          await flushProjectAutoSync({ clip: targetClip });
+          await flushProjectAutoSync({ clip: targetClip, method: "PUT" });
         }
         showToast("Bahan video disimpan ke cloud dan siap diedit via MCP.");
         return data.mediaUrl;
@@ -48101,18 +48342,21 @@
       let mergedCount = 0;
       projectRecords.forEach(function (cp) {
         if (!cp || !cp.id) return;
-        const payload = cp.data || {};
+        const payload = cp.data && typeof cp.data === "object" ? cp.data : {};
+        const fallbackTimeline = cp.timelineState || payload.timelineState || payload.activeClip || null;
         const rawClips = Array.isArray(payload.clips) && payload.clips.length > 0
           ? payload.clips
-          : (payload.activeClip ? [payload.activeClip] : []);
+          : (fallbackTimeline ? [fallbackTimeline] : []);
         const existingIdx = projectsList.findIndex(function (p) { return p.cloudId === cp.id || p.id === cp.id; });
-        const projectMediaUrl = cp.mediaUrl || "";
+        const projectMediaUrl = cp.mediaUrl || (fallbackTimeline && fallbackTimeline.mediaUrl) || "";
         const projStatus = cp.status || "Draft";
         const isEditedAi = Boolean(cp.editedByAi || projStatus === "Siap Diekspor");
+        const resolvedMode = cp.mode || payload.mode || ((rawClips[0] && rawClips[0].youtubeId) ? "youtube" : ((rawClips.length <= 1 && !isEditedAi) ? "manual" : "cloud"));
+        const rawThumb = cp.thumbnail || payload.thumbnail || (rawClips[0] && rawClips[0].thumbnailUrl) || "";
         const hydratedClips = rawClips.map(function (c) {
           const clipMedia = c.mediaUrl || projectMediaUrl || c.videoUrl || "";
           const resolvedStart = c.sourceStart !== undefined ? Number(c.sourceStart) : (Number(c.start_sec) || 0);
-          const resolvedEnd = c.sourceEnd !== undefined ? Number(c.sourceEnd) : (Number(c.end_sec) || 30);
+          const resolvedEnd = c.sourceEnd !== undefined ? Number(c.sourceEnd) : (Number(c.end_sec) || Number(cp.duration || payload.duration) || 30);
           const resolvedScale = Number(c.scale) || (Number(c.videoZoomPercent || 100) / 100);
           const resolvedZoomPct = c.videoZoomPercent !== undefined ? Number(c.videoZoomPercent) : Math.round(resolvedScale * 100);
           const resolvedPanX = c.panX !== undefined ? Number(c.panX) : (Number(c.offsetX) || 0);
@@ -48121,13 +48365,13 @@
           const resolvedAudio = Array.isArray(c.musicTracks) ? c.musicTracks : (Array.isArray(c.audioTracks) ? c.audioTracks : []);
           const resolvedFilter = c.filterPreset || c.filter || "asli";
           const resolvedAspect = c.aspectRatio || c.cropAspectRatio || "9:16";
-          const safeThumb = sanitizeSyncThumbnailUrl(c.thumbnailUrl);
+          const safeThumb = sanitizeSyncThumbnailUrl(c.thumbnailUrl || rawThumb);
           return Object.assign({}, c, {
             id: c.id || ("clip-" + cp.id),
             cloudProjectId: cp.id,
             projectId: cp.id,
             projectStatus: c.status || projStatus,
-            source: c.source || (rawClips.length === 1 && !isEditedAi ? "manual_upload" : c.source),
+            source: c.source || ((resolvedMode === "manual" || (rawClips.length === 1 && !isEditedAi)) ? "manual_upload" : c.source),
             videoMode: c.mode || c.videoMode || (c.youtubeId ? "youtube" : "cloud"),
             mediaUrl: clipMedia,
             videoUrl: c.videoUrl || (c.youtubeId ? "" : clipMedia),
@@ -48152,17 +48396,23 @@
             _editorFramingInitialized: true
           });
         });
-        const firstThumb = sanitizeSyncThumbnailUrl((hydratedClips[0] && hydratedClips[0].thumbnailUrl) || "");
+        const firstThumb = sanitizeSyncThumbnailUrl(rawThumb || (hydratedClips[0] && hydratedClips[0].thumbnailUrl) || "");
+        const resolvedDuration = Number(cp.duration || payload.duration || (hydratedClips[0] && (hydratedClips[0].sourceDuration || hydratedClips[0].end_sec)) || 0) || 0;
         const mapped = {
           id: cp.id,
           cloudId: cp.id,
+          userId: cp.userId || getActiveClipaUserId(),
           cloudSynced: Boolean(isCloudBacked),
           mediaUrl: projectMediaUrl,
           projectStatus: projStatus,
           editedByAi: isEditedAi,
-          title: cp.title || "Proyek Cloud",
-          mode: (hydratedClips[0] && hydratedClips[0].youtubeId) ? "youtube" : "cloud",
+          title: cp.title || "Proyek ClipA",
+          mode: resolvedMode,
+          thumbnail: firstThumb,
           thumbnailUrl: firstThumb,
+          duration: resolvedDuration,
+          timelineState: fallbackTimeline,
+          updatedAt: cp.updatedAt || "",
           status: "done",
           progress: 100,
           clips: hydratedClips,
@@ -48170,15 +48420,24 @@
         };
         if (existingIdx !== -1) {
           const prev = projectsList[existingIdx];
+          const prevTime = String(prev.updatedAt || "");
+          const nextTime = String(cp.updatedAt || "");
+          const localIsNewer = Boolean(!isCloudBacked && prevTime && nextTime && prevTime > nextTime);
           projectsList[existingIdx] = Object.assign({}, prev, {
             cloudId: cp.id,
+            userId: mapped.userId || prev.userId || "",
             cloudSynced: Boolean(isCloudBacked || prev.cloudSynced),
             mediaUrl: projectMediaUrl || prev.mediaUrl || "",
-            thumbnailUrl: firstThumb || prev.thumbnailUrl || "",
-            projectStatus: projStatus || prev.projectStatus || "Draft",
-            editedByAi: isEditedAi,
-            title: mapped.title,
-            clips: (prev.objectUrl && !isEditedAi) ? prev.clips : mapped.clips
+            thumbnail: firstThumb || prev.thumbnail || prev.thumbnailUrl || "",
+            thumbnailUrl: firstThumb || prev.thumbnailUrl || prev.thumbnail || "",
+            duration: resolvedDuration || prev.duration || 0,
+            mode: localIsNewer ? (prev.mode || mapped.mode) : mapped.mode,
+            projectStatus: localIsNewer ? (prev.projectStatus || projStatus) : (projStatus || prev.projectStatus || "Draft"),
+            editedByAi: Boolean(isEditedAi || prev.editedByAi),
+            title: localIsNewer ? (prev.title || mapped.title) : mapped.title,
+            updatedAt: nextTime >= prevTime ? nextTime : prevTime,
+            timelineState: localIsNewer ? (prev.timelineState || fallbackTimeline) : (fallbackTimeline || prev.timelineState),
+            clips: (prev.objectUrl && !isEditedAi) ? prev.clips : (hydratedClips.length > 0 ? hydratedClips : (Array.isArray(prev.clips) ? prev.clips : []))
           });
         } else {
           projectsList.unshift(mapped);
@@ -48190,17 +48449,10 @@
 
     async function syncProjectsFromCloud(notifyUser) {
       if (!clipaAuthUser) return;
-      if (clipaDbMode === "local-fallback") {
-        const localRecords = readLocalFallbackProjects();
+      const localRecords = readLocalFallbackProjects();
+      if (localRecords.length > 0) {
         mergeSyncedProjectsIntoList(localRecords, false);
         renderProjectsGrid();
-        setSyncBadgeState("synced", "Tersimpan lokal");
-        if (notifyUser) {
-          showToast(localRecords.length > 0
-            ? ("Berhasil memuat " + localRecords.length + " proyek lokal.")
-            : "Belum ada proyek tersimpan di akun Anda.");
-        }
-        return;
       }
       try {
         const resp = await fetch("/api/projects", {
@@ -48208,11 +48460,26 @@
           headers: getClipaAuthHeaders()
         });
         const data = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || !data.success || !Array.isArray(data.projects)) return;
+        if (!resp.ok || !data.success || !Array.isArray(data.projects)) {
+          renderProjectsGrid();
+          setSyncBadgeState("synced", "Tersimpan lokal");
+          if (notifyUser) {
+            showToast(localRecords.length > 0
+              ? ("Berhasil memuat " + localRecords.length + " proyek lokal.")
+              : "Belum ada proyek tersimpan di akun Anda.");
+          }
+          return;
+        }
 
+        if (data.dbMode) clipaDbMode = data.dbMode;
         mergeSyncedProjectsIntoList(data.projects, true);
-        const localExtras = readLocalFallbackProjects().filter(function (lp) {
-          return lp && lp.id && !data.projects.some(function (cp) { return cp && cp.id === lp.id; });
+
+        const mergedById = {};
+        data.projects.forEach(function (cp) {
+          if (cp && cp.id) mergedById[cp.id] = cp;
+        });
+        const localExtras = localRecords.filter(function (lp) {
+          return lp && lp.id && !mergedById[lp.id];
         });
         if (localExtras.length > 0) {
           mergeSyncedProjectsIntoList(localExtras, false);
@@ -48227,12 +48494,9 @@
             : "Belum ada proyek tersimpan di akun Anda.");
         }
       } catch (e) {
-        const localFallback = readLocalFallbackProjects();
-        if (localFallback.length > 0) {
-          mergeSyncedProjectsIntoList(localFallback, false);
-          renderProjectsGrid();
-        }
-        if (notifyUser) showToast("Gagal memuat proyek dari cloud.");
+        renderProjectsGrid();
+        setSyncBadgeState("synced", "Tersimpan lokal");
+        if (notifyUser) showToast("Gagal memuat proyek dari cloud. Menampilkan cache lokal.");
       }
     }
 
@@ -48406,6 +48670,76 @@
       const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3000 });
       toast.show();
     }
+
+    // Helper PWA Install Card & Indikator Offline
+    function getClipaPwaRuntimeState() {
+      if (typeof window.__clipaGetPwaState === "function") {
+        return window.__clipaGetPwaState();
+      }
+      const isStandalone = (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      const ua = String(window.navigator.userAgent || "").toLowerCase();
+      const isIOS = /iphone|ipad|ipod/.test(ua) || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+      return {
+        isStandalone: Boolean(isStandalone),
+        isIOS: Boolean(isIOS),
+        canInstall: Boolean(window.__clipaDeferredInstallPrompt)
+      };
+    }
+
+    function refreshClipaPwaInstallCard() {
+      const card = document.getElementById("settingsPwaInstallCard");
+      const btn = document.getElementById("btnSettingsPwaInstall");
+      const iosGuide = document.getElementById("settingsPwaIosGuide");
+      const hint = document.getElementById("settingsPwaHintText");
+      if (!card || !btn || !iosGuide || !hint) return;
+
+      const state = getClipaPwaRuntimeState();
+      if (state.isStandalone) {
+        card.classList.add("d-none");
+        return;
+      }
+
+      card.classList.remove("d-none");
+      if (state.canInstall) {
+        btn.classList.remove("d-none");
+        iosGuide.classList.add("d-none");
+        hint.textContent = "Pasang ClipA Studio ke layar utama HP atau Desktop untuk tampilan layar penuh & akses cepat.";
+      } else if (state.isIOS) {
+        btn.classList.add("d-none");
+        iosGuide.classList.remove("d-none");
+        hint.textContent = "Pasang ClipA Studio sebagai aplikasi layar penuh di iPhone atau iPad Anda.";
+      } else {
+        btn.classList.add("d-none");
+        iosGuide.classList.add("d-none");
+        hint.textContent = "Buka menu browser Anda lalu pilih Instal Aplikasi atau Tambah ke Layar Utama.";
+      }
+    }
+
+    async function handleClipaPwaInstallClick() {
+      if (typeof window.__clipaTriggerPwaInstall !== "function") {
+        showToast("Gunakan menu browser untuk menambahkan ClipA Studio ke Layar Utama.");
+        return;
+      }
+      const outcome = await window.__clipaTriggerPwaInstall();
+      if (outcome === "accepted") {
+        showToast("ClipA Studio sedang dipasang ke perangkat Anda!");
+      } else if (outcome === "unavailable") {
+        showToast("Buka menu browser lalu pilih Instal Aplikasi atau Tambah ke Layar Utama.");
+      }
+      refreshClipaPwaInstallCard();
+    }
+
+    function updateClipaOfflineBanner() {
+      const banner = document.getElementById("clipaOfflineBanner");
+      if (!banner) return;
+      banner.classList.toggle("d-none", navigator.onLine !== false);
+    }
+
+    window.addEventListener("clipa-pwa-state-change", refreshClipaPwaInstallCard);
+    window.addEventListener("online", updateClipaOfflineBanner);
+    window.addEventListener("offline", updateClipaOfflineBanner);
+    refreshClipaPwaInstallCard();
+    updateClipaOfflineBanner();
   </script>
   <script type="module" src="/src/remotion/domBridge.tsx"></script>
 </body>

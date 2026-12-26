@@ -38,9 +38,31 @@ function extractResourceAndId(req: any): { resource: "projects" | "references"; 
   };
 }
 
+function parseRequestBodySafe(req: any): any {
+  if (!req || req.body == null) return {};
+  if (typeof req.body === "string") {
+    try {
+      const parsed = JSON.parse(req.body);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof req.body === "object" ? req.body : {};
+}
+
 function serializeProjectRow(row: any, includeData: boolean) {
+  let parsedData: any = null;
+  if (includeData) {
+    try {
+      parsedData = JSON.parse(row.data_json);
+    } catch {
+      parsedData = null;
+    }
+  }
   const out: any = {
     id: row.id,
+    userId: row.user_id,
     title: row.title,
     mediaUrl: row.media_url || "",
     status: row.status || "Draft",
@@ -50,10 +72,14 @@ function serializeProjectRow(row: any, includeData: boolean) {
     createdAt: row.created_at,
   };
   if (includeData) {
-    try {
-      out.data = JSON.parse(row.data_json);
-    } catch {
-      out.data = null;
+    out.data = parsedData;
+    if (parsedData && typeof parsedData === "object") {
+      if (typeof parsedData.mode === "string") out.mode = parsedData.mode;
+      if (typeof parsedData.thumbnail === "string") out.thumbnail = parsedData.thumbnail;
+      if (parsedData.duration !== undefined) out.duration = Number(parsedData.duration) || 0;
+      if (parsedData.timelineState && typeof parsedData.timelineState === "object") {
+        out.timelineState = parsedData.timelineState;
+      }
     }
   }
   return out;
@@ -62,6 +88,7 @@ function serializeProjectRow(row: any, includeData: boolean) {
 export default async function handler(req: any, res: any) {
   const method = String(req.method || "GET").toUpperCase();
   const { resource, id } = extractResourceAndId(req);
+  const body = parseRequestBodySafe(req);
 
   try {
     if (!getDb()) {
@@ -82,14 +109,14 @@ export default async function handler(req: any, res: any) {
         return res.status(403).json({ success: false, error: "Permintaan ditolak karena asal halaman tidak valid." });
       }
       if (method === "POST") {
-        const typeRaw = String(req.body?.type || "text").trim();
+        const typeRaw = String(body?.type || "text").trim();
         const type = (["video", "image", "text", "url"].includes(typeRaw) ? typeRaw : "text") as
           | "video"
           | "image"
           | "text"
           | "url";
-        const urlOrContent = typeof req.body?.url_or_content === "string" ? req.body.url_or_content.trim() : "";
-        const editingNotes = typeof req.body?.editing_notes === "string" ? req.body.editing_notes.trim() : "";
+        const urlOrContent = typeof body?.url_or_content === "string" ? body.url_or_content.trim() : "";
+        const editingNotes = typeof body?.editing_notes === "string" ? body.editing_notes.trim() : "";
         if (!urlOrContent) {
           return res.status(400).json({ success: false, error: "Konten atau URL referensi wajib diisi." });
         }
@@ -152,31 +179,55 @@ export default async function handler(req: any, res: any) {
       });
     }
 
-    // POST /api/projects or PUT /api/projects/:id
+    // POST /api/projects, PUT /api/projects, or PUT /api/projects/:id
     if (method === "POST" || method === "PUT") {
-      if (method === "PUT" && (!id || !SAFE_ID_RE.test(id))) {
+      const bodyId = typeof body?.id === "string" ? body.id.trim() : "";
+      const rawId = id || bodyId;
+      if (method === "PUT" && (!rawId || !SAFE_ID_RE.test(rawId))) {
         return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
       }
-      const rawId = id || (typeof req.body?.id === "string" ? req.body.id.trim() : "");
       const projectId = rawId && SAFE_ID_RE.test(rawId)
         ? rawId
         : `prj_${crypto.randomBytes(10).toString("hex")}`;
 
-      const rawTitle = typeof req.body?.title === "string" ? req.body.title.trim() : "";
-      const title = (rawTitle || "Proyek ClipA").slice(0, 120);
-      const payloadData = req.body?.data && typeof req.body.data === "object" ? req.body.data : {};
-      const dataJson = JSON.stringify(payloadData);
+      const existing = await getProjectById(projectId, userId);
+      let existingData: any = null;
+      if (existing?.data_json) {
+        try {
+          existingData = JSON.parse(existing.data_json);
+        } catch {
+          existingData = null;
+        }
+      }
+
+      const rawTitle = typeof body?.title === "string" ? body.title.trim() : "";
+      const title = (rawTitle || existing?.title || "Proyek ClipA").slice(0, 120);
+      const incomingData = body?.data && typeof body.data === "object" ? body.data : {};
+      const mergedData: any = Object.assign({}, existingData && typeof existingData === "object" ? existingData : {}, incomingData);
+      if (typeof body?.mode === "string" && body.mode.trim()) mergedData.mode = body.mode.trim().slice(0, 32);
+      if (typeof body?.thumbnail === "string") {
+        const t = body.thumbnail.trim();
+        if (!t || /^https?:\/\//i.test(t) || (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(t) && t.length <= 120000)) {
+          mergedData.thumbnail = t;
+        }
+      }
+      if (body?.duration !== undefined && Number.isFinite(Number(body.duration))) {
+        mergedData.duration = Math.max(0, Number(body.duration));
+      }
+      if (body?.timelineState && typeof body.timelineState === "object") {
+        mergedData.timelineState = body.timelineState;
+      }
+      const dataJson = JSON.stringify(mergedData);
       const sizeBytes = Buffer.byteLength(dataJson, "utf8");
 
-      if (sizeBytes > 10 * 1024 * 1024) {
+      if (sizeBytes > 3.5 * 1024 * 1024) {
         return res.status(413).json({
           success: false,
           code: "PROJECT_TOO_LARGE",
-          error: "Ukuran metadata proyek melebihi batas maksimum 10 MB per proyek.",
+          error: "Ukuran metadata proyek melebihi batas maksimum 3,5 MB per proyek.",
         });
       }
 
-      const existing = await getProjectById(projectId, userId);
       const prevBytes = existing ? existing.size_bytes : 0;
       const currentUsedBytes = Math.max(0, (Number(resolved.userRecord.storage_used_mb) || 0) * 1024 * 1024);
       const nextUsedMb = Math.max(0, currentUsedBytes - prevBytes + sizeBytes) / (1024 * 1024);
@@ -190,16 +241,16 @@ export default async function handler(req: any, res: any) {
         });
       }
 
-      const rawMediaUrl = typeof req.body?.mediaUrl === "string" ? req.body.mediaUrl.trim() : "";
+      const rawMediaUrl = typeof body?.mediaUrl === "string" ? body.mediaUrl.trim() : "";
       const safeMediaUrl =
         rawMediaUrl && (/^https?:\/\//i.test(rawMediaUrl) || rawMediaUrl.startsWith("/api/uploads/"))
           ? rawMediaUrl
           : undefined;
-      const rawStatus = typeof req.body?.status === "string" ? req.body.status.trim() : "";
+      const rawStatus = typeof body?.status === "string" ? body.status.trim() : "";
       const validStatus = rawStatus === "Draft" || rawStatus === "Diproses AI" || rawStatus === "Siap Diekspor"
         ? rawStatus
         : undefined;
-      const editedByAi = typeof req.body?.editedByAi === "boolean" ? req.body.editedByAi : undefined;
+      const editedByAi = typeof body?.editedByAi === "boolean" ? body.editedByAi : undefined;
 
       const saved = await upsertProject({
         id: projectId,
@@ -216,7 +267,7 @@ export default async function handler(req: any, res: any) {
 
       return res.json({
         success: true,
-        project: serializeProjectRow(saved, false),
+        project: serializeProjectRow(saved, true),
         user: updatedRaw ? sanitizeUser(updatedRaw) : resolved.user,
         syncedAt: saved.updated_at,
       });

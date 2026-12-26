@@ -4,6 +4,10 @@ import { Player, PlayerRef } from '@remotion/player';
 import { ClipMotionComposition } from './ClipMotionComposition';
 import { MotionGraphicItem } from '../types';
 import { drawMotionGraphicsOnCanvas } from './motionCanvasRenderer';
+import { initClipaPwaInstall, registerClipaServiceWorker } from '../lib/pwa';
+
+initClipaPwaInstall();
+registerClipaServiceWorker();
 
 interface StageSyncPayload {
   items: MotionGraphicItem[];

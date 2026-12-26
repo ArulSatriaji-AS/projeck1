@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="46%" r="60%">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.55" />
+      <stop offset="55%" stop-color="#112240" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#0A192F" />
+    </radialGradient>
+    <linearGradient id="playGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="45%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#60A5FA" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0A192F" />
+  <rect width="512" height="512" rx="112" fill="url(#bgGlow)" />
+  <!-- Motion speed dashes -->
+  <rect x="74" y="218" width="54" height="18" rx="9" fill="#38BDF8" />
+  <rect x="58" y="250" width="76" height="20" rx="10" fill="#2563EB" />
+  <rect x="86" y="284" width="44" height="18" rx="9" fill="#60A5FA" />
+  <!-- Main play triangle -->
+  <path d="M180 140 C180 120 202 108 220 118 L374 206 C392 216 392 242 374 252 L220 340 C202 350 180 338 180 318 Z" fill="url(#playGrad)" />
+  <!-- Inner play cutout -->
+  <path d="M234 196 L310 229 L234 262 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round" />
+  <!-- Film strip arc -->
+  <path d="M128 312 C152 384 264 398 354 344 C414 308 430 258 408 226" fill="none" stroke="url(#ringGrad)" stroke-width="28" stroke-linecap="round" />
+  <path d="M148 332 C180 374 268 380 344 334 C386 308 404 276 402 248" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 22" opacity="0.92" />
+  <!-- AI Sparkles -->
+  <path d="M394 108 L402 134 L428 142 L402 150 L394 176 L386 150 L360 142 L386 134 Z" fill="#38BDF8" />
+  <path d="M432 162 L437 178 L453 183 L437 188 L432 204 L427 188 L411 183 L427 178 Z" fill="#60A5FA" />
+</svg>
