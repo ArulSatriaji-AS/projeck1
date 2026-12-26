@@ -12949,6 +12949,33 @@
     </button>
   </nav>
 
+  <!-- Modal Konfirmasi Hapus Proyek -->
+  <div class="modal fade clipa-neu-modal" id="deleteProjectConfirmModal" tabindex="-1" aria-labelledby="deleteProjectModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header border-0 pb-1">
+          <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0" style="width: 34px; height: 34px; background: #DC2626;">
+              <i class="bi bi-trash3-fill" style="font-size: 0.9rem;"></i>
+            </div>
+            <h5 class="fw-bold text-navy mb-0" id="deleteProjectModalTitle" style="font-size: 1rem;">Hapus Proyek?</h5>
+          </div>
+          <button type="button" class="btn-clipa-modal-close" data-bs-dismiss="modal" aria-label="Tutup">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="modal-body pt-2 pb-3">
+          <p class="small text-secondary mb-1">Hapus proyek ini secara permanen?</p>
+          <p class="small fw-bold text-navy mb-0 text-truncate" id="deleteProjectConfirmName"></p>
+        </div>
+        <div class="modal-footer border-0 pt-0 d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-3" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-sm btn-danger fw-bold px-3" id="btnConfirmDeleteProject" onclick="confirmDeletePendingProject()">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Masuk & Daftar Akun ClipA Studio -->
   <div class="modal fade clipa-neu-modal" id="authModal" tabindex="-1" aria-labelledby="authModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
@@ -19895,10 +19922,149 @@
       return executeProjectProcessing(proj);
     }
 
+    let editingProjectId = null;
+    let pendingDeleteProjectId = null;
+
+    function openDeleteProjectConfirm(projectId) {
+      const target = projectsList.find(function (p) { return p.id === projectId; });
+      if (!target) return;
+      pendingDeleteProjectId = projectId;
+      const nameEl = document.getElementById("deleteProjectConfirmName");
+      if (nameEl) nameEl.textContent = target.title || "Proyek tanpa judul";
+      const modalEl = document.getElementById("deleteProjectConfirmModal");
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+
+    function confirmDeletePendingProject() {
+      const targetId = pendingDeleteProjectId;
+      pendingDeleteProjectId = null;
+      const modalEl = document.getElementById("deleteProjectConfirmModal");
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      }
+      if (targetId) {
+        deleteProjectById(targetId);
+      }
+    }
+
+    function startInlineRenameProject(projectId) {
+      editingProjectId = projectId;
+      renderProjectsGrid();
+      requestAnimationFrame(function () {
+        const inputEl = document.getElementById("proj-rename-input-" + projectId);
+        if (inputEl) {
+          inputEl.focus();
+          try { inputEl.select(); } catch (e) {}
+        }
+      });
+    }
+
+    function cancelInlineRenameProject() {
+      editingProjectId = null;
+      renderProjectsGrid();
+    }
+
+    async function saveInlineRenameProject(projectId) {
+      const inputEl = document.getElementById("proj-rename-input-" + projectId);
+      const errEl = document.getElementById("proj-rename-err-" + projectId);
+      const nextTitle = inputEl ? inputEl.value.trim().slice(0, 120) : "";
+      if (!nextTitle) {
+        if (errEl) {
+          errEl.textContent = "Judul proyek tidak boleh kosong.";
+          errEl.classList.remove("d-none");
+        }
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      const target = projectsList.find(function (p) { return p.id === projectId; });
+      if (!target) {
+        editingProjectId = null;
+        renderProjectsGrid();
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      target.title = nextTitle;
+      target.updatedAt = nowIso;
+      if (target.timelineState && typeof target.timelineState === "object") {
+        target.timelineState.title = nextTitle;
+      }
+      if (Array.isArray(target.clips) && target.clips.length === 1 && target.clips[0]) {
+        target.clips[0].title = nextTitle;
+      }
+      if (typeof activeClip !== "undefined" && activeClip && (activeClip.cloudProjectId === projectId || activeClip.cloudProjectId === target.cloudId || activeClip.projectId === projectId)) {
+        activeClip.title = nextTitle;
+      }
+
+      const projId = target.cloudId || target.id;
+      if (typeof upsertLocalFallbackProject === "function") {
+        const existingLocal = (typeof readLocalFallbackProjects === "function" ? readLocalFallbackProjects() : []).find(function (lp) {
+          return lp && (lp.id === projId || lp.id === projectId);
+        });
+        const mergedData = Object.assign({}, (existingLocal && existingLocal.data) || {}, {
+          timelineState: target.timelineState || (existingLocal && existingLocal.data && existingLocal.data.timelineState) || undefined
+        });
+        if (mergedData.activeClip && typeof mergedData.activeClip === "object") {
+          mergedData.activeClip = Object.assign({}, mergedData.activeClip, { title: nextTitle });
+        }
+        if (Array.isArray(mergedData.clips) && mergedData.clips.length === 1 && mergedData.clips[0]) {
+          mergedData.clips = [Object.assign({}, mergedData.clips[0], { title: nextTitle })];
+        }
+        upsertLocalFallbackProject(Object.assign({}, existingLocal || {}, {
+          id: projId,
+          userId: target.userId || (typeof getActiveClipaUserId === "function" ? getActiveClipaUserId() : ""),
+          title: nextTitle,
+          status: target.projectStatus || (target.editedByAi ? "Siap Diekspor" : "Draft"),
+          mode: target.mode || "manual",
+          thumbnail: target.thumbnail || target.thumbnailUrl || "",
+          duration: Number(target.duration) || 0,
+          mediaUrl: target.mediaUrl || "",
+          editedByAi: Boolean(target.editedByAi),
+          timelineState: target.timelineState || (existingLocal && existingLocal.timelineState) || null,
+          updatedAt: nowIso,
+          data: mergedData
+        }));
+      }
+
+      editingProjectId = null;
+      renderProjectsGrid();
+      showToast("Nama proyek diperbarui.");
+
+      if (typeof clipaAuthUser !== "undefined" && clipaAuthUser && typeof clipaDbMode !== "undefined" && clipaDbMode !== "local-fallback") {
+        try {
+          const resp = await fetch("/api/projects", {
+            method: "PUT",
+            credentials: "include",
+            headers: typeof getClipaAuthHeaders === "function"
+              ? getClipaAuthHeaders({ "Content-Type": "application/json" })
+              : { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: projId,
+              title: nextTitle,
+              updatedAt: nowIso
+            })
+          });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok && data.success) {
+            target.cloudSynced = true;
+            if (data.project && data.project.updatedAt) {
+              target.updatedAt = data.project.updatedAt;
+            }
+          }
+        } catch (err) {
+          // Local cache already updated
+        }
+      }
+    }
+
     function deleteProjectById(projectId) {
       const idx = projectsList.findIndex(function (p) { return p.id === projectId; });
       if (idx === -1) return;
       const target = projectsList[idx];
+      if (editingProjectId === projectId) editingProjectId = null;
       if (target && target.mode === "local" && target.objectUrl) {
         try {
           URL.revokeObjectURL(target.objectUrl);
@@ -19907,11 +20073,13 @@
       projectsList.splice(idx, 1);
       clearProjectsError();
       renderProjectsGrid();
-      if (target && target.cloudId && typeof deleteCloudProjectQuietly === "function") {
-        deleteCloudProjectQuietly(target.cloudId);
-      }
+      const cloudOrLocalId = (target && target.cloudId) || projectId;
       if (typeof deleteLocalFallbackProjectQuietly === "function") {
-        deleteLocalFallbackProjectQuietly((target && target.cloudId) || projectId);
+        deleteLocalFallbackProjectQuietly(cloudOrLocalId);
+        if (cloudOrLocalId !== projectId) deleteLocalFallbackProjectQuietly(projectId);
+      }
+      if (cloudOrLocalId && typeof deleteCloudProjectQuietly === "function") {
+        deleteCloudProjectQuietly(cloudOrLocalId);
       }
       showToast("Proyek dihapus dari riwayat.");
     }
@@ -21359,29 +21527,109 @@
         const sourceBadgeText = project.mode === "manual"
           ? "Edit Manual"
           : (project.mode === "local" ? "MP4 Lokal" : (project.mode === "cloud" ? "Proyek Akun" : "YouTube"));
+        const isEditingTitle = editingProjectId === project.id;
+
+        const actionButtonsHtml = `
+          <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1" style="z-index: 5;">
+            <button type="button" class="btn btn-sm d-inline-flex align-items-center justify-content-center rounded-circle border-0 proj-rename-trigger" data-project-id="${escapeHtml(project.id)}" title="Ganti Nama" aria-label="Ganti nama proyek" style="width: 34px; height: 34px; background: rgba(15, 23, 42, 0.78); color: #FFFFFF; backdrop-filter: blur(6px);">
+              <i class="bi bi-pencil-fill" style="font-size: 0.78rem;"></i>
+            </button>
+            <button type="button" class="btn btn-sm d-inline-flex align-items-center justify-content-center rounded-circle border-0 proj-delete-trigger" data-project-id="${escapeHtml(project.id)}" title="Hapus Proyek" aria-label="Hapus proyek" style="width: 34px; height: 34px; background: rgba(15, 23, 42, 0.78); color: #FCA5A5; backdrop-filter: blur(6px);">
+              <i class="bi bi-trash3-fill" style="font-size: 0.78rem;"></i>
+            </button>
+          </div>
+        `;
+
+        const titleBlockHtml = isEditingTitle
+          ? `<div class="proj-rename-box" data-project-id="${escapeHtml(project.id)}">
+               <input type="text" class="form-control form-control-sm fw-semibold text-navy mb-2" id="proj-rename-input-${escapeHtml(project.id)}" value="${escapeHtml(project.title)}" maxlength="120" placeholder="Nama proyek..." aria-label="Nama proyek baru" />
+               <div id="proj-rename-err-${escapeHtml(project.id)}" class="small text-danger mb-2 d-none"></div>
+               <div class="d-flex align-items-center gap-2">
+                 <button type="button" class="btn btn-sm btn-accent fw-bold px-3 proj-rename-save" data-project-id="${escapeHtml(project.id)}">Simpan</button>
+                 <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-3 proj-rename-cancel" data-project-id="${escapeHtml(project.id)}">Batal</button>
+               </div>
+             </div>`
+          : `<div>
+               <h3 class="h6 fw-bold text-navy mb-1">${escapeHtml(project.title)}</h3>
+               <small class="text-secondary">${escapeHtml(project.createdAt || "")}</small>
+             </div>`;
 
         col.innerHTML = `
-          <article class="card saas-card overflow-hidden h-100 ${isDone ? "saas-card-interactive project-card-clickable" : ""}" id="proj-card-${escapeHtml(project.id)}">
-            <div class="ratio-16-9">
+          <article class="card saas-card overflow-hidden h-100 ${isDone && !isEditingTitle ? "saas-card-interactive project-card-clickable" : ""}" id="proj-card-${escapeHtml(project.id)}">
+            <div class="ratio-16-9 position-relative">
               ${thumbVisualHtml}
-              <div class="position-absolute top-0 start-0 m-3">
+              <div class="position-absolute top-0 start-0 m-2" style="max-width: calc(100% - 92px);">
                 ${badgeHtml}
               </div>
+              ${actionButtonsHtml}
               <div class="position-absolute bottom-0 end-0 m-2">
                 <span class="badge bg-dark bg-opacity-75 text-white">${project.cloudSynced ? "Cloud · " : ""}${sourceBadgeText}</span>
               </div>
             </div>
             <div class="card-body p-4 d-flex flex-column justify-content-between">
-              <div>
-                <h3 class="h6 fw-bold text-navy mb-1">${escapeHtml(project.title)}</h3>
-                <small class="text-secondary">${escapeHtml(project.createdAt || "")}</small>
-              </div>
+              ${titleBlockHtml}
               ${progressStripHtml}
             </div>
           </article>
         `;
 
-        if (isDone) {
+        const renameTrigger = col.querySelector(".proj-rename-trigger");
+        if (renameTrigger) {
+          renameTrigger.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            startInlineRenameProject(project.id);
+          });
+        }
+        const deleteTrigger = col.querySelector(".proj-delete-trigger");
+        if (deleteTrigger) {
+          deleteTrigger.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openDeleteProjectConfirm(project.id);
+          });
+        }
+
+        if (isEditingTitle) {
+          const renameBox = col.querySelector(".proj-rename-box");
+          if (renameBox) {
+            renameBox.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+            });
+          }
+          const renameInput = col.querySelector("#proj-rename-input-" + CSS.escape(project.id));
+          if (renameInput) {
+            renameInput.addEventListener("click", function (ev) { ev.stopPropagation(); });
+            renameInput.addEventListener("keydown", function (ev) {
+              ev.stopPropagation();
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                saveInlineRenameProject(project.id);
+              } else if (ev.key === "Escape") {
+                ev.preventDefault();
+                cancelInlineRenameProject();
+              }
+            });
+          }
+          const saveBtn = col.querySelector(".proj-rename-save");
+          if (saveBtn) {
+            saveBtn.addEventListener("click", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              saveInlineRenameProject(project.id);
+            });
+          }
+          const cancelBtn = col.querySelector(".proj-rename-cancel");
+          if (cancelBtn) {
+            cancelBtn.addEventListener("click", function (ev) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              cancelInlineRenameProject();
+            });
+          }
+        }
+
+        if (isDone && !isEditingTitle) {
           const cardEl = col.querySelector(".project-card-clickable");
           if (cardEl) {
             cardEl.addEventListener("click", function () {
@@ -21436,7 +21684,7 @@
           if (deleteBtn) {
             deleteBtn.addEventListener("click", function (ev) {
               ev.stopPropagation();
-              deleteProjectById(project.id);
+              openDeleteProjectConfirm(project.id);
             });
           }
         }
@@ -48170,7 +48418,7 @@
     async function deleteCloudProjectQuietly(cloudId) {
       if (!clipaAuthUser || !cloudId) return;
       try {
-        const resp = await fetch("/api/projects/" + encodeURIComponent(cloudId), {
+        const resp = await fetch("/api/projects?id=" + encodeURIComponent(cloudId), {
           method: "DELETE",
           credentials: "include",
           headers: getClipaAuthHeaders()

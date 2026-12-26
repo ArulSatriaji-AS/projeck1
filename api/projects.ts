@@ -217,6 +217,17 @@ export default async function handler(req: any, res: any) {
       if (body?.timelineState && typeof body.timelineState === "object") {
         mergedData.timelineState = body.timelineState;
       }
+      if (rawTitle) {
+        if (mergedData.timelineState && typeof mergedData.timelineState === "object") {
+          mergedData.timelineState.title = title;
+        }
+        if (mergedData.activeClip && typeof mergedData.activeClip === "object") {
+          mergedData.activeClip.title = title;
+        }
+        if (Array.isArray(mergedData.clips) && mergedData.clips.length === 1 && mergedData.clips[0] && typeof mergedData.clips[0] === "object") {
+          mergedData.clips[0].title = title;
+        }
+      }
       const dataJson = JSON.stringify(mergedData);
       const sizeBytes = Buffer.byteLength(dataJson, "utf8");
 

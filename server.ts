@@ -5777,6 +5777,17 @@ async function handleSaveProject(req: AuthenticatedRequest, res: express.Respons
     if (req.body?.timelineState && typeof req.body.timelineState === "object") {
       mergedData.timelineState = req.body.timelineState;
     }
+    if (rawTitle) {
+      if (mergedData.timelineState && typeof mergedData.timelineState === "object") {
+        mergedData.timelineState.title = title;
+      }
+      if (mergedData.activeClip && typeof mergedData.activeClip === "object") {
+        mergedData.activeClip.title = title;
+      }
+      if (Array.isArray(mergedData.clips) && mergedData.clips.length === 1 && mergedData.clips[0] && typeof mergedData.clips[0] === "object") {
+        mergedData.clips[0].title = title;
+      }
+    }
     const dataJson = JSON.stringify(mergedData);
     const sizeBytes = Buffer.byteLength(dataJson, "utf8");
 
@@ -5876,10 +5887,39 @@ app.put("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res)
   await handleSaveProject(req, res, id);
 });
 
+// DELETE /api/projects?id=<projectId>
+app.delete("/api/projects", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const id = typeof req.query?.id === "string"
+      ? req.query.id.trim()
+      : (typeof req.body?.id === "string" ? req.body.id.trim() : "");
+    if (!id || !/^[a-zA-Z0-9_-]{3,120}$/.test(id)) {
+      return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
+    }
+    const userId = req.authUser!.id;
+    const deleted = await deleteProjectById(id, userId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: "Proyek tidak ditemukan." });
+    }
+    await recomputeUserStorage(userId);
+    const updatedRaw = await getUserById(userId);
+    return res.json({
+      success: true,
+      user: updatedRaw ? sanitizeUser(updatedRaw) : req.authUser,
+    });
+  } catch (err) {
+    console.error("[Projects Delete] Error:", err);
+    return res.status(500).json({ success: false, error: "Gagal menghapus proyek." });
+  }
+});
+
 // DELETE /api/projects/:id
 app.delete("/api/projects/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const id = String(req.params.id || "").trim();
+    if (!id || !/^[a-zA-Z0-9_-]{3,120}$/.test(id)) {
+      return res.status(400).json({ success: false, error: "ID proyek tidak valid." });
+    }
     const userId = req.authUser!.id;
     const deleted = await deleteProjectById(id, userId);
     if (!deleted) {
